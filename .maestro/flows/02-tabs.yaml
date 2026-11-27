@@ -9,11 +9,11 @@ name: 02-tabs
       THEN: home
 
 # ---- Home, empty: add by hand, discover with the example ----
+# Last item of the page: it can't be brought to the middle.
 - scrollUntilVisible:
     element:
       id: home-empty
     direction: DOWN
-    centerElement: true
 - takeScreenshot: 02-home-empty
 - tapOn: Ajouter une personne à la main
 - assertVisible:

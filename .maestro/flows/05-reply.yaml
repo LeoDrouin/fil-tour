@@ -27,17 +27,32 @@ name: 05-reply
 - tapOn:
     id: purpose-ask_out
 # And back to the first one, now past the other edge. A swipe from a chip near
-# the right edge is short: start from a middle chip, again until the first shows.
+# the right edge is short, and on a narrow screen the middle chips can be gone
+# too: swipe from whichever chip is on screen, again until the first shows.
 - repeat:
-    times: 3
+    times: 4
     while:
       notVisible:
         id: purpose-reply
     commands:
-      - swipe:
-          from:
-            id: purpose-new_topic
-          direction: RIGHT
+      - runFlow:
+          when:
+            visible:
+              id: purpose-ask_out
+          commands:
+            - swipe:
+                from:
+                  id: purpose-ask_out
+                direction: RIGHT
+      - runFlow:
+          when:
+            notVisible:
+              id: purpose-ask_out
+          commands:
+            - swipe:
+                from:
+                  id: purpose-re_engage
+                direction: RIGHT
 - tapOn:
     id: purpose-reply
 

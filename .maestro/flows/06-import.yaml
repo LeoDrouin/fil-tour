@@ -160,6 +160,18 @@ name: 06-import
 - runFlow: ../common/hide-keyboard.yaml
 - tapOn:
     id: turns-add-me
+# The new message already has the keyboard: tapping it while the keyboard
+# slides up would land on whatever moved under the finger. Wait until it's up.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: keyboard-done
+          timeout: 5000
+      - waitForAnimationToEnd:
+          timeout: 3000
 - tapOn:
     id: turn-input-1
 - inputText: Merci ! Toi aussi
@@ -167,6 +179,18 @@ name: 06-import
 - runFlow: ../common/hide-keyboard.yaml
 - tapOn:
     id: turns-add-them
+# The new message already has the keyboard: tapping it while the keyboard
+# slides up would land on whatever moved under the finger. Wait until it's up.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: keyboard-done
+          timeout: 5000
+      - waitForAnimationToEnd:
+          timeout: 3000
 - tapOn:
     id: turn-input-2
 - inputText: Un verre jeudi ?

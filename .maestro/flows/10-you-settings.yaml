@@ -290,10 +290,10 @@ name: 10-you-settings
     file: ../common/celebration.yaml
 
 # ---- Language: English everywhere, then back ----
+# Last item of the page: it can't be brought to the middle.
 - scrollUntilVisible:
     element: English
     direction: DOWN
-    centerElement: true
 - tapOn: English
 - assertVisible: Edit my style
 - assertVisible: "Home.*"
