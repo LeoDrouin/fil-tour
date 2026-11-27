@@ -1,0 +1,375 @@
+# The "Toi" tab and every setting: style (sliders, tone, length, emoji, goal,
+# name, apps, shortcuts) shown back on the tab, notifications (on/off, each
+# kind, brief time, quiet hours, max per day), plans, account, language
+# switch, and privacy (remove example, clear AI history, delete
+# conversations, delete everything -> back to the welcome screen).
+appId: com.fil.app
+name: 10-you-settings
+---
+- runFlow:
+    file: ../common/start.yaml
+    env:
+      THEN: example
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+- tapOn:
+    id: tab-you
+- assertVisible:
+    id: screen-you
+# The stand-in AI server answers: no "Fil can't write" warning.
+- assertNotVisible: Fil ne peut pas écrire de messages pour l’instant
+- takeScreenshot: 10-you
+
+# ---- Style ----
+- scrollUntilVisible:
+    element:
+      id: settings-style
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: settings-style
+- assertVisible:
+    id: screen-style
+- tapOn: Une femme
+- tapOn: Un homme
+# Scrolling the page with a finger that starts on a slider scrolls, and
+# leaves the setting as it was.
+- copyTextFrom: '.*Humour, \d+%'
+- swipe:
+    from: '.*Humour, \d+%'
+    direction: UP
+- scrollUntilVisible:
+    element: '.*Humour, \d+%'
+    direction: UP
+    centerElement: true
+- assertVisible: ${maestro.copiedText}
+- scrollUntilVisible:
+    element:
+      id: tone-bold
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: tone-bold
+- tapOn:
+    id: tone-calm
+- tapOn:
+    id: tone-playful
+- tapOn:
+    id: tone-warm
+- tapOn:
+    id: tone-playful
+- scrollUntilVisible:
+    element:
+      id: length-long
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: length-short
+- tapOn:
+    id: length-long
+- tapOn:
+    id: length-medium
+- tapOn:
+    id: length-short
+- scrollUntilVisible:
+    element:
+      id: emoji-lots
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: emoji-none
+- tapOn:
+    id: emoji-lots
+- tapOn:
+    id: emoji-light
+- tapOn:
+    id: emoji-none
+- scrollUntilVisible:
+    element:
+      id: goal-casual
+    direction: DOWN
+    centerElement: true
+- scrollUntilVisible:
+    element:
+      id: goal-open
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: goal-open
+- scrollUntilVisible:
+    element:
+      id: goal-casual
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: goal-casual
+- scrollUntilVisible:
+    element:
+      id: goal-confidence
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: goal-confidence
+- scrollUntilVisible:
+    element:
+      id: goal-relationship
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: goal-relationship
+- scrollUntilVisible:
+    element:
+      id: goal-open
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: goal-open
+- scrollUntilVisible:
+    element: Ton prénom
+    direction: DOWN
+    centerElement: true
+- tapOn: Ton prénom|Pour que Fil puisse te saluer|Leo
+- eraseText: 10
+- inputText: Leon
+- hideKeyboard
+- scrollUntilVisible:
+    element: Applis que tu utilises
+    direction: DOWN
+    centerElement: true
+- tapOn: Tinder
+- tapOn: Hinge
+- scrollUntilVisible:
+    element: Raccourcis de ton accueil
+    direction: DOWN
+    centerElement: true
+- tapOn: Quoi répondre
+- tapOn: Premiers messages
+- takeScreenshot: 10-style
+- scrollUntilVisible:
+    element:
+      id: style-preview
+    direction: UP
+    centerElement: true
+- takeScreenshot: 10-style-preview
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+# What was chosen shows on the tab.
+- scrollUntilVisible:
+    element: Messages courts
+    direction: DOWN
+    centerElement: true
+- assertVisible: Sans emoji
+- assertVisible: .*Joueur.*
+- scrollUntilVisible:
+    element: Leon
+    direction: UP
+    centerElement: true
+- assertVisible: Voir où ça mène
+- tapOn:
+    id: tab-home
+- assertVisible: .*Leon.*
+- tapOn:
+    id: tab-you
+
+# ---- Notifications ----
+- scrollUntilVisible:
+    element:
+      id: settings-notifications
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: settings-notifications
+- assertVisible: Les rappels sont désactivés
+- scrollUntilVisible:
+    element:
+      id: notif-master
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: notif-master
+- runFlow:
+    when:
+      visible: Allow|Autoriser
+    commands:
+      - tapOn: Allow|Autoriser
+- assertVisible: Les rappels sont activés
+- takeScreenshot: 10-notifications-on
+- tapOn: Rappels de date
+- tapOn: Rappels de date
+- tapOn: Rappels de réponse
+- scrollUntilVisible:
+    element: Alertes de refroidissement
+    direction: DOWN
+    centerElement: true
+- tapOn: Alertes de refroidissement
+- scrollUntilVisible:
+    element: Suggestions de Fil
+    direction: DOWN
+    centerElement: true
+- tapOn: Suggestions de Fil
+- scrollUntilVisible:
+    element: Heure du brief
+    direction: DOWN
+    centerElement: true
+- tapOn: "8:00|08:00|8 h"
+- tapOn: "9:00|09:00|9 h"
+- scrollUntilVisible:
+    element: Maximum par jour
+    direction: DOWN
+    centerElement: true
+- takeScreenshot: 10-notifications-bottom
+- tapOn: "1"
+- tapOn: "3"
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+- scrollUntilVisible:
+    element:
+      id: settings-notifications
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: settings-notifications
+- scrollUntilVisible:
+    element:
+      id: notif-master
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: notif-master
+- assertVisible: Les rappels sont désactivés
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+
+# ---- Plans and account ----
+- scrollUntilVisible:
+    element:
+      id: you-plan
+    direction: UP
+    centerElement: true
+- tapOn:
+    id: you-plan
+- assertVisible:
+    id: plan-free
+- scrollUntilVisible:
+    element:
+      id: plan-vip
+    direction: DOWN
+    centerElement: true
+- assertVisible: Le paiement arrive bientôt
+- takeScreenshot: 10-plans
+- scrollUntilVisible:
+    element: Créer mon compte
+    direction: UP
+    centerElement: true
+- tapOn: Créer mon compte
+- assertVisible:
+    id: screen-account
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+
+# ---- Language: English everywhere, then back ----
+- scrollUntilVisible:
+    element: English
+    direction: DOWN
+    centerElement: true
+- tapOn: English
+- assertVisible: Edit my style
+- assertVisible: Home
+- tapOn:
+    id: tab-home
+- takeScreenshot: 10-home-english
+- tapOn:
+    id: tab-you
+- scrollUntilVisible:
+    element: Français
+    direction: DOWN
+    centerElement: true
+- tapOn: Français
+- assertVisible: Modifier mon style
+- assertVisible: Accueil
+
+# ---- Privacy ----
+- scrollUntilVisible:
+    element:
+      id: settings-privacy
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: settings-privacy
+- assertVisible:
+    id: screen-privacy
+- scrollUntilVisible:
+    element: Effacer l’historique IA
+    direction: DOWN
+    centerElement: true
+- tapOn: Effacer l’historique IA
+- assertVisible: Effacer l’historique IA ?
+- tapOn: Annuler
+- tapOn: Effacer l’historique IA
+- tapOn: Effacer l’historique
+- assertVisible: Historique IA effacé
+- tapOn: Supprimer toutes les conversations
+- assertVisible: Supprimer toutes les conversations ?
+- tapOn: Supprimer les conversations
+- assertVisible: Conversations supprimées
+- scrollUntilVisible:
+    element: Retirer la personne d’exemple
+    direction: UP
+    centerElement: true
+- tapOn: Retirer la personne d’exemple
+- assertVisible: Exemple retiré
+- takeScreenshot: 10-privacy
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+- tapOn:
+    id: tab-people
+- assertNotVisible:
+    id: person-row-Maya
+- tapOn:
+    id: tab-you
+- scrollUntilVisible:
+    element:
+      id: settings-privacy
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: settings-privacy
+- scrollUntilVisible:
+    element:
+      id: delete-everything
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: delete-everything
+- assertVisible: Tout supprimer ?
+- tapOn: Annuler
+- scrollUntilVisible:
+    element:
+      id: delete-everything
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: delete-everything
+- tapOn:
+    id: confirm-accept
+- extendedWaitUntil:
+    visible:
+      id: screen-welcome
+    timeout: 15000
+- takeScreenshot: 10-after-delete-all

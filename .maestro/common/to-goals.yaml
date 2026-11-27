@@ -1,0 +1,23 @@
+# Back to the weekly goals, from wherever a goal led (a page or a tab).
+appId: com.fil.app
+---
+- runFlow:
+    when:
+      visible:
+        id: nav-back
+    commands:
+      - tapOn:
+          id: nav-back
+- runFlow:
+    file: celebration.yaml
+- runFlow:
+    when:
+      notVisible:
+        id: screen-goals
+    commands:
+      - tapOn:
+          id: tab-you
+      - tapOn:
+          id: you-tier
+- assertVisible:
+    id: screen-goals

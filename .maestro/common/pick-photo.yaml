@@ -1,0 +1,27 @@
+# Picks a photo in the phone's own picker (the test images in .maestro/media
+# were added to the library before the tour). Newest first; INDEX picks
+# another one (default: the first).
+appId: com.fil.app
+---
+- extendedWaitUntil:
+    visible: "Photo(,| taken).*"
+    timeout: 10000
+- tapOn:
+    text: "Photo(,| taken).*"
+    index: ${INDEX || 0}
+# Several photos allowed: the picker waits for a confirm button.
+- runFlow:
+    when:
+      visible: Add|Done|Ajouter|OK|Add \(\d+\)|Ajouter \(\d+\)
+    commands:
+      - tapOn: Add|Done|Ajouter|OK|Add \(\d+\)|Ajouter \(\d+\)
+- waitForAnimationToEnd:
+    timeout: 4000
+# A profile photo is cropped first (Android: CROP, iPhone: Choose).
+- runFlow:
+    when:
+      visible: CROP|Crop|Choose|Choisir|Recadrer
+    commands:
+      - tapOn: CROP|Crop|Choose|Choisir|Recadrer
+      - waitForAnimationToEnd:
+          timeout: 4000

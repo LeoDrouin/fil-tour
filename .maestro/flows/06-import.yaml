@@ -1,0 +1,305 @@
+# Importing a conversation: screenshots from the photo library (add, remove,
+# analyze, read the result, flip who said what, keep memories, save to a new
+# person), typing it message by message, pasting it, and adding to Maya.
+appId: com.fil.app
+name: 06-import
+---
+- runFlow:
+    file: ../common/start.yaml
+    env:
+      THEN: home
+
+# ---- Screenshots -> analysis -> a new person ----
+- scrollUntilVisible:
+    element:
+      id: capture-screenshot
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: capture-screenshot
+- assertVisible:
+    id: screen-import
+- assertVisible: Qu’est-ce qui se passe ?
+- tapOn:
+    id: pick-screenshots
+- runFlow:
+    file: ../common/pick-photo.yaml
+- assertVisible: Retirer la capture 1
+- tapOn: Retirer la capture 1
+- assertNotVisible: Retirer la capture 1
+- tapOn:
+    id: pick-screenshots
+- runFlow:
+    file: ../common/pick-photo.yaml
+- assertVisible: Retirer la capture 1
+- takeScreenshot: 06-import-picked
+- scrollUntilVisible:
+    element:
+      id: import-analyze
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: import-analyze
+- extendedWaitUntil:
+    visible:
+      id: screen-import-result
+    timeout: 30000
+- takeScreenshot: 06-import-result
+- assertVisible: Voici ma lecture
+- scrollUntilVisible:
+    element: Voir les 3
+    direction: DOWN
+    centerElement: true
+- tapOn: Voir les 3
+- tapOn: .*On se fait une salle de bloc.*
+- takeScreenshot: 06-import-flipped
+- tapOn: .*On se fait une salle de bloc.*
+- tapOn: Masquer
+- scrollUntilVisible:
+    element: Débute en escalade
+    direction: DOWN
+    centerElement: true
+- tapOn: Débute en escalade
+- tapOn: Débute en escalade
+- scrollUntilVisible:
+    element: Ce que tu pourrais dire
+    direction: UP
+    centerElement: true
+- takeScreenshot: 06-import-result-bottom
+- tapOn:
+    id: import-save
+- runFlow:
+    file: ../common/celebration.yaml
+- extendedWaitUntil:
+    visible:
+      id: screen-person
+    timeout: 10000
+- assertVisible: Camille
+- assertVisible: .*3 messages.*
+- runFlow:
+    file: ../common/celebration.yaml
+- takeScreenshot: 06-camille
+- scrollUntilVisible:
+    element: Souvenirs.*
+    direction: DOWN
+    centerElement: true
+- tapOn: Souvenirs.*
+- assertVisible: .*escalade.*
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+
+# ---- "Analyser autre chose" starts over ----
+- scrollUntilVisible:
+    element:
+      id: capture-screenshot
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: capture-screenshot
+- tapOn:
+    id: pick-screenshots
+- runFlow:
+    file: ../common/pick-photo.yaml
+- scrollUntilVisible:
+    element:
+      id: import-analyze
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: import-analyze
+- extendedWaitUntil:
+    visible:
+      id: screen-import-result
+    timeout: 30000
+- scrollUntilVisible:
+    element: Analyser autre chose
+    direction: DOWN
+    centerElement: true
+- tapOn: Analyser autre chose
+- assertVisible:
+    id: pick-screenshots
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+
+# ---- Typing it, message by message, for someone new ----
+- scrollUntilVisible:
+    element:
+      id: tool-paste
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: tool-paste
+- assertVisible:
+    id: screen-import
+- runFlow:
+    when:
+      visible:
+        id: paste-turns
+    commands:
+      - tapOn:
+          id: paste-turns
+- assertVisible:
+    id: turns
+- tapOn:
+    id: turns-start-me
+- tapOn:
+    id: turns-start-them
+- tapOn:
+    id: turn-input-0
+- inputText: Salut ! Ton profil m'a fait rire
+- tapOn:
+    id: turns-add-me
+- tapOn:
+    id: turn-input-1
+- inputText: Merci ! Toi aussi
+- tapOn:
+    id: turns-add-them
+- tapOn:
+    id: turn-input-2
+- inputText: Un verre jeudi ?
+- hideKeyboard
+- tapOn:
+    id: turn-who-2
+- tapOn:
+    id: turn-who-2
+- tapOn:
+    id: turn-remove-2
+- assertNotVisible:
+    id: turn-2
+- scrollUntilVisible:
+    element:
+      id: target-new
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: target-new
+# No name yet: Fil asks for one.
+- scrollUntilVisible:
+    element:
+      id: import-save-local
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: import-save-local
+- assertVisible: Ajoute d’abord son prénom
+- runFlow:
+    file: ../common/celebration.yaml
+- scrollUntilVisible:
+    element:
+      id: target-name
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: target-name
+- inputText: Lea
+- hideKeyboard
+- takeScreenshot: 06-turns
+- scrollUntilVisible:
+    element:
+      id: import-save-local
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: import-save-local
+- runFlow:
+    file: ../common/celebration.yaml
+- extendedWaitUntil:
+    visible:
+      id: screen-person
+    timeout: 10000
+- assertVisible: Lea
+- assertVisible: 2 messages enregistrés|.*2 messages.*
+- runFlow:
+    file: ../common/celebration.yaml
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+
+# ---- Pasting a whole conversation to Lea, then analyzing ----
+- scrollUntilVisible:
+    element:
+      id: tool-paste
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: tool-paste
+- runFlow:
+    when:
+      visible:
+        id: turns-paste
+    commands:
+      - tapOn:
+          id: turns-paste
+- tapOn:
+    id: paste-input
+- inputText: "Tu as vu le film ?\nOn y va ensemble ?"
+- hideKeyboard
+- assertVisible:
+    id: paste-who
+- tapOn:
+    id: paste-who-me
+- tapOn:
+    id: paste-who-them
+- scrollUntilVisible:
+    element: Lea
+    direction: DOWN
+    centerElement: true
+- tapOn: Lea
+- takeScreenshot: 06-paste
+- scrollUntilVisible:
+    element:
+      id: import-analyze
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: import-analyze
+- extendedWaitUntil:
+    visible:
+      id: screen-import-result
+    timeout: 30000
+- tapOn:
+    id: import-save
+- runFlow:
+    file: ../common/celebration.yaml
+- extendedWaitUntil:
+    visible:
+      id: screen-person
+    timeout: 10000
+- assertVisible: Lea
+- runFlow:
+    file: ../common/celebration.yaml
+
+# ---- From a person: "Importer" adds to them ----
+- tapOn:
+    id: qa-import
+- assertVisible: Ajouter pour Lea
+- tapOn: Écrire
+- tapOn:
+    id: turn-input-0
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: paste-input
+    commands:
+      - tapOn:
+          id: paste-input
+- inputText: Trop bien, a jeudi
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: import-save-local
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: import-save-local
+- assertVisible: .*message.* enregistré.*|Rien de nouveau à ajouter
+- runFlow:
+    file: ../common/celebration.yaml
+- assertVisible:
+    id: screen-person

@@ -1,0 +1,339 @@
+# Writing a reply with Fil (answers come from the stand-in AI server):
+# each purpose, the sliders and style chips, an instruction, then every button
+# on a suggestion; then "Améliorer mon texte" for anyone and for Maya.
+appId: com.fil.app
+name: 05-reply
+---
+- runFlow:
+    file: ../common/start.yaml
+    env:
+      THEN: example
+- tapOn:
+    id: qa-reply
+- assertVisible: Écrire à Maya
+- assertVisible: MAYA A DIT|Maya a dit
+
+# ---- Purposes ----
+- tapOn:
+    id: purpose-question
+- tapOn:
+    id: purpose-new_topic
+- scrollUntilVisible:
+    element:
+      id: purpose-ask_out
+    direction: RIGHT
+    optional: true
+- tapOn:
+    id: purpose-ask_out
+    optional: true
+- tapOn:
+    id: purpose-reply
+    optional: true
+
+# ---- Tune: intensity, styles, an instruction ----
+- scrollUntilVisible:
+    element:
+      id: intensity
+    direction: DOWN
+    centerElement: true
+- swipe:
+    from:
+      id: intensity
+    direction: RIGHT
+- tapOn: Plus joueur
+- tapOn: Plus sûr de soi
+- tapOn: Plus sûr de soi
+- scrollUntilVisible:
+    element:
+      id: reply-instruction
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: reply-instruction
+- inputText: proposer jeudi
+- assertVisible: .*proposer jeudi.*
+- hideKeyboard
+- takeScreenshot: 05-reply-tuned
+- scrollUntilVisible:
+    element:
+      id: reply-generate
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: reply-generate
+- extendedWaitUntil:
+    visible:
+      id: suggestion-0
+    timeout: 20000
+- takeScreenshot: 05-reply-suggestions
+
+# ---- Every button of the first suggestion ----
+- scrollUntilVisible:
+    element:
+      id: copy-0
+    direction: DOWN
+    centerElement: true
+- scrollUntilVisible:
+    element:
+      id: like-0
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: like-0
+- assertVisible: 'Noté : Fil retient ce que tu aimes'
+- assertVisible:
+    id: dislike-0
+    enabled: false
+- tapOn:
+    id: fav-0
+- assertVisible: Ajouté aux favoris
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    id: why-0
+- assertVisible: Simple et chaleureux.
+- tapOn:
+    id: why-0
+- assertNotVisible: Simple et chaleureux.
+- tapOn:
+    id: edit-0
+- inputText: " :)"
+- tapOn:
+    id: edit-0
+- assertVisible: .*:\).*
+- scrollUntilVisible:
+    element:
+      id: copy-0
+    direction: DOWN
+    centerElement: true
+# The question stays 6.5 s: don't wait for the screen to settle before answering.
+- tapOn:
+    id: copy-0
+    waitToSettleTimeoutMs: 100
+- tapOn:
+    text: Noter comme envoyé
+    waitToSettleTimeoutMs: 100
+- assertVisible: Ajouté à ta conversation avec Maya
+- runFlow:
+    file: ../common/celebration.yaml
+- takeScreenshot: 05-reply-copied
+
+# ---- The other suggestions (swipe the deck) ----
+- swipe:
+    from:
+      id: suggestion-0
+    direction: LEFT
+- runFlow:
+    when:
+      notVisible:
+        id: dislike-1
+    commands:
+      - swipe:
+          from:
+            id: suggestion-0
+          direction: LEFT
+          duration: 300
+- assertVisible:
+    id: suggestion-1
+- extendedWaitUntil:
+    visible:
+      id: dislike-1
+    timeout: 5000
+- tapOn:
+    id: dislike-1
+- assertVisible: 'Noté : Fil évitera ce genre de message'
+- assertVisible:
+    id: like-1
+    enabled: false
+- swipe:
+    from:
+      id: suggestion-1
+    direction: LEFT
+- runFlow:
+    when:
+      notVisible:
+        id: suggestion-2
+    commands:
+      - swipe:
+          from:
+            id: suggestion-1
+          direction: LEFT
+          duration: 300
+- assertVisible:
+    id: suggestion-2
+
+# ---- Regenerate gives new answers ----
+- scrollUntilVisible:
+    element: Régénérer
+    direction: DOWN
+    centerElement: true
+- tapOn: Régénérer
+- extendedWaitUntil:
+    visible:
+      id: suggestion-0
+    timeout: 20000
+- scrollUntilVisible:
+    element: Ouvrir la conversation avec Maya
+    direction: DOWN
+    centerElement: true
+- tapOn: Ouvrir la conversation avec Maya
+- assertVisible:
+    id: screen-conversation
+# The copied reply was logged as sent.
+- assertVisible: .*:\).*
+- runFlow:
+    file: ../common/celebration.yaml
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+
+# ---- Improve my text, for Maya ----
+- scrollUntilVisible:
+    element: Améliorer mon texte
+    direction: UP
+    centerElement: true
+- tapOn: Améliorer mon texte
+- assertVisible:
+    id: screen-lab
+- tapOn:
+    id: lab-input
+- inputText: hey desole pour la reponse tardive, ca va ?
+- hideKeyboard
+- tapOn: Plus court
+- tapOn: Plus chaleureux
+- tapOn: Plus drôle
+- tapOn: Plus drôle
+- scrollUntilVisible:
+    element:
+      id: lab-run
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: lab-run
+- extendedWaitUntil:
+    visible:
+      id: lab-version-0
+    timeout: 20000
+- takeScreenshot: 05-lab-versions
+- tapOn: Comparer
+- takeScreenshot: 05-lab-compare
+- tapOn:
+    text: Versions
+    index: 1
+- scrollUntilVisible:
+    element: Utiliser comme brouillon
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    text: Utiliser comme brouillon
+    index: 0
+- scrollUntilVisible:
+    element:
+      id: lab-input
+    direction: UP
+    centerElement: true
+- assertVisible: .*version confident.*
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+
+# ---- Writing without a person: paste their message ----
+- tapOn:
+    id: tab-fil
+    optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: screen-fil
+    commands:
+      - tapOn:
+          id: nav-back
+      - tapOn:
+          id: tab-fil
+- scrollUntilVisible:
+    element:
+      id: tool-reply
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: tool-reply
+- assertVisible: Écrire une réponse
+- tapOn:
+    id: reply-their-message
+- inputText: Haha t'es drole. Tu fais quoi ce weekend ?
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: reply-generate
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: reply-generate
+- extendedWaitUntil:
+    visible:
+      id: suggestion-0
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: copy-0
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: copy-0
+- assertVisible: Copié.*
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+
+# ---- Improve my text from the hub, writing to anyone ----
+- tapOn:
+    id: tab-home
+- scrollUntilVisible:
+    element:
+      id: tool-improve
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: tool-improve
+- tapOn: N’importe qui
+- tapOn: Maya
+- tapOn: N’importe qui
+- tapOn:
+    id: lab-input
+- inputText: tu fais quoi ce soir
+- hideKeyboard
+- tapOn: Plus direct
+- scrollUntilVisible:
+    element:
+      id: lab-run
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: lab-run
+- extendedWaitUntil:
+    visible:
+      id: lab-version-0
+    timeout: 20000
+- tapOn:
+    text: Copier
+    index: 0
+- assertVisible: Copié.*
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+
+# ---- Everything Fil wrote is in the history, with the favorite ----
+- tapOn:
+    id: tab-fil
+- tapOn: Historique et favoris
+- assertVisible:
+    id: screen-history
+- tapOn: 'Favoris · \d+'
+- assertVisible: .*ça me dit bien.*
+- takeScreenshot: 05-history-favorites
+- tapOn: 'Tout · \d+'
+- takeScreenshot: 05-history-all

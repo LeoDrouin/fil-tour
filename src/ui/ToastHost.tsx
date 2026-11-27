@@ -1,0 +1,86 @@
+import React, { useEffect } from 'react';
+import { AccessibilityInfo, StyleSheet, View } from 'react-native';
+import Animated, { FadeInUp, FadeOutUp } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useInSheet } from './sheets';
+import { colors } from '@/design/colors';
+import { radius, space } from '@/design/layout';
+import { useToastStore } from '@/state/toastStore';
+import { Icon } from './Icon';
+import { Pressable } from './Pressable';
+import { Text } from './Text';
+
+const ICON = { success: 'check', info: 'info', error: 'alert-circle' } as const;
+const TINT = { success: colors.positive, info: colors.primary, error: colors.negative } as const;
+
+/**
+ * `inModal`: a second host inside a modal screen. On iPhone a modal covers the
+ * whole app, the main host included, so without it a toast ("Copied", an error)
+ * would show behind the modal, unseen. That one doesn't announce: the main one does.
+ */
+export function ToastHost({ inModal = false }: { inModal?: boolean }): React.ReactElement | null {
+  const current = useToastStore((s) => s.current);
+  const dismiss = useToastStore((s) => s.dismiss);
+  const insets = useSafeAreaInsets();
+  // In an iPhone card the status bar isn't above the toast.
+  const top = useInSheet() ? 0 : insets.top;
+
+  useEffect(() => {
+    if (!current) return;
+    if (!inModal) AccessibilityInfo.announceForAccessibility(current.message);
+    // A toast with a button stays long enough to read it and reach the button.
+    const t = setTimeout(dismiss, current.action ? 6500 : 2400);
+    return () => clearTimeout(t);
+  }, [current, dismiss, inModal]);
+
+  if (!current) return null;
+  return (
+    <View pointerEvents="box-none" style={[styles.host, { top: top + space.sm }]}>
+      <Animated.View key={current.id} entering={FadeInUp.springify().damping(18)} exiting={FadeOutUp.duration(160)} style={styles.toast} accessibilityLiveRegion="polite">
+        <View style={[styles.icon, { backgroundColor: `${TINT[current.tone]}22` }]}>
+          <Icon name={ICON[current.tone]} size={15} tint={TINT[current.tone]} />
+        </View>
+        <Text variant="smallStrong" style={styles.message} numberOfLines={2}>
+          {current.message}
+        </Text>
+        {current.action ? (
+          <Pressable
+            onPress={() => {
+              // Dismiss first: the action may show its own toast ("Added to…"),
+              // which dismissing afterwards would wipe before anyone sees it.
+              const action = current.action;
+              dismiss();
+              action?.onPress();
+            }}
+            style={styles.action}
+            accessibilityLabel={current.action.label}
+          >
+            <Text variant="label" color="primary">
+              {current.action.label}
+            </Text>
+          </Pressable>
+        ) : null}
+      </Animated.View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  host: { position: 'absolute', left: space.lg, right: space.lg, alignItems: 'center', zIndex: 100 },
+  toast: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm + 2,
+    backgroundColor: colors.surfaceHigh,
+    borderRadius: radius.full,
+    paddingLeft: space.sm,
+    paddingRight: space.lg,
+    paddingVertical: space.sm,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.borderStrong,
+    maxWidth: 520,
+  },
+  icon: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  message: { flexShrink: 1 },
+  action: { minHeight: 32, justifyContent: 'center', paddingLeft: space.sm },
+});

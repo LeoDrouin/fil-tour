@@ -1,0 +1,136 @@
+#!/usr/bin/env node
+/**
+ * A stand-in for Fil's AI server, for the phone tours (.maestro/): every AI
+ * screen gets a believable answer instantly, without calling Claude or paying
+ * for it. Build the app with EXPO_PUBLIC_FIL_API_URL=http://localhost:8787.
+ *
+ *   node scripts/mock-ai.mjs [port]
+ *
+ * Asking Fil something that contains "ERREUR" (or "ERROR") answers with a
+ * server error, so the tour can check the retry state too.
+ * Answers match src/services/ai/schemas.ts (the app checks them again).
+ */
+import http from 'node:http';
+
+const PORT = Number(process.argv[2] ?? process.env.PORT ?? 8787);
+const DELAY_MS = Number(process.env.MOCK_AI_DELAY_MS ?? 700);
+
+const hhmm = (minutesAgo) => {
+  const d = new Date(Date.now() - minutesAgo * 60_000);
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+};
+
+const replies = (tag = '') => [
+  { style: 'safe', text: `Carrément, ça me dit bien${tag} ! Tu es libre samedi ?`, why: 'Simple et chaleureux.' },
+  { style: 'playful', text: `Seulement si tu me laisses choisir le dessert${tag} 😏`, why: 'Taquin sans en faire trop.' },
+  { style: 'bold', text: `Samedi 19h, je réserve${tag}. Tu me dis oui ?`, why: 'Concret, il ne reste qu’à dire oui.' },
+];
+
+const ANSWERS = {
+  analyze: () => ({
+    readable: true,
+    issue: '',
+    detectedName: 'Camille',
+    platform: 'Hinge',
+    messages: [
+      { from: 'them', text: 'Tu grimpes depuis longtemps ?', day: 'yesterday', time: '21:40' },
+      { from: 'me', text: 'Depuis 3 ans ! Et toi ?', day: 'yesterday', time: '21:42' },
+      { from: 'them', text: 'Je débute 😅 On se fait une salle de bloc un de ces jours ?', day: 'today', time: hhmm(20) },
+    ],
+    summary: 'Camille relance avec une proposition concrète : une séance d’escalade.',
+    tone: 'joueur',
+    interest: 78,
+    momentum: 'rising',
+    positives: [{ text: 'Elle propose une activité ensemble', evidence: 'On se fait une salle de bloc un de ces jours ?' }],
+    negatives: [{ text: 'Elle se sent débutante', evidence: 'Je débute 😅' }],
+    unanswered: ['On se fait une salle de bloc un de ces jours ?'],
+    opportunities: ['Lui proposer une séance pour débutants'],
+    nextMove: { action: 'suggest_date', headline: 'Dis oui et propose un jour', why: 'Elle a fait le premier pas : il suffit de fixer le moment.' },
+    replies: replies(),
+    memories: [
+      { text: 'Débute en escalade', category: 'interests' },
+      { text: 'Aime les activités à deux', category: 'preferences' },
+    ],
+  }),
+  replies: (req) => ({ replies: replies(req.purpose === 'reply' ? '' : ` (${req.purpose})`), tip: 'Garde ta réponse courte : la balle est dans son camp.' }),
+  transform: (req) => ({
+    versions: req.transforms.map((t) => ({ transform: t, text: `${req.text.trim()} — version ${t}`, note: 'Même idée, un ton différent.' })),
+  }),
+  openers: () => ({
+    readable: true,
+    issue: '',
+    hooks: ['Voyage au Japon', 'Fan de jazz'],
+    openers: [
+      { text: 'Le Japon en solo ou en bande ? J’ai besoin d’adresses à Kyoto.', hook: 'Voyage au Japon', style: 'safe' },
+      { text: 'Jazz ou rien ? Je teste : Coltrane ou Miles ?', hook: 'Fan de jazz', style: 'playful' },
+      { text: 'Un verre dans un bar à jazz cette semaine, tu me fais découvrir ?', hook: 'Fan de jazz', style: 'bold' },
+    ],
+  }),
+  profileReview: () => ({
+    readable: true,
+    issue: '',
+    firstImpression: 'Un profil sympa et sincère, mais les photos ne montrent pas assez ce que tu aimes faire.',
+    scores: { photos: 62, bio: 74, prompts: 58, coherence: 70 },
+    strengths: ['Un sourire naturel sur la première photo', 'Une bio courte et claire'],
+    improvements: [
+      { area: 'Photos', issue: 'Pas de photo en action', fix: 'Ajoute une photo pendant une activité que tu aimes.', priority: 'high' },
+      { area: 'Prompts', issue: 'Réponses trop générales', fix: 'Donne un détail précis qui invite à la question.', priority: 'medium' },
+    ],
+    photoNotes: [{ photo: 1, verdict: 'keep', note: 'Belle lumière, sourire naturel.' }],
+    bioRewrite: 'Grimpeur du dimanche, cuisinier du lundi. Je cherche quelqu’un pour tester les deux.',
+    conversationHooks: ['L’escalade', 'La cuisine'],
+  }),
+  dateIdeas: () => ({
+    timingAdvice: 'Propose ce week-end : l’intérêt est au plus haut en ce moment.',
+    ideas: [
+      { title: 'Salle de bloc puis un verre', type: 'Activité', why: 'Vous en avez parlé tous les deux.', where: 'Une salle de bloc près de chez vous', when: 'Samedi après-midi' },
+      { title: 'Bar à vin', type: 'Un verre', why: 'Simple et détendu pour un premier date.', where: 'Un bar à vin du quartier', when: 'Jeudi soir' },
+    ],
+    askMessage: 'Ça te dit une séance de bloc samedi, et un verre après pour fêter ça ?',
+    confirmMessage: 'Top, samedi 15h devant la salle !',
+    prepTips: ['Prends des chaussures confortables', 'Prévois un plan B si c’est complet'],
+  }),
+  debrief: () => ({
+    read: 'Le date s’est bien passé : vous avez ri et vous vous êtes posé des questions.',
+    nextMove: { headline: 'Envoie un message ce soir', why: 'Ça montre que tu as passé un bon moment, sans attendre.' },
+    followUps: replies(' (après le date)'),
+  }),
+  ask: (req) => {
+    if (/ERREUR|ERROR/i.test(req.question)) return null;
+    return {
+      answer: `Bonne question ! Voici ce que je ferais : reste simple et propose quelque chose de concret.${req.person ? ` Avec ${req.person.name}, ça devrait bien passer.` : ''}`,
+      suggestions: ['Comment je propose un date ?', 'Que répondre s’il ne répond plus ?'],
+      remember: req.person ? [{ text: 'Aime les plans concrets', category: 'preferences' }] : [],
+    };
+  },
+};
+
+function send(res, status, body) {
+  res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' });
+  res.end(JSON.stringify(body));
+}
+
+const server = http.createServer((req, res) => {
+  if (!req.url?.startsWith('/api/ai')) return send(res, 404, { ok: false });
+  if (req.method === 'GET') return send(res, 200, { ok: true, configured: true, accounts: false, model: 'mock' });
+  if (req.method === 'OPTIONS') return send(res, 204, {});
+  let raw = '';
+  req.on('data', (c) => (raw += c));
+  req.on('end', () => {
+    let body;
+    try {
+      body = JSON.parse(raw);
+    } catch {
+      return send(res, 400, { ok: false, error: { code: 'bad_request', message: 'That request could not be read.', retryable: false } });
+    }
+    const make = ANSWERS[body?.task];
+    const data = make ? make(body) : null;
+    console.log(new Date().toISOString(), body?.task, data ? 'ok' : 'error');
+    setTimeout(() => {
+      if (!data) return send(res, 502, { ok: false, error: { code: 'upstream', message: 'Fil n’a pas pu répondre. Réessaie.', retryable: true } });
+      send(res, 200, { ok: true, data });
+    }, DELAY_MS);
+  });
+});
+
+server.listen(PORT, () => console.log(`Mock AI on http://localhost:${PORT}/api/ai`));

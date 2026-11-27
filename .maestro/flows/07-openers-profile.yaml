@@ -1,0 +1,183 @@
+# First messages (from a profile screenshot and pasted text) and the review of
+# your own profile: run, read every section, copy, run again.
+appId: com.fil.app
+name: 07-openers-profile
+---
+- runFlow:
+    file: ../common/start.yaml
+    env:
+      THEN: home
+
+# ---- First messages ----
+- scrollUntilVisible:
+    element:
+      id: tool-openers
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: tool-openers
+- assertVisible:
+    id: screen-openers
+- takeScreenshot: 07-openers-empty
+- tapOn: Choisir des captures|Son profil
+- runFlow:
+    file: ../common/pick-photo.yaml
+- assertVisible: Retirer la capture 1
+- tapOn: Ou colle sa bio et ses prompts
+- inputText: Deux verites et un mensonge - j'ai visite 30 pays
+- tapOn: Un truc sur toi que Fil peut utiliser ? (facultatif)
+- inputText: Moi aussi j'adore le jazz
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: openers-run
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: openers-run
+- extendedWaitUntil:
+    visible: Accroches repérées par Fil
+    timeout: 20000
+- takeScreenshot: 07-openers-result
+- scrollUntilVisible:
+    element:
+      id: copy-0
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: why-0
+- assertVisible: .*Basé sur.*
+- scrollUntilVisible:
+    element:
+      id: copy-0
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: copy-0
+- assertVisible: Copié.*
+- scrollUntilVisible:
+    element:
+      id: like-0
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: like-0
+- tapOn:
+    id: fav-0
+- scrollUntilVisible:
+    element: L’ajouter à mes personnes
+    direction: DOWN
+    centerElement: true
+- tapOn: L’ajouter à mes personnes
+- assertVisible:
+    id: screen-new-person
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    id: nav-back
+# Seen once on the emulator: the first touch only took the focus off the name field.
+- runFlow:
+    when:
+      visible:
+        id: screen-new-person
+    commands:
+      - takeScreenshot: 07-close-needed-second-tap
+      - tapOn:
+          id: nav-back
+- assertVisible:
+    id: screen-openers
+- runFlow:
+    file: ../common/celebration.yaml
+- scrollUntilVisible:
+    element:
+      id: openers-run
+    direction: UP
+    centerElement: true
+- tapOn:
+    id: openers-run
+- extendedWaitUntil:
+    visible:
+      id: suggestion-0
+    timeout: 20000
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+
+# ---- Review of my own profile ----
+- scrollUntilVisible:
+    element:
+      id: tool-profile
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: tool-profile
+- assertVisible:
+    id: screen-profile-review
+- tapOn: Choisir des captures|Ton profil
+- runFlow:
+    file: ../common/pick-photo.yaml
+- tapOn: Bio (facultatif)
+- inputText: Grimpeur du dimanche
+- tapOn: Prompts (facultatif)
+- inputText: Mon dimanche ideal - marche puis concert
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: review-run
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: review-run
+- extendedWaitUntil:
+    visible: À améliorer en priorité
+    timeout: 20000
+- takeScreenshot: 07-review-result
+- assertVisible: Photos
+- scrollUntilVisible:
+    element: Ce qui marche
+    direction: DOWN
+    centerElement: true
+- scrollUntilVisible:
+    element: Photo par photo
+    direction: DOWN
+    centerElement: true
+- scrollUntilVisible:
+    element: Une bio à ta façon
+    direction: DOWN
+    centerElement: true
+- scrollUntilVisible:
+    element: Touche pour copier
+    direction: DOWN
+    centerElement: true
+- tapOn: Touche pour copier
+- assertVisible: Bio copiée
+- scrollUntilVisible:
+    element: Accroches de conversation
+    direction: DOWN
+    centerElement: true
+- takeScreenshot: 07-review-bottom
+- scrollUntilVisible:
+    element:
+      id: review-run
+    direction: UP
+    centerElement: true
+- tapOn:
+    id: review-run
+- extendedWaitUntil:
+    visible: À améliorer en priorité
+    timeout: 20000
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+
+# ---- Both are in the history ----
+- tapOn:
+    id: tab-fil
+- tapOn: Historique et favoris
+- tapOn: 'Tout · \d+'
+- assertVisible: Avis sur le profil
+- assertVisible: Premiers messages
+- tapOn: Avis sur le profil
+- takeScreenshot: 07-history-entry

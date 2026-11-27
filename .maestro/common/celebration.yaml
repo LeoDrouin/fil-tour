@@ -1,0 +1,23 @@
+# A goal just done shows "Bien joué !" (a moment after the action), one per
+# goal when several are done at once: check each and close it, so the next
+# touch reaches the screen under it.
+appId: com.fil.app
+---
+- extendedWaitUntil:
+    visible:
+      id: celebration
+    timeout: 2500
+    optional: true
+- repeat:
+    while:
+      visible:
+        id: celebration
+    commands:
+      - assertVisible: ".*XP.*|Nouveau badge !"
+      - tapOn:
+          id: celebration-continue
+      - extendedWaitUntil:
+          visible:
+            id: celebration
+          timeout: 1500
+          optional: true

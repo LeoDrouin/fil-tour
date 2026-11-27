@@ -1,0 +1,413 @@
+# A person's page and everything under it: photo, stats, the four actions,
+# the tabs, memories, notes, the conversation (add, edit, star, delete, undo),
+# the story, the reading, and the menu (moved app, stage, archive, clear).
+appId: com.fil.app
+name: 03-person
+---
+- runFlow:
+    file: ../common/start.yaml
+    env:
+      THEN: example
+- takeScreenshot: 03-person
+
+# ---- Photo from the phone's library ----
+- tapOn:
+    id: person-photo
+- runFlow:
+    file: ../common/pick-photo.yaml
+- extendedWaitUntil:
+    visible: Photo mise à jour
+    timeout: 10000
+- takeScreenshot: 03-person-photo
+
+# ---- Stats open what they count ----
+- tapOn: 4 souvenirs
+- assertVisible: Ajouter un souvenir
+- scrollUntilVisible:
+    element: 0 dates
+    direction: UP
+    centerElement: true
+- tapOn: 0 dates
+- assertVisible: Toute l’histoire
+- scrollUntilVisible:
+    element: 17 messages
+    direction: UP
+    centerElement: true
+- tapOn: 17 messages
+- assertVisible:
+    id: screen-conversation
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+
+# ---- The four actions ----
+- tapOn:
+    id: qa-reply
+- assertVisible:
+    id: screen-reply
+- assertVisible: Écrire à Maya
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+- tapOn:
+    id: qa-import
+- assertVisible:
+    id: screen-import
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+- tapOn:
+    id: qa-date
+- assertVisible:
+    id: screen-plan-date
+- assertVisible: .*Avec Maya.*
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+- tapOn:
+    id: qa-ask
+- assertVisible:
+    id: screen-ask
+- assertVisible: .*Maya.*
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+
+# ---- Fil's advice and the conversation preview ----
+- scrollUntilVisible:
+    element:
+      id: next-move-cta
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: next-move-cta
+- assertVisible:
+    id: screen-plan-date|screen-reply
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+- scrollUntilVisible:
+    element:
+      id: qa-conversation
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: qa-conversation
+- assertVisible:
+    id: screen-conversation
+- takeScreenshot: 03-conversation
+
+# ---- Conversation: add a message from each side ----
+- tapOn:
+    id: composer-input
+- inputText: On se voit samedi alors ?
+- tapOn:
+    id: composer-send
+- assertVisible: '(?i)On se voit samedi alors \?'
+- runFlow:
+    file: ../common/celebration.yaml
+# After a message from Maya, the next one is mine.
+- assertVisible:
+    id: composer-who
+    text: ".*Moi.*"
+- tapOn:
+    id: composer-input
+- inputText: Avec plaisir
+- tapOn:
+    id: composer-send
+- assertVisible: '(?i)Avec plaisir'
+- runFlow:
+    file: ../common/celebration.yaml
+- hideKeyboard
+- takeScreenshot: 03-conversation-added
+
+# ---- A message: star, who said it, edit, copy, delete, undo ----
+- longPressOn: '(?i)Avec plaisir'
+- assertVisible: Marquer comme moment marquant
+- tapOn: Marquer comme moment marquant
+- longPressOn: '(?i)Avec plaisir'
+- assertVisible: Retirer de la chronologie
+- tapOn: Envoyé par .* en fait
+- longPressOn: '(?i)Avec plaisir'
+- tapOn: Modifier le texte
+- eraseText: 20
+- inputText: Avec grand plaisir
+- tapOn: Enregistrer
+- assertVisible: '(?i)Avec grand plaisir'
+- longPressOn: '(?i)Avec grand plaisir'
+- tapOn: Copier
+- assertVisible: Copié
+- runFlow:
+    file: ../common/after-copy.yaml
+- longPressOn: '(?i)Avec grand plaisir'
+- tapOn: Supprimer le message
+- assertNotVisible: '(?i)Avec grand plaisir'
+- tapOn: Annuler
+- assertVisible: '(?i)Avec grand plaisir'
+- tapOn: Écrire avec Fil
+- assertVisible:
+    id: screen-reply
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+
+# ---- Tabs: memories ----
+- scrollUntilVisible:
+    element: Souvenirs.*
+    direction: DOWN
+    centerElement: true
+- tapOn: Souvenirs.*
+- scrollUntilVisible:
+    element:
+      id: memory-add
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: memory-add
+- tapOn:
+    id: memory-text
+- inputText: A un chien qui s'appelle Milo
+- hideKeyboard
+- swipe:
+    from: Travail & études
+    direction: LEFT
+- runFlow:
+    when:
+      notVisible: Proches & animaux
+    commands:
+      - swipe:
+          from: Manger & boire
+          direction: LEFT
+- tapOn: Proches & animaux
+- scrollUntilVisible:
+    element: Important
+    direction: DOWN
+    centerElement: true
+- tapOn: Important
+- tapOn:
+    id: memory-save
+- assertVisible: Fil s’en souviendra
+- assertVisible: .*Milo.*
+- runFlow:
+    file: ../common/celebration.yaml
+# The same memory again: Fil already knows it.
+- scrollUntilVisible:
+    element:
+      id: memory-add
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: memory-add
+- tapOn:
+    id: memory-text
+- inputText: A un chien qui s'appelle Milo
+- hideKeyboard
+- tapOn:
+    id: memory-save
+- assertVisible: Fil s’en souvient déjà
+- runFlow:
+    file: ../common/celebration.yaml
+- tapOn: .*Milo.*
+- assertVisible: Modifier le souvenir
+- tapOn:
+    id: memory-text
+- inputText: " (un golden)"
+- hideKeyboard
+- tapOn:
+    id: memory-save
+- assertVisible: Souvenir mis à jour
+- runFlow:
+    file: ../common/celebration.yaml
+- tapOn: .*golden.*
+- tapOn: Supprimer
+- assertVisible: Souvenir supprimé
+- tapOn: Annuler
+- assertVisible: .*golden.*
+- takeScreenshot: 03-memories
+- scrollUntilVisible:
+    element: Tout voir
+    direction: DOWN
+    centerElement: true
+    optional: true
+- runFlow:
+    when:
+      visible: Tout voir
+    commands:
+      - tapOn: Tout voir
+      - assertVisible:
+          id: screen-memories
+      - tapOn:
+          id: memories-add
+      - assertVisible: Ajouter un souvenir
+      - tapOn: Fermer
+      - tapOn:
+          id: nav-back
+
+# ---- Tabs: story and notes ----
+- scrollUntilVisible:
+    element: Histoire
+    direction: DOWN
+    centerElement: true
+- tapOn: Histoire
+- scrollUntilVisible:
+    element: Toute l’histoire
+    direction: DOWN
+    centerElement: true
+- tapOn: Toute l’histoire
+- assertVisible:
+    id: screen-timeline
+- assertVisible: ".*Avec grand plaisir.*"
+- tapOn:
+    id: timeline-add
+- tapOn: Numéros échangés
+- tapOn: Détails (facultatif)
+- inputText: Elle m'a donné son numéro
+- hideKeyboard
+- tapOn:
+    id: timeline-save
+- assertVisible: Ajouté à la chronologie
+- runFlow:
+    file: ../common/celebration.yaml
+- longPressOn: Numéros échangés
+- assertVisible: Supprimer ce moment ?
+- tapOn: Supprimer
+- assertNotVisible: Elle m'a donné son numéro
+- takeScreenshot: 03-timeline
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+- scrollUntilVisible:
+    element: Notes
+    direction: DOWN
+    centerElement: true
+- tapOn: Notes
+- assertVisible:
+    id: screen-edit-person
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+
+# ---- Tabs: reading -> full reading ----
+- scrollUntilVisible:
+    element: Analyse
+    direction: DOWN
+    centerElement: true
+- tapOn: Analyse
+- scrollUntilVisible:
+    element:
+      id: pulse-card
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: pulse-card
+- assertVisible:
+    id: screen-signals
+- scrollUntilVisible:
+    element: Comment c’est calculé
+    direction: DOWN
+    centerElement: true
+- tapOn: Comment c’est calculé
+- assertVisible: .*Chaque score va de 0 à 100.*
+- tapOn: Masquer les détails
+- takeScreenshot: 03-signals
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+
+# ---- Menu: moved app, stage, archive, clear the conversation ----
+- scrollUntilVisible:
+    element:
+      id: person-menu
+    direction: UP
+    centerElement: true
+- tapOn:
+    id: person-menu
+- takeScreenshot: 03-menu
+- tapOn: Conversation déplacée
+- tapOn: WhatsApp
+- assertVisible: Vous parlez maintenant sur WhatsApp
+- assertVisible: .*maintenant sur WhatsApp.*
+- tapOn:
+    id: person-menu
+- tapOn: Choisir l’étape manuellement
+- tapOn: Date prévu
+- assertVisible: Date prévu
+- tapOn:
+    id: person-menu
+- tapOn: Choisir l’étape manuellement
+- tapOn: Automatique
+- tapOn:
+    id: person-menu
+- tapOn: Modifier le profil
+- assertVisible:
+    id: screen-edit-person
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+- tapOn:
+    id: person-menu
+- tapOn: Archiver
+- assertVisible: Fiche de Maya archivée
+- tapOn:
+    id: person-menu
+- tapOn: Désarchiver
+- assertVisible: Maya est de retour
+- tapOn:
+    id: person-menu
+- tapOn: Effacer la conversation
+- assertVisible: Effacer la conversation ?
+- tapOn: Annuler
+- tapOn:
+    id: person-menu
+- tapOn: Effacer la conversation
+- tapOn: Effacer les messages
+- assertVisible: Conversation effacée
+- assertVisible: Pour bien démarrer avec Maya
+- takeScreenshot: 03-cleared
+- scrollUntilVisible:
+    element:
+      id: qa-conversation
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: qa-conversation
+- assertVisible: Pas encore de messages
+- tapOn: Coller du texte à la place
+- assertVisible:
+    id: paste-input|turns
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+
+# ---- Delete Maya: confirm, then she is gone everywhere ----
+- tapOn:
+    id: person-menu
+- tapOn:
+    id: person-delete
+- assertVisible: Supprimer Maya ?
+- tapOn: Supprimer définitivement
+- assertVisible: Fiche de Maya supprimée
+- tapOn:
+    id: tab-people
+- assertNotVisible:
+    id: person-row-Maya

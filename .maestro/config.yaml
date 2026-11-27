@@ -1,0 +1,9 @@
+# Phone tour: every flow in flows/ presses the buttons of one part of Fil and
+# checks what each one does. A flow that fails doesn't stop the others.
+# Run all:   maestro test .maestro            (Android emulator or iPhone simulator)
+# Run one:   maestro test .maestro/flows/04-person.yaml
+# Needs the stand-in AI server: node scripts/mock-ai.mjs
+flows:
+  - flows/*
+executionOrder:
+  continueOnFailure: true

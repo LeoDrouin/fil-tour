@@ -1,0 +1,37 @@
+# Answers the phone's share sheet after Fil opened it: copy (counts as shared
+# on iPhone), or close it; then Fil's own "did you send it?" question, if any.
+appId: com.fil.app
+---
+- waitForAnimationToEnd:
+    timeout: 4000
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          when:
+            visible: Copy
+          commands:
+            - tapOn: Copy
+      - runFlow:
+          when:
+            visible: Close
+          commands:
+            - tapOn: Close
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - runFlow:
+          when:
+            notVisible:
+              id: screen-date
+          commands:
+            - back
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow:
+    when:
+      visible: Oui.*
+    commands:
+      - tapOn: Oui.*

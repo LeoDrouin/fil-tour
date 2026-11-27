@@ -1,0 +1,12 @@
+# Android shows its own clipboard preview in a corner after a copy, over the
+# app; a tap elsewhere closes it, so the next touch reaches Fil.
+appId: com.fil.app
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - waitForAnimationToEnd:
+          timeout: 1500
+      - tapOn:
+          point: "50%,4%"

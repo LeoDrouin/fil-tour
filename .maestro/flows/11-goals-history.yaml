@@ -1,0 +1,239 @@
+# Goals, badges, statistics, history and the daily brief: every row opens
+# where it says; doing a daily goal counts (with its celebration); history
+# entries copy, favorites come off and back, entries delete.
+appId: com.fil.app
+name: 11-goals-history
+---
+- runFlow:
+    file: ../common/start.yaml
+    env:
+      THEN: example
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+
+# ---- Goals: each one opens its place ----
+- tapOn:
+    id: tab-you
+- tapOn:
+    id: you-tier
+- assertVisible:
+    id: screen-goals
+- takeScreenshot: 11-goals
+- tapOn:
+    id: daily-message
+- assertNotVisible:
+    id: screen-goals
+- runFlow:
+    file: ../common/to-goals.yaml
+- tapOn:
+    id: daily-askFil
+- assertVisible:
+    id: screen-ask|screen-fil
+- runFlow:
+    file: ../common/to-goals.yaml
+- tapOn:
+    id: daily-memory
+- assertNotVisible:
+    id: screen-goals
+- runFlow:
+    file: ../common/to-goals.yaml
+- scrollUntilVisible:
+    element:
+      id: goal-conversations
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: goal-conversations
+- assertNotVisible:
+    id: screen-goals
+- runFlow:
+    file: ../common/to-goals.yaml
+- scrollUntilVisible:
+    element:
+      id: goal-fil
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: goal-fil
+- assertNotVisible:
+    id: screen-goals
+- runFlow:
+    file: ../common/to-goals.yaml
+- scrollUntilVisible:
+    element:
+      id: goal-memories
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: goal-memories
+- assertNotVisible:
+    id: screen-goals
+- runFlow:
+    file: ../common/to-goals.yaml
+- scrollUntilVisible:
+    element:
+      id: goal-date
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: goal-date
+- assertVisible:
+    id: screen-plan-date
+- runFlow:
+    file: ../common/to-goals.yaml
+- scrollUntilVisible:
+    element:
+      id: goals-badges
+    direction: UP
+    centerElement: true
+- tapOn:
+    id: goals-badges
+- assertVisible:
+    id: screen-badges
+- takeScreenshot: 11-badges
+- scroll
+- takeScreenshot: 11-badges-bottom
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+
+# ---- Doing a daily goal: ask Fil once ----
+- runFlow:
+    file: ../common/open.yaml
+    env:
+      LINK: fil://ask
+- tapOn: Comment aborder l’exclusivité ?
+- extendedWaitUntil:
+    visible:
+      id: ask-turn-fil
+    timeout: 20000
+- runFlow:
+    when:
+      visible:
+        id: celebration
+    commands:
+      - takeScreenshot: 11-celebration
+      - tapOn:
+          id: celebration-continue
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+- tapOn:
+    id: tab-you
+- tapOn:
+    id: you-tier
+- assertVisible: .*10 XP.*|.*1/3.*|.*1 sur.*
+- takeScreenshot: 11-goals-after
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+
+# ---- Statistics ----
+- tapOn:
+    id: tab-home
+- scrollUntilVisible:
+    element: Statistiques
+    direction: DOWN
+    centerElement: true
+- tapOn: Statistiques
+- assertVisible:
+    id: screen-insights
+- scrollUntilVisible:
+    element: Là où tu as le plus d’engagement
+    direction: DOWN
+    centerElement: true
+- tapOn: .*Maya.*
+- assertVisible:
+    id: screen-person
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+
+# ---- Daily brief: each line opens its person ----
+- scrollUntilVisible:
+    element: Brief du jour
+    direction: DOWN
+    centerElement: true
+- tapOn: Brief du jour
+- assertVisible:
+    id: screen-brief
+- takeScreenshot: 11-brief
+- tapOn: Fermer|Retour
+- assertVisible:
+    id: tab-home
+
+# ---- History: copy, favorites, delete ----
+- tapOn:
+    id: qa-reply
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: needs-.*
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: needs-.*
+- tapOn:
+    id: qa-reply
+- scrollUntilVisible:
+    element:
+      id: reply-generate
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: reply-generate
+- extendedWaitUntil:
+    visible:
+      id: suggestion-0
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: fav-0
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: fav-0
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+- tapOn:
+    id: tab-fil
+- tapOn: Historique et favoris
+- tapOn: 'Favoris · \d+'
+- tapOn: .*ça me dit bien.*
+- assertVisible: Copié.*
+- tapOn: Retirer des favoris
+- assertVisible: Retiré des favoris
+- tapOn: Annuler
+- assertVisible: .*ça me dit bien.*
+- tapOn: 'Tout · \d+'
+- takeScreenshot: 11-history
+- tapOn:
+    text: .*Samedi 19h.*
+    index: 0
+- assertVisible: Copié.*
+- tapOn: Supprimer l’entrée
+
+- assertVisible: Supprimer cette entrée ?
+- tapOn:
+    id: confirm-accept
+- takeScreenshot: 11-history-deleted

@@ -1,0 +1,144 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { KeyboardAvoidingView, Modal, Pressable as RNPressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
+import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { colors } from '@/design/colors';
+import { radius, size, space } from '@/design/layout';
+import { duration, spring } from '@/design/motion';
+import { ScreenScrollContext } from './Screen';
+import { Text } from './Text';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { t } from '@/i18n';
+
+interface SheetProps {
+  visible: boolean;
+  onClose: () => void;
+  title?: string;
+  subtitle?: string;
+  children: React.ReactNode;
+  /** Scrollable body (default). Disable for short, fixed content. */
+  scroll?: boolean;
+  footer?: React.ReactNode;
+  testID?: string;
+}
+
+const DISMISS_DISTANCE = 110;
+const DISMISS_VELOCITY = 900;
+
+/** Gesture-driven bottom sheet: drag the handle down or tap the scrim to close. */
+export function Sheet({ visible, onClose, title, subtitle, children, scroll = true, footer, testID }: SheetProps): React.ReactElement | null {
+  const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
+  const reduce = useReducedMotion();
+  const [mounted, setMounted] = useState(visible);
+  const mountedRef = useRef(visible);
+  const y = useSharedValue(height);
+  const scrim = useSharedValue(0);
+
+  useEffect(() => {
+    if (visible) {
+      mountedRef.current = true;
+      setMounted(true);
+      y.value = height;
+      y.value = reduce ? withTiming(0, { duration: duration.fast }) : withSpring(0, spring.soft);
+      scrim.value = withTiming(1, { duration: duration.base });
+    } else if (mountedRef.current) {
+      mountedRef.current = false;
+      scrim.value = withTiming(0, { duration: duration.fast });
+      y.value = withTiming(height, { duration: duration.base }, (done) => {
+        if (done) runOnJS(setMounted)(false);
+      });
+    }
+  }, [visible, height, reduce, y, scrim]);
+
+  const pan = Gesture.Pan()
+    .activeOffsetY(8)
+    .onUpdate((e) => {
+      y.value = Math.max(0, e.translationY);
+    })
+    .onEnd((e) => {
+      if (e.translationY > DISMISS_DISTANCE || e.velocityY > DISMISS_VELOCITY) {
+        runOnJS(onClose)();
+      } else {
+        y.value = withSpring(0, spring.snappy);
+      }
+    });
+
+  const panel = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
+  const scrimStyle = useAnimatedStyle(() => ({ opacity: scrim.value }));
+
+  if (!mounted) return null;
+
+  const Body = scroll ? ScrollView : View;
+
+  return (
+    <Modal visible transparent animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
+      {/* Fields in a sheet must not scroll the screen behind it. */}
+      <ScreenScrollContext.Provider value={null}>
+      <GestureHandlerRootView style={styles.fill}>
+        <Animated.View style={[StyleSheet.absoluteFill, styles.scrim, scrimStyle]}>
+          <RNPressable style={styles.fill} onPress={onClose} accessibilityRole="button" accessibilityLabel={t('common.close')} />
+        </Animated.View>
+        {/* Edge-to-edge Android doesn't resize for the keyboard either: padding on both. */}
+        <KeyboardAvoidingView behavior="padding" style={styles.end} pointerEvents="box-none">
+          <Animated.View
+            testID={testID}
+            accessibilityViewIsModal
+            style={[styles.panel, { maxHeight: height * 0.92, paddingBottom: Math.max(insets.bottom, space.lg) }, panel]}
+          >
+            <GestureDetector gesture={pan}>
+              <View style={styles.grabArea}>
+                <View style={styles.grabber} />
+                {title ? (
+                  <View style={styles.titles}>
+                    <Text variant="heading" accessibilityRole="header">
+                      {title}
+                    </Text>
+                    {subtitle ? (
+                      <Text variant="small" color="textSecondary">
+                        {subtitle}
+                      </Text>
+                    ) : null}
+                  </View>
+                ) : null}
+              </View>
+            </GestureDetector>
+            <Body
+              style={styles.body}
+              contentContainerStyle={scroll ? styles.bodyContent : undefined}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+            >
+              {scroll ? children : <View style={styles.bodyContent}>{children}</View>}
+            </Body>
+            {footer ? <View style={styles.footer}>{footer}</View> : null}
+          </Animated.View>
+        </KeyboardAvoidingView>
+      </GestureHandlerRootView>
+      </ScreenScrollContext.Provider>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  scrim: { backgroundColor: colors.scrim },
+  end: { flex: 1, justifyContent: 'flex-end' },
+  panel: {
+    backgroundColor: colors.surfaceElevated,
+    borderTopLeftRadius: radius.lg + 4,
+    borderTopRightRadius: radius.lg + 4,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.borderStrong,
+    width: '100%',
+    maxWidth: size.contentMax + 80,
+    alignSelf: 'center',
+  },
+  grabArea: { paddingTop: space.sm, paddingBottom: space.md, paddingHorizontal: space.xl },
+  grabber: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: colors.borderStrong, marginBottom: space.md },
+  titles: { gap: 2 },
+  body: { flexGrow: 0 },
+  bodyContent: { paddingHorizontal: space.xl, paddingBottom: space.lg, gap: space.lg },
+  footer: { paddingHorizontal: space.xl, paddingTop: space.sm, gap: space.sm },
+});

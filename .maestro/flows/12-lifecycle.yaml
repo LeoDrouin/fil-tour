@@ -1,0 +1,152 @@
+# The app's life on the phone: everything survives being closed and opened
+# again, coming back from the background, a link to a page that doesn't
+# exist, a deleted person's old link, losing the connection (Android only:
+# the iPhone simulator can't cut it), and Android's back button.
+appId: com.fil.app
+name: 12-lifecycle
+---
+- runFlow:
+    file: ../common/start.yaml
+    env:
+      THEN: example
+
+# ---- Closed for good, opened again: still there, no onboarding ----
+- tapOn:
+    id: qa-conversation
+    optional: true
+- stopApp
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: tab-home
+    timeout: 30000
+- assertNotVisible:
+    id: screen-welcome
+- assertVisible: .*Leo.*
+- tapOn:
+    id: tab-people
+- assertVisible:
+    id: person-row-Maya
+- takeScreenshot: 12-after-restart
+
+# ---- Background and back: same screen ----
+- tapOn:
+    id: person-row-Maya
+- assertVisible:
+    id: screen-person
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - pressKey: Home
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - openLink: https://example.com
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: screen-person
+    timeout: 15000
+- takeScreenshot: 12-after-background
+
+# ---- A link to nowhere, then home ----
+- runFlow:
+    file: ../common/open.yaml
+    env:
+      LINK: fil://nowhere/at-all
+- assertVisible: Rien ici
+- takeScreenshot: 12-not-found
+- tapOn: Retour à l’accueil
+- assertVisible:
+    id: tab-home
+
+# ---- A person's link after deleting them ----
+- tapOn:
+    id: tab-people
+- tapOn:
+    id: person-row-Maya
+- tapOn:
+    id: person-menu
+- tapOn:
+    id: person-delete
+- tapOn: Supprimer définitivement
+- runFlow:
+    file: ../common/open.yaml
+    env:
+      LINK: fil://date/does-not-exist
+- assertVisible: Date introuvable
+- tapOn: Retour aux dates
+- assertVisible:
+    id: screen-dates
+
+# ---- No connection (Android): banner, AI says so, then back ----
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          id: tab-home
+      - scrollUntilVisible:
+          element: Découvrir avec un exemple
+          direction: DOWN
+          centerElement: true
+      - tapOn: Découvrir avec un exemple
+      - setAirplaneMode: enabled
+      - extendedWaitUntil:
+          visible: .*Hors ligne.*
+          timeout: 45000
+      - takeScreenshot: 12-offline
+      - tapOn:
+          id: qa-reply
+      - extendedWaitUntil:
+          visible: .*hors ligne.*
+          timeout: 20000
+      - takeScreenshot: 12-offline-ai
+      - setAirplaneMode: disabled
+      - extendedWaitUntil:
+          notVisible: '.*Hors ligne. Tes données.*'
+          timeout: 60000
+      - tapOn: Réessayer
+      - extendedWaitUntil:
+          visible:
+            id: suggestion-0
+          timeout: 30000
+      - takeScreenshot: 12-back-online
+      - tapOn:
+          id: nav-back
+
+# ---- Android's back button: steps back, never out of a form unasked ----
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - runFlow:
+          when:
+            visible:
+              id: nav-back
+          commands:
+            - tapOn:
+                id: nav-back
+      - runFlow:
+          file: ../common/celebration.yaml
+      - tapOn:
+          id: tab-people
+      - tapOn:
+          id: people-add
+      - tapOn:
+          id: person-name
+      - inputText: Zoe
+      - hideKeyboard
+      - back
+      - assertVisible: Abandonner les modifications ?
+      - tapOn: Annuler|ANNULER
+      - assertVisible:
+          id: screen-new-person
+      - back
+      - tapOn: Abandonner|ABANDONNER
+      - assertVisible:
+          id: screen-people

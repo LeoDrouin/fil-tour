@@ -1,0 +1,112 @@
+/**
+ * Cross-store actions and AI context builders. Screens call these instead of
+ * reaching into several stores, so deletion stays complete and consistent.
+ */
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import type { Person, StageId, UserProfile } from '@/domain/types';
+import { APP_LABEL } from '@/domain/types';
+import { STAGE_LABEL } from '@/domain/stage';
+import { isUpcomingDate } from '@/domain/dateWindow';
+import { replyOutcomes, worksBest } from '@/domain/outcomes';
+import type { PersonContext, StyleContext, Turn } from '@/services/ai/schemas';
+import { deleteBackup, forgetCode } from '@/services/backup';
+import { deleteStoredPhoto, deleteAllStoredPhotos } from '@/services/images';
+import { signOut } from '@/services/supabase';
+import { usePeopleStore } from './peopleStore';
+import { useDatesStore } from './datesStore';
+import { useHistoryStore } from './historyStore';
+import { favoriteStyle, useProfileStore } from './profileStore';
+import { useIntroStore } from './introStore';
+import { useRewardsStore } from './rewardsStore';
+import { buildSamplePerson } from './sample';
+import { getLanguage } from '@/i18n';
+
+export function deletePerson(id: string): void {
+  const person = usePeopleStore.getState().people.find((p) => p.id === id);
+  if (person?.photoUri) deleteStoredPhoto(person.photoUri);
+  usePeopleStore.getState().removePerson(id);
+  useDatesStore.getState().removeForPerson(id);
+  useHistoryStore.getState().removeForPerson(id);
+}
+
+export function addSamplePerson(): string {
+  const existing = usePeopleStore.getState().people.find((p) => p.isSample);
+  if (existing) return existing.id;
+  return usePeopleStore.getState().addPerson(buildSamplePerson());
+}
+
+export function removeSamplePeople(): void {
+  const samples = usePeopleStore.getState().people.filter((p) => p.isSample);
+  samples.forEach((p) => deletePerson(p.id));
+}
+
+/** Clears people, dates, history and preferences from this device; the session stays. */
+export function resetLocalData(): void {
+  usePeopleStore.getState().reset();
+  useDatesStore.getState().reset();
+  useHistoryStore.getState().reset();
+  useProfileStore.getState().reset();
+  useRewardsStore.getState().reset();
+  useIntroStore.getState().reset();
+  deleteAllStoredPhotos();
+  void forgetCode().catch(() => undefined);
+}
+
+/** Wipes everything Fil stores on this device, the cloud backup included, and signs out. */
+export async function deleteAllData(): Promise<void> {
+  await deleteBackup().catch(() => undefined);
+  await forgetCode().catch(() => undefined);
+  await signOut().catch(() => undefined);
+  resetLocalData();
+  await AsyncStorage.clear();
+}
+
+export function styleContext(profile: UserProfile): StyleContext {
+  const s = profile.style;
+  return {
+    humor: s.humor,
+    flirt: s.flirt,
+    directness: s.directness,
+    length: s.length,
+    emoji: s.emoji,
+    tone: s.tone,
+    favoriteStyle: favoriteStyle(s),
+    worksBest: worksBest(replyOutcomes(usePeopleStore.getState().people, new Date())),
+    objective: profile.objective,
+    userGender: profile.gender ?? null,
+    language: getLanguage(),
+  };
+}
+
+export function personContext(person: Person, stage: StageId): PersonContext {
+  const memories = [...person.memories].sort((a, b) => Number(b.important) - Number(a.important)).slice(0, 40);
+  // Clamped to what the server accepts: one over-long field would refuse the whole request.
+  return {
+    name: person.name.slice(0, 80),
+    stage: STAGE_LABEL[stage].slice(0, 40),
+    channel: APP_LABEL[person.channel].slice(0, 40),
+    memories: memories.map((m) => (m.important ? `${m.text.slice(0, 285)} (important)` : m.text.slice(0, 300))),
+    notes: person.notes.slice(0, 2000),
+    ...(plannedDateOf(person.id) ? { plannedDate: plannedDateOf(person.id) } : {}),
+  };
+}
+
+/** The next planned date with this person, spelled out for the AI (in English, like the rest of the prompt). */
+function plannedDateOf(personId: string): string | undefined {
+  const now = new Date();
+  const next = useDatesStore
+    .getState()
+    .dates.filter((d) => d.personId === personId && isUpcomingDate(d, now))
+    .sort((a, b) => a.at.localeCompare(b.at))[0];
+  if (!next) return undefined;
+  const when = new Date(next.at).toLocaleString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+  return [when, next.activity, next.place].filter(Boolean).join(' · ').slice(0, 300);
+}
+
+export function transcriptOf(person: Person, max = 40): Turn[] {
+  // Empty messages (a photo, a deleted text) would make the request invalid.
+  return person.messages
+    .filter((m) => m.text.trim())
+    .slice(-max)
+    .map((m) => ({ from: m.from, text: m.text.slice(0, 4000) }));
+}

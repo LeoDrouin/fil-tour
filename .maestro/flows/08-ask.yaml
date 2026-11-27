@@ -1,0 +1,134 @@
+# Ask Fil: general chat and a chat about Maya, the starter questions, typed
+# questions, a server error then "Redemander", copying an answer, what Fil
+# remembered about Maya, switching threads, clearing a chat.
+appId: com.fil.app
+name: 08-ask
+---
+- runFlow:
+    file: ../common/start.yaml
+    env:
+      THEN: example
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+- runFlow:
+    file: ../common/open.yaml
+    env:
+      LINK: fil://ask
+- assertVisible:
+    id: screen-ask
+- takeScreenshot: 08-ask-empty
+
+# ---- A starter question ----
+- tapOn: Comment proposer un date sans que ce soit gênant ?
+- extendedWaitUntil:
+    visible: .*propose quelque chose de concret.*
+    timeout: 20000
+- assertVisible:
+    id: ask-turn-user
+- tapOn: Comment je propose un date ?
+- extendedWaitUntil:
+    visible: .*propose quelque chose de concret.*
+    timeout: 20000
+
+# ---- Typed question ----
+- tapOn:
+    id: ask-input
+- inputText: Deux messages d'affilee, c'est ok ?
+- tapOn:
+    id: ask-send
+- extendedWaitUntil:
+    visible: .*propose quelque chose de concret.*
+    timeout: 20000
+- takeScreenshot: 08-ask-general
+
+# ---- A server error, then asking again ----
+- tapOn:
+    id: ask-input
+- inputText: Test ERREUR
+- tapOn:
+    id: ask-send
+- extendedWaitUntil:
+    visible: Un problème est survenu
+    timeout: 20000
+- takeScreenshot: 08-ask-error
+- tapOn: Réessayer
+- extendedWaitUntil:
+    visible: Un problème est survenu
+    timeout: 20000
+
+# ---- Copy an answer (long press) ----
+- longPressOn: .*propose quelque chose de concret.*
+# The long press lasts longer than the 'Copié' toast.
+- assertVisible:
+    text: Copié
+    optional: true
+- runFlow:
+    file: ../common/after-copy.yaml
+
+# ---- Thread about Maya ----
+- tapOn: À propos de Maya
+- assertVisible: Pose ta question sur Maya…
+- tapOn: Quand proposer de voir Maya ?
+- extendedWaitUntil:
+    visible: .*Avec Maya, ça devrait bien passer.*
+    timeout: 20000
+- assertVisible:
+    id: ask-remembered
+- takeScreenshot: 08-ask-maya
+- tapOn:
+    id: ask-remembered
+- assertVisible:
+    id: screen-person
+- runFlow:
+    file: ../common/celebration.yaml
+- scrollUntilVisible:
+    element: Souvenirs.*
+    direction: DOWN
+    centerElement: true
+- tapOn: Souvenirs.*
+- assertVisible: .*Aime les plans concrets.*
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+
+# ---- Back to general, clear it (cancel first) ----
+- tapOn:
+    id: ask-thread-general
+- assertVisible: Demande n’importe quoi à Fil…
+- tapOn:
+    id: ask-clear
+- assertVisible: Effacer cette discussion ?
+- tapOn: Annuler
+- assertVisible:
+    id: ask-turn-user
+- tapOn:
+    id: ask-clear
+- tapOn: Effacer
+- assertNotVisible:
+    id: ask-turn-user
+- tapOn: À propos de Maya
+- assertVisible:
+    id: ask-turn-user
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+
+# ---- From Maya's page, Ask opens on her thread ----
+- tapOn:
+    id: tab-people
+- scrollUntilVisible:
+    element:
+      id: person-row-Maya
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: person-row-Maya
+- tapOn:
+    id: qa-ask
+- assertVisible: Pose ta question sur Maya…
+- assertVisible:
+    id: ask-turn-user

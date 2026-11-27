@@ -1,0 +1,443 @@
+# The five tabs and every button on them: each one must open the right screen,
+# and going back must land where it started.
+appId: com.fil.app
+name: 02-tabs
+---
+- runFlow:
+    file: ../common/start.yaml
+    env:
+      THEN: home
+
+# ---- Home, empty: add by hand, discover with the example ----
+- scrollUntilVisible:
+    element:
+      id: home-empty
+    direction: DOWN
+    centerElement: true
+- takeScreenshot: 02-home-empty
+- tapOn: Ajouter une personne à la main
+- assertVisible:
+    id: screen-new-person
+- tapOn:
+    id: nav-back
+- scrollUntilVisible:
+    element: Découvrir avec un exemple
+    direction: DOWN
+    centerElement: true
+- tapOn: Découvrir avec un exemple
+- extendedWaitUntil:
+    visible:
+      id: screen-person
+    timeout: 10000
+- tapOn:
+    id: nav-back
+
+# ---- Home with Maya ----
+- assertVisible:
+    id: tab-home
+- takeScreenshot: 02-home
+- scrollUntilVisible:
+    element: Statistiques
+    direction: DOWN
+    centerElement: true
+- tapOn: Statistiques
+- assertVisible:
+    id: screen-insights
+- tapOn:
+    id: nav-back
+- scrollUntilVisible:
+    element: Brief du jour
+    direction: DOWN
+    centerElement: true
+- tapOn: Brief du jour
+- assertVisible:
+    id: screen-brief
+- tapOn: C’est parti
+- assertVisible:
+    id: tab-home
+- scrollUntilVisible:
+    element:
+      id: needs-.*
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: needs-.*
+- assertVisible:
+    id: screen-person
+- tapOn:
+    id: nav-back
+- scrollUntilVisible:
+    element:
+      id: capture-screenshot
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: capture-screenshot
+- assertVisible:
+    id: screen-import
+- assertVisible: Choisir des captures
+- tapOn:
+    id: nav-back
+- scrollUntilVisible:
+    element:
+      id: tool-paste
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: tool-paste
+- assertVisible:
+    id: screen-import
+- assertVisible:
+    id: turns|paste-input
+- tapOn:
+    id: nav-back
+- scrollUntilVisible:
+    element:
+      id: tool-reply
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: tool-reply
+- assertVisible:
+    id: screen-reply
+- tapOn:
+    id: nav-back
+- scrollUntilVisible:
+    element:
+      id: tool-improve
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: tool-improve
+- assertVisible:
+    id: lab-input
+- tapOn:
+    id: nav-back
+- scrollUntilVisible:
+    element:
+      id: tool-openers
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: tool-openers
+- assertVisible:
+    id: screen-openers
+- tapOn:
+    id: nav-back
+- scrollUntilVisible:
+    element:
+      id: tool-profile
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: tool-profile
+- assertVisible:
+    id: screen-profile-review
+- tapOn:
+    id: nav-back
+- scrollUntilVisible:
+    element:
+      id: tool-date
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: tool-date
+- assertVisible:
+    id: screen-plan-date
+- tapOn:
+    id: nav-back
+- scroll
+- takeScreenshot: 02-home-bottom
+
+# ---- Fil tab ----
+- tapOn:
+    id: tab-fil
+- assertVisible:
+    id: screen-fil
+- takeScreenshot: 02-fil
+- tapOn: Historique et favoris
+- assertVisible:
+    id: screen-history
+- tapOn:
+    id: nav-back
+- tapOn:
+    id: hub-ask
+- inputText: Comment proposer un date ?
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: screen-ask
+    timeout: 10000
+- extendedWaitUntil:
+    visible: .*propose quelque chose de concret.*
+    timeout: 15000
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+- scrollUntilVisible:
+    element:
+      id: tool-analyze
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: tool-analyze
+- assertVisible:
+    id: screen-import
+- tapOn:
+    id: nav-back
+- scrollUntilVisible:
+    element:
+      id: tool-reply
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: tool-reply
+- assertVisible:
+    id: screen-reply
+- tapOn:
+    id: nav-back
+- scrollUntilVisible:
+    element:
+      id: tool-openers
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: tool-openers
+- assertVisible:
+    id: screen-openers
+- tapOn:
+    id: nav-back
+- scrollUntilVisible:
+    element:
+      id: tool-profile
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: tool-profile
+- assertVisible:
+    id: screen-profile-review
+- tapOn:
+    id: nav-back
+- scrollUntilVisible:
+    element:
+      id: tool-date
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: tool-date
+- assertVisible:
+    id: screen-plan-date
+- tapOn:
+    id: nav-back
+
+# ---- People tab: filters ----
+- tapOn:
+    id: tab-people
+- assertVisible:
+    id: screen-people
+- scrollUntilVisible:
+    element:
+      id: people-tile-turn
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: people-tile-turn
+- assertVisible: Maya
+- scrollUntilVisible:
+    element:
+      id: people-tile-turn
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: people-tile-turn
+- scrollUntilVisible:
+    element:
+      id: people-tile-warm
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: people-tile-warm
+- assertVisible: Maya
+- tapOn: Voir tout le monde
+- scrollUntilVisible:
+    element:
+      id: people-tile-dates
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: people-tile-dates
+- assertVisible: Personne ne correspond à ce filtre pour l’instant.
+- scrollUntilVisible:
+    element:
+      id: people-tile-dates
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: people-tile-dates
+- takeScreenshot: 02-people
+- tapOn: Propose un date
+- assertVisible:
+    id: screen-person
+- tapOn:
+    id: nav-back
+- scrollUntilVisible:
+    element:
+      id: person-row-Maya
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: person-row-Maya
+- assertVisible:
+    id: screen-person
+- tapOn:
+    id: nav-back
+- tapOn:
+    id: people-add
+- assertVisible:
+    id: screen-new-person
+- tapOn:
+    id: nav-back
+
+# ---- Dates tab ----
+- tapOn:
+    id: tab-dates
+- assertVisible:
+    id: screen-dates
+- tapOn: Proposer un date
+- assertVisible:
+    id: screen-reply
+- tapOn:
+    id: nav-back
+- tapOn: Le planifier
+- assertVisible:
+    id: screen-plan-date
+- assertVisible: .*Avec Maya.*
+- tapOn:
+    id: nav-back
+- tapOn:
+    id: dates-add
+- assertVisible:
+    id: screen-plan-date
+- tapOn:
+    id: nav-back
+- scrollUntilVisible:
+    element: Planifier un date
+    direction: DOWN
+    centerElement: true
+- takeScreenshot: 02-dates
+
+# ---- You tab: every row opens its screen ----
+- tapOn:
+    id: tab-you
+- assertVisible:
+    id: screen-you
+- tapOn:
+    id: you-tier
+- assertVisible:
+    id: screen-goals
+- tapOn:
+    id: nav-back
+- scrollUntilVisible:
+    element:
+      id: you-plan
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: you-plan
+- assertVisible:
+    id: screen-plans
+- tapOn:
+    id: nav-back
+- scrollUntilVisible:
+    element:
+      id: settings-style
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: settings-style
+- assertVisible:
+    id: screen-style
+- tapOn:
+    id: nav-back
+- scrollUntilVisible:
+    element: Avis sur mon profil de dating
+    direction: DOWN
+    centerElement: true
+- tapOn: Avis sur mon profil de dating
+- assertVisible:
+    id: screen-profile-review
+- tapOn:
+    id: nav-back
+- scrollUntilVisible:
+    element: Historique & favoris
+    direction: DOWN
+    centerElement: true
+- tapOn: Historique & favoris
+- assertVisible:
+    id: screen-history
+- tapOn:
+    id: nav-back
+- scrollUntilVisible:
+    element: Objectifs de la semaine
+    direction: DOWN
+    centerElement: true
+- tapOn: Objectifs de la semaine
+- assertVisible:
+    id: screen-goals
+- tapOn:
+    id: nav-back
+- scrollUntilVisible:
+    element:
+      id: you-badges
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: you-badges
+- assertVisible:
+    id: screen-badges
+- tapOn:
+    id: nav-back
+- scrollUntilVisible:
+    element:
+      id: settings-account
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: settings-account
+- assertVisible:
+    id: screen-account
+- tapOn:
+    id: nav-back
+- scrollUntilVisible:
+    element:
+      id: settings-notifications
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: settings-notifications
+- assertVisible:
+    id: screen-notifications
+- tapOn:
+    id: nav-back
+- scrollUntilVisible:
+    element:
+      id: settings-privacy
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: settings-privacy
+- assertVisible:
+    id: screen-privacy
+- tapOn:
+    id: nav-back
+- scroll
+- takeScreenshot: 02-you-bottom
+
+# ---- The middle tab button (Fil) and the Fil on home ----
+- tapOn:
+    id: tab-home
+- tapOn:
+    id: tab-fil
+- assertVisible:
+    id: screen-fil

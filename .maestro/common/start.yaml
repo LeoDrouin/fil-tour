@@ -1,0 +1,48 @@
+# A fresh install, welcome and onboarding passed quickly. Then, depending on
+# THEN: "example" opens the sample person Maya, "home" lands on the home tab.
+appId: com.fil.app
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: screen-welcome
+    timeout: 60000
+- tapOn:
+    id: welcome-skip
+- tapOn:
+    id: welcome-start
+- extendedWaitUntil:
+    visible:
+      id: screen-onboarding
+    timeout: 15000
+- tapOn:
+    id: onb-name
+- inputText: Leo
+- tapOn:
+    id: onb-next
+- repeat:
+    times: 4
+    commands:
+      - tapOn:
+          id: onb-next
+- tapOn:
+    id: onb-notif-skip
+- tapOn:
+    id: onb-${THEN}
+- runFlow:
+    when:
+      true: ${THEN == 'example'}
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: screen-person
+          timeout: 15000
+- runFlow:
+    when:
+      true: ${THEN == 'home'}
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: tab-home
+          timeout: 15000

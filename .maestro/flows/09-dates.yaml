@@ -1,0 +1,491 @@
+# Dates from start to finish: plan one with Maya (day chips, calendar, time,
+# quick ideas, what, where, Fil's ideas, note), the date page (confirm
+# message, edit, directions, calendar, prep, safety, cancel/restore), the
+# debrief and follow-ups, then delete. Also planning without a person.
+appId: com.fil.app
+name: 09-dates
+---
+- runFlow:
+    file: ../common/start.yaml
+    env:
+      THEN: example
+
+# ---- Plan a date with Maya ----
+- tapOn:
+    id: qa-date
+- assertVisible:
+    id: screen-plan-date
+- takeScreenshot: 09-plan
+- tapOn: Aujourd’hui
+- tapOn: Demain
+- tapOn: Samedi
+- tapOn: Dans une semaine
+- tapOn: Mois suivant
+- tapOn: Mois précédent
+- scrollUntilVisible:
+    element: Soirée
+    direction: DOWN
+    centerElement: true
+- tapOn: Midi
+- tapOn: Après-midi
+- tapOn: Soirée
+- scrollUntilVisible:
+    element: "21:00"
+    direction: DOWN
+    centerElement: true
+- tapOn: "21:00"
+- takeScreenshot: 09-plan-when
+- scrollUntilVisible:
+    element: Café
+    direction: DOWN
+    centerElement: true
+- tapOn: Café
+- tapOn: Un verre
+- tapOn: Dîner
+- tapOn: Ciné
+- tapOn: Expo
+- tapOn: Balade
+- tapOn: Activité
+- tapOn: Concert
+- tapOn: Un verre
+- scrollUntilVisible:
+    element:
+      id: date-activity
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: date-activity
+- inputText: " puis une balade"
+- scrollUntilVisible:
+    element:
+      id: date-place
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: date-place
+- inputText: Le Petit Bar
+- hideKeyboard
+
+# ---- Fil's ideas ----
+- scrollUntilVisible:
+    element:
+      id: date-ideas-open
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: date-ideas-open
+- tapOn: Romantique
+- tapOn: Tranquille
+- scrollUntilVisible:
+    element:
+      id: date-ideas
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: date-ideas
+- extendedWaitUntil:
+    visible: Salle de bloc puis un verre
+    timeout: 20000
+- takeScreenshot: 09-plan-ideas
+- tapOn: Salle de bloc puis un verre
+- assertVisible: '.*Idée pour Samedi après-midi.*'
+- scrollUntilVisible:
+    element:
+      id: date-idea-when
+    direction: UP
+    centerElement: true
+- scrollUntilVisible:
+    element: Masquer les idées de Fil
+    direction: DOWN
+    centerElement: true
+- scrollUntilVisible:
+    element: L’invitation
+    direction: DOWN
+    centerElement: true
+- scrollUntilVisible:
+    element: Plus d’idées
+    direction: UP
+    centerElement: true
+- tapOn: Plus d’idées
+- extendedWaitUntil:
+    visible: Salle de bloc puis un verre
+    timeout: 20000
+- tapOn: Masquer les idées de Fil
+# The idea replaced what and where: put ours back.
+- scrollUntilVisible:
+    element:
+      id: date-place
+    direction: UP
+    centerElement: true
+- scrollUntilVisible:
+    element:
+      id: date-activity
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: date-activity
+- eraseText: 120
+- inputText: Un verre puis une balade
+- scrollUntilVisible:
+    element:
+      id: date-place
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: date-place
+- eraseText: 120
+- inputText: Le Petit Bar
+- hideKeyboard
+- scrollUntilVisible:
+    element: Une note pour toi
+    direction: DOWN
+    centerElement: true
+- tapOn: Quelque chose à retenir
+- inputText: Lui parler du concert
+- hideKeyboard
+- takeScreenshot: 09-plan-filled
+- scrollUntilVisible:
+    element:
+      id: date-save
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: date-save
+- runFlow:
+    file: ../common/celebration.yaml
+- extendedWaitUntil:
+    visible:
+      id: screen-date
+    timeout: 10000
+- assertVisible: '.*Le Petit Bar.*'
+- takeScreenshot: 09-date
+
+# ---- Confirm message ----
+- scrollUntilVisible:
+    element:
+      id: date-confirm
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: date-confirm
+- assertVisible:
+    id: screen-confirm-date
+- assertVisible: .*Le Petit Bar.*
+- tapOn: Simple|.*On est toujours bon.*
+- runFlow:
+    when:
+      visible: Copier
+    commands:
+      - tapOn:
+          text: Copier
+          index: 0
+- takeScreenshot: 09-confirm
+- scrollUntilVisible:
+    element:
+      id: confirm-custom
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: confirm-custom
+- assertVisible:
+    id: screen-reply
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+- scrollUntilVisible:
+    element: Ouvrir la conversation
+    direction: DOWN
+    centerElement: true
+- tapOn: Ouvrir la conversation
+- assertVisible:
+    id: screen-conversation
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+
+# ---- Edit the date ----
+- scrollUntilVisible:
+    element:
+      id: date-edit
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: date-edit
+- assertVisible: Modifier le date
+- scrollUntilVisible:
+    element:
+      id: date-place
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: date-place
+- eraseText: 120
+- inputText: Le Grand Bar
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: date-save
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: date-save
+- assertVisible: Date mis à jour
+- assertVisible: .*Le Grand Bar.*
+- runFlow:
+    file: ../common/celebration.yaml
+
+# ---- Checklist: calendar, reminders, prep ----
+- scrollUntilVisible:
+    element:
+      id: date-calendar
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: date-calendar
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 09-calendar
+# iPhone: the system's "add event" sheet; Android: the calendar app.
+- runFlow:
+    when:
+      visible: Add|Ajouter
+    commands:
+      - tapOn: Add|Ajouter
+- runFlow:
+    when:
+      notVisible: Oui, c’est fait|Dans ton agenda|Ajouté à ton agenda
+    commands:
+      - launchApp:
+          stopApp: false
+# Fil can't always know if the event was saved: it asks.
+- runFlow:
+    when:
+      visible: Oui, c’est fait
+    commands:
+      - takeScreenshot: 09-calendar-ask
+      - tapOn: Oui, c’est fait
+- assertVisible:
+    id: screen-date
+- assertVisible: Dans ton agenda|Ajouté à ton agenda
+- scrollUntilVisible:
+    element:
+      id: date-prep
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: date-prep
+- extendedWaitUntil:
+    visible: Prends des chaussures confortables
+    timeout: 20000
+- takeScreenshot: 09-prep
+- tapOn: Rappels.*
+- assertVisible:
+    id: screen-notifications
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+
+# ---- Safety ----
+- scrollUntilVisible:
+    element:
+      id: safety-checkin
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: safety-checkin
+- scrollUntilVisible:
+    element:
+      id: safety-share
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: safety-share
+- runFlow:
+    file: ../common/share-sheet.yaml
+- takeScreenshot: 09-safety
+
+# ---- Directions: opens the maps app, then back to Fil ----
+- scrollUntilVisible:
+    element:
+      id: date-directions
+    direction: UP
+    centerElement: true
+- tapOn:
+    id: date-directions
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 09-maps
+- launchApp:
+    stopApp: false
+- assertVisible:
+    id: screen-date
+
+# ---- Cancel (keep first), restore, then it happened ----
+- scrollUntilVisible:
+    element:
+      id: date-cancel
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: date-cancel
+- assertVisible: Annuler ce date ?
+- tapOn: Garder le date
+- scrollUntilVisible:
+    element:
+      id: date-cancel
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: date-cancel
+- tapOn: Annuler le date
+- assertVisible: Date annulé
+- scrollUntilVisible:
+    element: Restaurer ce date
+    direction: DOWN
+    centerElement: true
+- tapOn: Restaurer ce date
+- assertVisible:
+    id: date-confirm
+- scrollUntilVisible:
+    element: C’est déjà passé
+    direction: DOWN
+    centerElement: true
+- tapOn: C’est déjà passé
+- assertVisible: C’était comment avec Maya ?
+- tapOn: '1: Pas top'
+- tapOn: '5: Génial'
+- assertVisible: Génial
+- tapOn: Oui
+- tapOn:
+    id: debrief-notes
+- inputText: On a beaucoup ri
+- hideKeyboard
+- tapOn:
+    id: debrief-save
+- assertVisible: Merci d’avoir raconté à Fil|Ton débrief
+- runFlow:
+    file: ../common/celebration.yaml
+- takeScreenshot: 09-debrief
+# Follow-ups come by themselves after the debrief; the button is there when they didn't.
+- runFlow:
+    when:
+      visible:
+        id: followup-run
+    commands:
+      - tapOn:
+          id: followup-run
+- scrollUntilVisible:
+    element:
+      id: suggestion-0
+    direction: DOWN
+    centerElement: true
+- extendedWaitUntil:
+    visible:
+      id: suggestion-0
+    timeout: 20000
+- takeScreenshot: 09-followups
+- scrollUntilVisible:
+    element:
+      id: safety-home
+    direction: UP
+    centerElement: true
+    optional: true
+- tapOn:
+    id: safety-home
+    optional: true
+- runFlow:
+    file: ../common/share-sheet.yaml
+
+# ---- The date in the tabs, then delete it ----
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+- scrollUntilVisible:
+    element: Histoire
+    direction: DOWN
+    centerElement: true
+- tapOn: Histoire
+- assertVisible: .*Premier date.*
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+- tapOn:
+    id: tab-dates
+- scrollUntilVisible:
+    element:
+      id: dates-past-toggle
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: dates-past-toggle
+- scrollUntilVisible:
+    element:
+      id: date-card-Maya
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: date-card-Maya
+- scrollUntilVisible:
+    element: Supprimer le date
+    direction: DOWN
+    centerElement: true
+- tapOn: Supprimer le date
+- assertVisible: Supprimer ce date ?
+- tapOn: Supprimer
+- assertVisible: Date supprimé
+- assertVisible:
+    id: screen-dates
+
+# ---- Planning from the Dates tab: choose who ----
+- tapOn:
+    id: dates-add
+# Only Maya in the list: she is picked already; otherwise choose her.
+- runFlow:
+    when:
+      visible: Avec qui ?
+    commands:
+      - tapOn: Maya
+- assertVisible: .*Avec Maya.*
+- tapOn: Demain
+- scrollUntilVisible:
+    element:
+      id: date-save
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: date-save
+- runFlow:
+    file: ../common/celebration.yaml
+- extendedWaitUntil:
+    visible:
+      id: screen-date
+    timeout: 10000
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+- assertVisible:
+    id: date-card-Maya
+- takeScreenshot: 09-dates-tab
+- tapOn:
+    id: tab-home
+- assertVisible:
+    id: next-date-card
+- scrollUntilVisible:
+    element:
+      id: next-date-card
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: next-date-card
+- assertVisible:
+    id: screen-date

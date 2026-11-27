@@ -1,0 +1,197 @@
+# Welcome slides and onboarding: every button, back and forth, both languages,
+# every choice; the answers must show up later in the app.
+appId: com.fil.app
+name: 01-welcome-onboarding
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: screen-welcome
+    timeout: 60000
+- takeScreenshot: 01-welcome-1
+
+# ---- Welcome: next, back, skip, the three plans ----
+- tapOn:
+    id: welcome-next
+- assertVisible:
+    id: welcome-back
+- tapOn:
+    id: welcome-back
+- assertNotVisible:
+    id: welcome-back
+- tapOn:
+    id: welcome-next
+- tapOn:
+    id: welcome-next
+- takeScreenshot: 01-welcome-3
+- tapOn:
+    id: welcome-back
+- tapOn:
+    id: welcome-skip
+- assertVisible: Choisis ta formule
+- takeScreenshot: 01-welcome-plans
+- tapOn:
+    id: welcome-plan-plus
+- assertVisible: Continuer avec Plus
+- tapOn:
+    id: welcome-plan-vip
+- assertVisible: Continuer avec VIP
+- tapOn:
+    id: welcome-plan-gold
+- assertVisible: Continuer avec Gold
+# Back from the plans goes to the last slide, not to the first one.
+- tapOn:
+    id: welcome-back
+- assertVisible: Voir les formules
+- tapOn:
+    id: welcome-next
+- tapOn:
+    id: welcome-start
+
+# ---- Onboarding step 1: language, name, gender ----
+- extendedWaitUntil:
+    visible:
+      id: screen-onboarding
+    timeout: 15000
+- tapOn: English
+- assertVisible: Meet Fil.
+- takeScreenshot: 01-onb-english
+- tapOn: Français
+- assertVisible: Voici Fil.
+- tapOn: Une femme
+- tapOn: Autre
+- tapOn: Un homme
+- tapOn:
+    id: onb-name
+- inputText: Leo
+# The button stays above the keyboard.
+- tapOn:
+    id: onb-next
+
+# ---- Step 2: what Fil helps with (each tile on, then some off) ----
+- assertVisible:
+    id: onb-help-replies
+- tapOn:
+    id: onb-back
+- assertVisible: Voici Fil.
+- tapOn:
+    id: onb-next
+- tapOn:
+    id: onb-help-replies
+- tapOn:
+    id: onb-help-reading
+- tapOn:
+    id: onb-help-ghosting
+- tapOn:
+    id: onb-help-dates
+- tapOn:
+    id: onb-help-openers
+- tapOn:
+    id: onb-help-profile
+- tapOn:
+    id: onb-help-confidence
+- tapOn:
+    id: onb-help-confidence
+- takeScreenshot: 01-onb-help
+- tapOn:
+    id: onb-next
+
+# ---- Step 3: apps ----
+- tapOn: Tinder
+- tapOn: Hinge
+- tapOn: Bumble
+- tapOn: Raya
+- tapOn: Feeld
+- tapOn: happn
+- tapOn: Instagram
+- tapOn: Dans la vraie vie
+- tapOn: Raya
+- takeScreenshot: 01-onb-apps
+- tapOn:
+    id: onb-next
+
+# ---- Step 4: style sliders ----
+- swipe:
+    from:
+      id: onb-humor
+    direction: RIGHT
+- takeScreenshot: 01-onb-style
+- scrollUntilVisible:
+    element: Tu enverrais un truc comme
+    direction: DOWN
+    centerElement: true
+    optional: true
+- tapOn:
+    id: onb-next
+
+# ---- Step 5: what you're looking for ----
+- tapOn: Voir où ça mène
+- tapOn: Quelque chose de léger
+- tapOn: Confiance
+- tapOn: Une relation
+- tapOn:
+    id: onb-next
+
+# ---- Step 6: reminders on (the phone's own permission prompt, if any) ----
+- tapOn:
+    id: onb-notif-on
+- runFlow:
+    when:
+      visible: Allow
+    commands:
+      - tapOn: Allow
+- runFlow:
+    when:
+      visible: Autoriser
+    commands:
+      - tapOn: Autoriser
+
+# ---- Step 7: finish; going back keeps every answer ----
+- extendedWaitUntil:
+    visible:
+      id: onb-home
+    timeout: 10000
+- assertVisible: Tout est prêt, Leo.
+- tapOn:
+    id: onb-back
+- tapOn:
+    id: onb-back
+- assertVisible:
+    text: Une relation
+    selected: true
+    optional: true
+- tapOn:
+    id: onb-next
+- runFlow:
+    when:
+      visible:
+        id: onb-notif-skip
+    commands:
+      - tapOn:
+          id: onb-notif-skip
+- tapOn:
+    id: onb-home
+
+# ---- Home: the name and the answers are used ----
+- extendedWaitUntil:
+    visible:
+      id: tab-home
+    timeout: 15000
+- assertVisible: .*Leo.*
+- takeScreenshot: 01-home-first
+- tapOn:
+    id: tab-you
+- assertVisible: Leo
+- assertVisible: Cherche une relation
+- takeScreenshot: 01-you-first
+# Reminders were turned on in the onboarding.
+- scrollUntilVisible:
+    element:
+      id: settings-notifications
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: settings-notifications
+- assertNotVisible: Les rappels sont désactivés
+- takeScreenshot: 01-notifications-on

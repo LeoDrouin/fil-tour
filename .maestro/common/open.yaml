@@ -1,0 +1,12 @@
+# Opens a Fil screen by link. The iPhone simulator asks "Open in “Fil”?" for
+# links typed from outside (a real user tapping a link in Fil never sees it).
+appId: com.fil.app
+---
+- openLink: ${LINK}
+- runFlow:
+    when:
+      visible: Open
+    commands:
+      - tapOn: Open
+- waitForAnimationToEnd:
+    timeout: 3000

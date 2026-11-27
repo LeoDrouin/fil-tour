@@ -1,0 +1,125 @@
+# Builds Fil for the iPhone simulator on a GitHub Mac, then presses every
+# button of the app with Maestro (.maestro/flows) and keeps the screenshots,
+# a video and the report as an artifact.
+# Started by hand only (Actions tab, or `gh workflow run ios-tour.yml`): Mac minutes are costly.
+#
+# The app is built like the store one, except: no Supabase (no sign-in, every
+# AI feature open) and its AI answered by scripts/mock-ai.mjs on the same Mac,
+# so every AI screen is exercised without paying for Claude.
+name: iPhone tour
+
+on:
+  workflow_dispatch:
+    inputs:
+      device:
+        description: Simulator model (regex on the name)
+        default: '^iPhone 16$'
+      flows:
+        description: Flows to run (a file in .maestro/flows, or empty for all)
+        default: ''
+
+# One tour at a time: a new one cancels the one still running.
+concurrency:
+  group: ios-tour
+  cancel-in-progress: true
+
+jobs:
+  tour:
+    runs-on: macos-15
+    timeout-minutes: 180
+    env:
+      EXPO_PUBLIC_FIL_API_URL: http://localhost:8787
+    steps:
+      - uses: actions/checkout@v4
+
+      # The built app is kept between runs: changing only the tour (.maestro) skips the build (20 minutes).
+      - name: Reuse the last build of the same code
+        id: app
+        uses: actions/cache/restore@v4
+        with:
+          path: build/Build/Products/Release-iphonesimulator
+          key: ios-app-${{ hashFiles('app/**', 'src/**', 'assets/**', 'package-lock.json', 'app.json', 'babel.config.js', 'metro.config.js', 'tsconfig.json') }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        if: steps.app.outputs.cache-hit != 'true'
+        run: npm ci
+
+      - name: Generate the iOS project
+        if: steps.app.outputs.cache-hit != 'true'
+        # No .env here: no Supabase. The AI goes to the stand-in server (env above).
+        run: npx expo prebuild --platform ios --no-install && cd ios && pod install
+
+      - name: Build for the simulator (Release, JS bundled in)
+        if: steps.app.outputs.cache-hit != 'true'
+        run: |
+          set -o pipefail
+          WS=$(ls -d ios/*.xcworkspace | head -1)
+          SCHEME=$(basename "$WS" .xcworkspace)
+          xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO | tail -n 40
+
+      # Saved right after the build: a tour that fails must not lose it.
+      - name: Keep the built app
+        if: steps.app.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: build/Build/Products/Release-iphonesimulator
+          key: ${{ steps.app.outputs.cache-primary-key }}
+
+      - name: Boot the simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j | jq -r --arg re "${{ inputs.device }}" \
+            '[.devices[][] | select(.name | test($re))][0].udid')
+          if [ -z "$UDID" ] || [ "$UDID" = null ]; then
+            UDID=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          fi
+          xcrun simctl list devices | grep "$UDID"
+          # Reduce Motion: Fil (the mascot) stops moving, so each step doesn't wait
+          # for the screen to settle. The app follows this setting by design.
+          xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility ReduceMotionEnabled -bool true || true
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility ReduceMotionEnabled -bool true || true
+          # Screenshots the tour picks in the photo library (import, first messages, profile review).
+          xcrun simctl addmedia "$UDID" .maestro/media/*.png
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+
+      - name: Install Fil
+        run: |
+          APP=$(ls -d build/Build/Products/Release-iphonesimulator/*.app | grep -v Tests | head -1)
+          xcrun simctl install "$UDID" "$APP"
+
+      - name: Install Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Run the tour
+        run: |
+          mkdir -p out
+          node scripts/mock-ai.mjs > out/mock-ai.log 2>&1 &
+          xcrun simctl io "$UDID" recordVideo --codec=h264 out/tour.mp4 &
+          REC=$!
+          TARGET=.maestro
+          [ -n "${{ inputs.flows }}" ] && TARGET=".maestro/flows/${{ inputs.flows }}"
+          cd out
+          maestro --device "$UDID" test "../$TARGET" --format junit --output report.xml \
+            --test-output-dir=maestro -e PLATFORM=ios || STATUS=$?
+          kill -INT $REC; wait $REC || true
+          exit ${STATUS:-0}
+
+      - name: Keep screenshots, video and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: iphone-tour
+          path: |
+            out
+            ~/.maestro/tests
+          if-no-files-found: warn

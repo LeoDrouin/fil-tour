@@ -1,0 +1,249 @@
+# Adding someone by hand and editing them: required name, photo add/remove,
+# every "where you met" choice, notes, the unsaved-changes alert, the
+# same-name hint, then the edit screen saves.
+appId: com.fil.app
+name: 04-new-person
+---
+- runFlow:
+    file: ../common/start.yaml
+    env:
+      THEN: home
+- tapOn:
+    id: tab-people
+- tapOn: Ajouter ta première conversation|Ajouter une personne
+- runFlow:
+    when:
+      notVisible:
+        id: screen-new-person
+    commands:
+      - tapOn:
+          id: people-add
+- assertVisible:
+    id: screen-new-person
+- takeScreenshot: 04-new-empty
+
+# ---- No name: the button explains what's missing ----
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: person-submit
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: person-submit
+- assertVisible: Ajoute un prénom (ou un surnom rien qu’à toi)
+- runFlow:
+    file: ../common/celebration.yaml
+
+# ---- Leaving with something typed asks first ----
+- tapOn:
+    id: person-name
+- inputText: Camille
+- hideKeyboard
+- tapOn:
+    id: nav-back
+- assertVisible: Abandonner les modifications ?
+- runFlow:
+    file: ../common/celebration.yaml
+- tapOn: Annuler
+- assertVisible:
+    id: screen-new-person
+
+# ---- Photo: add, then remove ----
+- tapOn:
+    text: Ajouter une photo
+    index: 1
+- runFlow:
+    file: ../common/pick-photo.yaml
+- assertVisible: Retirer la photo
+- tapOn: Retirer la photo
+- assertVisible: Ajouter une photo
+
+# ---- Every place you can meet ----
+- scrollUntilVisible:
+    element:
+      id: person-source-other
+    direction: DOWN
+    centerElement: true
+- scrollUntilVisible:
+    element:
+      id: person-source-tinder
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: person-source-tinder
+- scrollUntilVisible:
+    element:
+      id: person-source-hinge
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: person-source-hinge
+- scrollUntilVisible:
+    element:
+      id: person-source-bumble
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: person-source-bumble
+- scrollUntilVisible:
+    element:
+      id: person-source-raya
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: person-source-raya
+- scrollUntilVisible:
+    element:
+      id: person-source-feeld
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: person-source-feeld
+- scrollUntilVisible:
+    element:
+      id: person-source-happn
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: person-source-happn
+- scrollUntilVisible:
+    element:
+      id: person-source-instagram
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: person-source-instagram
+- scrollUntilVisible:
+    element:
+      id: person-source-irl
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: person-source-irl
+- scrollUntilVisible:
+    element:
+      id: person-source-other
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: person-source-other
+- scrollUntilVisible:
+    element:
+      id: person-source-bumble
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: person-source-bumble
+- tapOn: Notes (facultatif)
+- inputText: Rencontrée au concert de jazz
+- hideKeyboard
+- takeScreenshot: 04-new-filled
+- scrollUntilVisible:
+    element:
+      id: person-submit
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: person-submit
+- assertVisible: Camille est dans ta liste
+- runFlow:
+    file: ../common/celebration.yaml
+- assertVisible:
+    id: screen-person
+- assertVisible: Rencontre sur Bumble
+- takeScreenshot: 04-camille
+
+# ---- Fresh person: the start card ----
+- assertVisible: Pour bien démarrer avec Camille
+- scrollUntilVisible:
+    element:
+      id: start-memory
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: start-memory
+- assertVisible: Ajouter un souvenir
+- tapOn:
+    id: memory-text
+- inputText: Fan de jazz
+- hideKeyboard
+- tapOn:
+    id: memory-save
+- runFlow:
+    file: ../common/celebration.yaml
+- scrollUntilVisible:
+    element:
+      id: qa-conversation
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: qa-conversation
+- assertVisible:
+    id: screen-conversation
+- tapOn: Ajouter des captures
+- assertVisible:
+    id: screen-import
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+
+# ---- Edit: change the name and the notes ----
+- tapOn:
+    id: person-edit
+- assertVisible:
+    id: screen-edit-person
+- assertVisible: Modifier Camille
+- tapOn:
+    id: person-name
+- eraseText: 20
+- inputText: Camille B
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: person-submit
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: person-submit
+- assertVisible: Enregistré
+- assertVisible: Camille B
+- runFlow:
+    file: ../common/celebration.yaml
+- scrollUntilVisible:
+    element: Histoire
+    direction: DOWN
+    centerElement: true
+- tapOn: Histoire
+- scrollUntilVisible:
+    element: Rencontrée au concert de jazz
+    direction: DOWN
+    centerElement: true
+
+# ---- A second Camille gets the same-name hint ----
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+- tapOn:
+    id: tab-people
+- tapOn:
+    id: people-add
+- tapOn:
+    id: person-name
+- inputText: Camille B
+- assertVisible: .*Tu as déjà un ou une Camille B.*
+- takeScreenshot: 04-same-name
+- hideKeyboard
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+- tapOn: Abandonner
+- assertVisible:
+    id: screen-people
