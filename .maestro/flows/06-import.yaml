@@ -76,10 +76,10 @@ name: 06-import
     visible:
       id: screen-person
     timeout: 10000
-- assertVisible: Camille
-- assertVisible: .*3 messages.*
 - runFlow:
     file: ../common/celebration.yaml
+- assertVisible: Camille
+- assertVisible: .*3 messages.*
 - takeScreenshot: 06-camille
 - scrollUntilVisible:
     element: Souvenirs.*
@@ -119,6 +119,9 @@ name: 06-import
 - scrollUntilVisible:
     element: Analyser autre chose
     direction: DOWN
+# On iPhone the scroll stops as soon as it peeks out, still under the save
+# button: go to the very end first.
+- scroll
 - tapOn: Analyser autre chose
 - assertVisible:
     id: pick-screenshots
@@ -213,10 +216,10 @@ name: 06-import
     visible:
       id: screen-person
     timeout: 10000
-- assertVisible: Lea
-- assertVisible: 2 messages enregistrés|.*2 messages.*
 - runFlow:
     file: ../common/celebration.yaml
+- assertVisible: Lea
+- assertVisible: 2 messages enregistrés|.*2 messages.*
 - tapOn:
     id: nav-back
 - runFlow:
@@ -272,9 +275,9 @@ name: 06-import
     visible:
       id: screen-person
     timeout: 10000
-- assertVisible: Lea
 - runFlow:
     file: ../common/celebration.yaml
+- assertVisible: Lea
 
 # ---- From a person: "Importer" adds to them ----
 - tapOn:

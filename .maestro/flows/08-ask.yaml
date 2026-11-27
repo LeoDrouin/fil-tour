@@ -79,10 +79,10 @@ name: 08-ask
 - takeScreenshot: 08-ask-maya
 - tapOn:
     id: ask-remembered
-- assertVisible:
-    id: screen-person
 - runFlow:
     file: ../common/celebration.yaml
+- assertVisible:
+    id: screen-person
 - scrollUntilVisible:
     element: Souvenirs.*
     direction: DOWN

@@ -86,7 +86,7 @@ export function Row({ icon, iconTint, iconBg, label, value, description, onPress
   );
   if (!onPress) return <View style={styles.row}>{content}</View>;
   return (
-    <Pressable testID={testID} depth="subtle" onPress={onPress} accessibilityLabel={label} accessibilityHint={description} style={styles.row}>
+    <Pressable testID={testID} depth="subtle" onPress={onPress} accessibilityLabel={label} accessibilityValue={value ? { text: value } : undefined} accessibilityHint={description} style={styles.row}>
       {content}
     </Pressable>
   );

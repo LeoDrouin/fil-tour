@@ -135,11 +135,11 @@ name: 09-dates
 - eraseText: 120
 - inputText: Le Petit Bar
 - runFlow: ../common/hide-keyboard.yaml
+# Last field of the page: it can't be brought to the middle.
 - scrollUntilVisible:
     element: Une note pour toi
     direction: DOWN
-    centerElement: true
-- tapOn: Quelque chose à retenir
+- tapOn: .*Quelque chose à retenir
 - inputText: Lui parler du concert
 - runFlow: ../common/hide-keyboard.yaml
 - takeScreenshot: 09-plan-filled
@@ -345,10 +345,10 @@ name: 09-dates
     id: date-cancel
 - tapOn: Annuler le date
 - assertVisible: Date annulé
+# Near the end of the page: it can't be brought to the middle.
 - scrollUntilVisible:
     element: Restaurer ce date
     direction: DOWN
-    centerElement: true
 - tapOn: Restaurer ce date
 - assertVisible:
     id: date-confirm
@@ -433,10 +433,10 @@ name: 09-dates
     centerElement: true
 - tapOn:
     id: date-card-Maya
+# Near the end of the page: it can't be brought to the middle.
 - scrollUntilVisible:
     element: Supprimer le date
     direction: DOWN
-    centerElement: true
 - tapOn: Supprimer le date
 - assertVisible: Supprimer ce date ?
 - tapOn: Supprimer

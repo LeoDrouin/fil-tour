@@ -43,6 +43,7 @@ export const en = {
   'row.noMessages': 'No messages yet',
   'row.yourTurn': 'Your turn',
   'row.a11yTurn': ', your turn to reply',
+  'row.a11yMove': 'Next: {move}',
 
   'form.changePhoto': 'Change photo',
   'form.addPhoto': 'Add a photo',
@@ -113,6 +114,7 @@ export const fr: Record<keyof typeof en, string> = {
   'row.noMessages': 'Pas encore de messages',
   'row.yourTurn': 'À toi',
   'row.a11yTurn': ', c’est à toi de répondre',
+  'row.a11yMove': 'À faire : {move}',
 
   'form.changePhoto': 'Changer la photo',
   'form.addPhoto': 'Ajouter une photo',

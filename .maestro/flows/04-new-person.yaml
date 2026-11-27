@@ -222,7 +222,7 @@ name: 04-new-person
 - tapOn: Histoire
 # The notes are last on the page: they can't be brought to the middle.
 - scrollUntilVisible:
-    element: Rencontrée au concert de jazz
+    element: .*Rencontrée au concert de jazz
     direction: DOWN
 
 # ---- A second Camille gets the same-name hint ----

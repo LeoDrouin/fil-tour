@@ -265,7 +265,7 @@ export default function PersonScreen(): React.ReactElement {
                 <TimelineList entries={timeline} now={now} />
                 <Button label={t('person.fullStory')} variant="secondary" size="sm" iconRight="arrow-right" onPress={() => router.push({ pathname: '/person/[id]/timeline', params: { id: person.id } })} />
               </Card>
-              <Card onPress={() => router.push({ pathname: '/person/[id]/edit', params: { id: person.id } })} accessibilityLabel={person.notes ? t('person.notes') : t('person.addNote')}>
+              <Card testID="person-notes" onPress={() => router.push({ pathname: '/person/[id]/edit', params: { id: person.id } })} accessibilityLabel={person.notes ? t('person.notesA11y', { notes: person.notes }) : t('person.addNote')}>
                 <View style={styles.noteHead}>
                   <Icon name="edit-3" size={15} color="textTertiary" />
                   <Text variant="metadata" color="textTertiary" style={styles.flex}>

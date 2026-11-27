@@ -114,7 +114,7 @@ name: 03-person
 - inputText: On se voit samedi alors ?
 - tapOn:
     id: composer-send
-- assertVisible: '(?i)On se voit samedi alors \?'
+- assertVisible: '(?i).*On se voit samedi alors \?.*'
 - runFlow:
     file: ../common/celebration.yaml
 # After a message from Maya, the next one is mine.
@@ -126,35 +126,35 @@ name: 03-person
 - inputText: Avec plaisir
 - tapOn:
     id: composer-send
-- assertVisible: '(?i)Avec plaisir'
+- assertVisible: '(?i).*Avec plaisir.*'
 - runFlow:
     file: ../common/celebration.yaml
 - runFlow: ../common/hide-keyboard.yaml
 - takeScreenshot: 03-conversation-added
 
 # ---- A message: star, who said it, edit, copy, delete, undo ----
-- longPressOn: '(?i)Avec plaisir'
+- longPressOn: '(?i).*Avec plaisir.*'
 - assertVisible: Marquer comme moment marquant
 - tapOn: Marquer comme moment marquant
-- longPressOn: '(?i)Avec plaisir'
+- longPressOn: '(?i).*Avec plaisir.*'
 - assertVisible: Retirer de la chronologie
 - tapOn: Envoyé par .* en fait
-- longPressOn: '(?i)Avec plaisir'
+- longPressOn: '(?i).*Avec plaisir.*'
 - tapOn: Modifier le texte
 - eraseText: 20
 - inputText: Avec grand plaisir
 - tapOn: Enregistrer
-- assertVisible: '(?i)Avec grand plaisir'
-- longPressOn: '(?i)Avec grand plaisir'
+- assertVisible: '(?i).*Avec grand plaisir.*'
+- longPressOn: '(?i).*Avec grand plaisir.*'
 - tapOn: Copier
 - assertVisible: Copié
 - runFlow:
     file: ../common/after-copy.yaml
-- longPressOn: '(?i)Avec grand plaisir'
+- longPressOn: '(?i).*Avec grand plaisir.*'
 - tapOn: Supprimer le message
-- assertNotVisible: '(?i)Avec grand plaisir'
+- assertNotVisible: '(?i).*Avec grand plaisir.*'
 - tapOn: Annuler
-- assertVisible: '(?i)Avec grand plaisir'
+- assertVisible: '(?i).*Avec grand plaisir.*'
 - tapOn: Écrire avec Fil
 - assertVisible:
     id: screen-reply
@@ -284,20 +284,22 @@ name: 03-person
 - assertVisible: Ajouté à la chronologie
 - runFlow:
     file: ../common/celebration.yaml
-- longPressOn: Numéros échangés
+- longPressOn: .*Numéros échangés.*
 - assertVisible: Supprimer ce moment ?
 - tapOn: Supprimer
-- assertNotVisible: Elle m'a donné son numéro
+- assertNotVisible: .*Elle m.a donné son numéro.*
 - takeScreenshot: 03-timeline
 - tapOn:
     id: nav-back
 - runFlow:
     file: ../common/celebration.yaml
+# Last card of the page: it can't be brought to the middle.
 - scrollUntilVisible:
-    element: Notes
+    element:
+      id: person-notes
     direction: DOWN
-    centerElement: true
-- tapOn: Notes
+- tapOn:
+    id: person-notes
 - assertVisible:
     id: screen-edit-person
 - tapOn:

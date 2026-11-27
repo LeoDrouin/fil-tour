@@ -196,7 +196,8 @@ describe('person page buttons', () => {
     renderRouter('./app', { initialUrl: `/person/${ids.short}` });
     await screen.findByTestId('screen-person');
     fireEvent.press(screen.getByLabelText('Story'));
-    fireEvent.press(await screen.findByLabelText('Notes'));
+    // A screen reader hears the notes themselves, not only "Notes".
+    fireEvent.press(await screen.findByLabelText('Notes: Rencontrée à une soirée'));
     expect(await screen.findByTestId('screen-edit-person')).toBeTruthy();
   });
 
@@ -275,6 +276,12 @@ describe('People tab', () => {
 
     fireEvent.press(screen.getByTestId('person-row-Clara'));
     expect(await screen.findByTestId('screen-person')).toBeTruthy();
+  });
+
+  it('a card tells a screen reader what Fil suggests doing next', async () => {
+    renderRouter('./app', { initialUrl: '/people' });
+    const card = await screen.findByTestId('person-row-Inès');
+    expect(card.props.accessibilityLabel).toMatch(/^Inès, .*\. Top ! On se dit 14h \? Next: \S/);
   });
 
   it('adds a person by hand with the new form', async () => {

@@ -79,10 +79,10 @@ name: 07-openers-profile
 # toasts used to sit over the close button and take the tap.
 - tapOn:
     id: nav-back
-- assertVisible:
-    id: screen-openers
 - runFlow:
     file: ../common/celebration.yaml
+- assertVisible:
+    id: screen-openers
 - scrollUntilVisible:
     element:
       id: openers-run

@@ -35,7 +35,7 @@ export function PersonRow({ reading, now }: { reading: PersonReading; now: Date 
       testID={`person-row-${person.name}`}
       depth="subtle"
       onPress={() => router.push({ pathname: '/person/[id]', params: { id: person.id } })}
-      accessibilityLabel={`${person.name}, ${STAGE_LABEL[stage]}${yourTurn ? t('row.a11yTurn') : ''}. ${lastLine}`}
+      accessibilityLabel={`${person.name}, ${STAGE_LABEL[stage]}${yourTurn ? t('row.a11yTurn') : ''}. ${lastLine}${/[.!?…]$/.test(lastLine.trim()) ? '' : '.'} ${t('row.a11yMove', { move: ACTION_LABEL[move.action] })}`}
       style={[styles.card, yourTurn && styles.cardTurn]}
     >
       <LinearGradient colors={[`${hue}26`, `${hue}00`]} start={{ x: 0, y: 0 }} end={{ x: 0.7, y: 0.6 }} style={StyleSheet.absoluteFill} pointerEvents="none" />

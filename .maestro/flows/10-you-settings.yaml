@@ -201,7 +201,10 @@ name: 10-you-settings
     when:
       visible: Allow|Autoriser
     commands:
-      - tapOn: Allow|Autoriser
+      # The prompt can close on its own between the check and the tap.
+      - tapOn:
+          text: Allow|Autoriser
+          optional: true
 - assertVisible: Les rappels sont activés
 - takeScreenshot: 10-notifications-on
 - tapOn: Rappels de date
@@ -226,7 +229,6 @@ name: 10-you-settings
 - scrollUntilVisible:
     element: Maximum par jour
     direction: DOWN
-    centerElement: true
 - takeScreenshot: 10-notifications-bottom
 - tapOn: "1"
 - tapOn: "3"
@@ -360,7 +362,6 @@ name: 10-you-settings
     element:
       id: delete-everything
     direction: DOWN
-    centerElement: true
 - tapOn:
     id: delete-everything
 - assertVisible: Tout supprimer ?
@@ -369,7 +370,6 @@ name: 10-you-settings
     element:
       id: delete-everything
     direction: DOWN
-    centerElement: true
 - tapOn:
     id: delete-everything
 - tapOn:
