@@ -26,11 +26,18 @@ name: 05-reply
     direction: LEFT
 - tapOn:
     id: purpose-ask_out
-# And back to the first one, now past the other edge.
-- swipe:
-    from:
-      id: purpose-ask_out
-    direction: RIGHT
+# And back to the first one, now past the other edge. A swipe from a chip near
+# the right edge is short: start from a middle chip, again until the first shows.
+- repeat:
+    times: 3
+    while:
+      notVisible:
+        id: purpose-reply
+    commands:
+      - swipe:
+          from:
+            id: purpose-new_topic
+          direction: RIGHT
 - tapOn:
     id: purpose-reply
 

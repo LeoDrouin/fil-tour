@@ -156,11 +156,15 @@ name: 06-import
 - tapOn:
     id: turn-input-0
 - inputText: Salut ! Ton profil m'a fait rire
+# The buttons under the field are behind the keyboard: close it first.
+- runFlow: ../common/hide-keyboard.yaml
 - tapOn:
     id: turns-add-me
 - tapOn:
     id: turn-input-1
 - inputText: Merci ! Toi aussi
+# The buttons under the field are behind the keyboard: close it first.
+- runFlow: ../common/hide-keyboard.yaml
 - tapOn:
     id: turns-add-them
 - tapOn:

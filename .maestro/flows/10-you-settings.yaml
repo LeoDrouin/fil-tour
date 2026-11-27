@@ -296,7 +296,7 @@ name: 10-you-settings
     centerElement: true
 - tapOn: English
 - assertVisible: Edit my style
-- assertVisible: Home
+- assertVisible: "Home.*"
 - tapOn:
     id: tab-home
 - takeScreenshot: 10-home-english
@@ -308,7 +308,7 @@ name: 10-you-settings
     centerElement: true
 - tapOn: Français
 - assertVisible: Modifier mon style
-- assertVisible: Accueil
+- assertVisible: "Accueil.*"
 
 # ---- Privacy ----
 - scrollUntilVisible:

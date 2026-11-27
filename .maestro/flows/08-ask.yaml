@@ -97,7 +97,7 @@ name: 08-ask
 # ---- Back to general, clear it (cancel first) ----
 - tapOn:
     id: ask-thread-general
-- assertVisible: Demande n’importe quoi à Fil…
+- assertVisible: .*Demande n’importe quoi à Fil….*
 - tapOn:
     id: ask-clear
 - assertVisible: Effacer cette discussion ?

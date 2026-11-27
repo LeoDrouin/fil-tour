@@ -275,6 +275,15 @@ name: 03-person
 - assertVisible: ".*Avec grand plaisir.*"
 - tapOn:
     id: timeline-add
+# The kinds are a sideways row: on a narrow screen this one is off to the right.
+- repeat:
+    times: 3
+    while:
+      notVisible: Numéros échangés
+    commands:
+      - swipe:
+          from: Changement d’app
+          direction: LEFT
 - tapOn: Numéros échangés
 - tapOn: Détails (facultatif)
 - inputText: Elle m'a donné son numéro
