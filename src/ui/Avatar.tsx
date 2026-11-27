@@ -28,7 +28,7 @@ export function Avatar({ name, photoUri, hue = 0, size = 48, ring }: AvatarProps
       ]}
     >
       {photoUri ? (
-        <Image testID="avatar-photo" source={{ uri: photoUri }} style={{ width: inner, height: inner, borderRadius: inner / 2 }} />
+        <Image source={{ uri: photoUri }} style={{ width: inner, height: inner, borderRadius: inner / 2 }} />
       ) : (
         <LinearGradient
           colors={[`${color}55`, `${color}14`]}

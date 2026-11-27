@@ -148,7 +148,7 @@ export default function ProfileReview(): React.ReactElement {
 
             {data.bioRewrite ? (
               <Section title={t('review.bioRewrite')}>
-                <Card onPress={() => void copyText(data.bioRewrite, t('review.bioCopied'))} accessibilityHint={t('review.tapCopy')}>
+                <Card testID="review-bio-copy" onPress={() => void copyText(data.bioRewrite, t('review.bioCopied'))} accessibilityHint={t('review.tapCopy')}>
                   <Text variant="body">{data.bioRewrite}</Text>
                   <Text variant="caption" color="primary" style={styles.top}>{t('review.tapCopy')}</Text>
                 </Card>

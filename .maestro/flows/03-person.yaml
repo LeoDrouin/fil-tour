@@ -15,10 +15,9 @@ name: 03-person
     id: person-photo
 - runFlow:
     file: ../common/pick-photo.yaml
-# The example person has no photo: now the chosen one shows.
+# The example person had no photo ("Ajouter une photo de Maya"): now she has one.
 - extendedWaitUntil:
-    visible:
-      id: avatar-photo
+    visible: Changer la photo de Maya
     timeout: 15000
 # The confirmation stays 2.4 s: on a slow test Mac it can be gone already.
 - assertVisible:

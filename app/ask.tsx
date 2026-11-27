@@ -238,7 +238,8 @@ export default function AskFil(): React.ReactElement {
                 multiline
                 maxLength={MESSAGE_MAX}
                 maxFontSizeMultiplier={maxFontScale}
-                accessibilityLabel={person ? t('ask.placeholderPerson', { name: person.name }) : t('ask.inputA11y')}
+                // The placeholder ("Ask Fil about Maya…") is read after this label: naming the person here too read it twice.
+                accessibilityLabel={t('ask.inputA11y')}
                 inputAccessoryViewID={doneBar.id}
                 style={styles.input}
               />

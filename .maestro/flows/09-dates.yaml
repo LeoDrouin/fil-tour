@@ -83,10 +83,10 @@ name: 09-dates
 - tapOn:
     id: date-ideas
 - extendedWaitUntil:
-    visible: Salle de bloc puis un verre
+    visible: "Salle de bloc puis un verre.*"
     timeout: 20000
 - takeScreenshot: 09-plan-ideas
-- tapOn: Salle de bloc puis un verre
+- tapOn: "Salle de bloc puis un verre.*"
 - assertVisible: '.*Idée pour Samedi après-midi.*'
 - scrollUntilVisible:
     element:
@@ -107,7 +107,7 @@ name: 09-dates
     centerElement: true
 - tapOn: Plus d’idées
 - extendedWaitUntil:
-    visible: Salle de bloc puis un verre
+    visible: "Salle de bloc puis un verre.*"
     timeout: 20000
 - tapOn: Masquer les idées de Fil
 # The idea replaced what and where: put ours back.

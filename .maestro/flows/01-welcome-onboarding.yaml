@@ -146,12 +146,18 @@ name: 01-welcome-onboarding
     when:
       visible: Allow
     commands:
-      - tapOn: Allow
+      # The prompt can close on its own between the check and the tap.
+      - tapOn:
+          text: Allow
+          optional: true
 - runFlow:
     when:
       visible: Autoriser
     commands:
-      - tapOn: Autoriser
+      # The prompt can close on its own between the check and the tap.
+      - tapOn:
+          text: Autoriser
+          optional: true
 
 # ---- Step 7: finish; going back keeps every answer ----
 - extendedWaitUntil:

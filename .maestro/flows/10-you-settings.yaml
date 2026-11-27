@@ -153,11 +153,11 @@ name: 10-you-settings
 - tapOn: Quoi répondre
 - tapOn: Premiers messages
 - takeScreenshot: 10-style
+# First thing on the page: it can't be brought to the middle of the screen.
 - scrollUntilVisible:
     element:
       id: style-preview
     direction: UP
-    centerElement: true
 - takeScreenshot: 10-style-preview
 - tapOn:
     id: nav-back

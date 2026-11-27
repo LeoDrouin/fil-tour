@@ -26,9 +26,13 @@ name: 05-reply
     direction: LEFT
 - tapOn:
     id: purpose-ask_out
+# And back to the first one, now past the other edge.
+- swipe:
+    from:
+      id: purpose-ask_out
+    direction: RIGHT
 - tapOn:
     id: purpose-reply
-    optional: true
 
 # ---- Tune: intensity, styles, an instruction ----
 - scrollUntilVisible:
@@ -177,6 +181,9 @@ name: 05-reply
     direction: DOWN
     centerElement: true
 - tapOn: Ouvrir la conversation avec Maya
+# The goal met by asking Fil is celebrated once the reply screen is left.
+- runFlow:
+    file: ../common/celebration.yaml
 - assertVisible:
     id: screen-conversation
 # The copied reply was logged as sent.

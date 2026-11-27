@@ -212,10 +212,14 @@ describe('person page buttons', () => {
   it('tapping the photo sets a new one', async () => {
     jest.mocked(pickAvatar).mockResolvedValueOnce('file:///avatars/new.jpg');
     renderRouter('./app', { initialUrl: `/person/${ids.empty}` });
+    const button = await screen.findByTestId('person-photo');
+    // A screen reader hears whether there's a photo yet.
+    expect(button.props.accessibilityLabel).toMatch(/^Add a photo of /);
     await act(async () => {
-      fireEvent.press(await screen.findByTestId('person-photo'));
+      fireEvent.press(button);
     });
     expect(usePeopleStore.getState().people.find((p) => p.id === ids.empty)?.photoUri).toBe('file:///avatars/new.jpg');
+    expect(screen.getByTestId('person-photo').props.accessibilityLabel).toMatch(/^Change .*’s photo$/);
   });
 
   it('says so when the photos can’t be opened', async () => {

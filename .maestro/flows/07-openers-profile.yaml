@@ -141,11 +141,14 @@ name: 07-openers-profile
     element: Une bio à ta façon
     direction: DOWN
     centerElement: true
+# (On iPhone the whole card is one button: "Touche pour copier" isn't a text of its own.)
 - scrollUntilVisible:
-    element: Touche pour copier
+    element:
+      id: review-bio-copy
     direction: DOWN
     centerElement: true
-- tapOn: Touche pour copier
+- tapOn:
+    id: review-bio-copy
 - assertVisible: Bio copiée
 - scrollUntilVisible:
     element: Accroches de conversation

@@ -69,7 +69,7 @@ name: 08-ask
 
 # ---- Thread about Maya ----
 - tapOn: À propos de Maya
-- assertVisible: Pose ta question sur Maya…
+- assertVisible: .*Pose ta question sur Maya….*
 - tapOn: Quand proposer de voir Maya ?
 - extendedWaitUntil:
     visible: .*Avec Maya, ça devrait bien passer.*
@@ -129,6 +129,6 @@ name: 08-ask
     id: person-row-Maya
 - tapOn:
     id: qa-ask
-- assertVisible: Pose ta question sur Maya…
+- assertVisible: .*Pose ta question sur Maya….*
 - assertVisible:
     id: ask-turn-user

@@ -126,7 +126,7 @@ export default function PersonScreen(): React.ReactElement {
     >
       <Animated.View entering={FadeInDown.duration(360)} style={styles.hero}>
         <LinearGradient colors={[`${hue}40`, `${hue}10`, 'rgba(0,0,0,0)']} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={StyleSheet.absoluteFill} pointerEvents="none" />
-        <Pressable testID="person-photo" onPress={changePhoto} accessibilityLabel={t('person.photoA11y', { name: person.name })} style={styles.photo}>
+        <Pressable testID="person-photo" onPress={changePhoto} accessibilityLabel={t(person.photoUri ? 'person.photoA11y' : 'person.addPhotoA11y', { name: person.name })} style={styles.photo}>
           <Avatar name={person.name} photoUri={person.photoUri} hue={person.hue} size={104} ring={tone.fg} />
           <View style={styles.camera}>
             <Icon name="camera" size={15} color="onPrimary" />

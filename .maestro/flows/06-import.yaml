@@ -51,9 +51,11 @@ name: 06-import
     direction: DOWN
     centerElement: true
 - tapOn: Voir les 3
-- tapOn: .*On se fait une salle de bloc.*
+# The bubble (its label ends with "Touche pour changer d’expéditeur"): the
+# same words are also quoted higher up, hidden under the top bar.
+- tapOn: .*salle de bloc.*expéditeur.*
 - takeScreenshot: 06-import-flipped
-- tapOn: .*On se fait une salle de bloc.*
+- tapOn: .*salle de bloc.*expéditeur.*
 - tapOn: Masquer
 - scrollUntilVisible:
     element: Débute en escalade
