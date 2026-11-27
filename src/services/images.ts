@@ -66,6 +66,29 @@ async function prepareForAI(uri: string, width: number, height: number): Promise
   return pieces;
 }
 
+/**
+ * Longest wait for one image to be re-rendered. The library renders at
+ * background priority: on a busy phone (or a loaded test Mac, measured: never
+ * within 2 minutes) it can stall. Past this, the picker's own copy is used.
+ */
+export const PREPARE_TIMEOUT_MS = 12_000;
+
+function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('image preparation timed out')), ms);
+    work.then(
+      (v) => {
+        clearTimeout(timer);
+        resolve(v);
+      },
+      (e: unknown) => {
+        clearTimeout(timer);
+        reject(e instanceof Error ? e : new Error(String(e)));
+      },
+    );
+  });
+}
+
 /** The picker's own copy, used only when the image could not be re-rendered. */
 function original(asset: ImagePicker.ImagePickerAsset): PickedImage | null {
   const data = base64Of(asset);
@@ -100,7 +123,7 @@ export async function pickImages(max: number, onPicked?: (count: number) => void
   const images: PickedImage[] = [];
   for (const asset of result.assets.slice(0, max)) {
     try {
-      images.push(...(await prepareForAI(asset.uri, asset.width, asset.height)));
+      images.push(...(await withTimeout(prepareForAI(asset.uri, asset.width, asset.height), PREPARE_TIMEOUT_MS)));
     } catch {
       const fallback = original(asset);
       if (!fallback) return { ok: false, reason: 'unsupported', message: t('images.unreadable') };
@@ -123,7 +146,7 @@ export async function imagesFromFiles(files: readonly { path: string }[], max: n
     const images: PickedImage[] = [];
     for (const file of files.slice(0, max)) {
       const uri = file.path.startsWith('file://') || file.path.includes('://') ? file.path : `file://${file.path}`;
-      images.push(...(await prepareForAI(uri, 0, 0)));
+      images.push(...(await withTimeout(prepareForAI(uri, 0, 0), PREPARE_TIMEOUT_MS)));
     }
     return checked(images, max);
   } catch {

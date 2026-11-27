@@ -40,7 +40,8 @@ export const TextField = forwardRef<TextInput, TextFieldProps>(function TextFiel
   return (
     <View style={styles.wrap}>
       {label ? (
-        <Text variant="label" color="textSecondary">
+        // Touching the label goes to its field, as on the web.
+        <Text variant="label" color="textSecondary" onPress={() => input.current?.focus()} suppressHighlighting>
           {label}
         </Text>
       ) : null}

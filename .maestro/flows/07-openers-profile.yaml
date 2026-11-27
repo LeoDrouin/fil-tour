@@ -25,9 +25,11 @@ name: 07-openers-profile
 - assertVisible: Retirer la capture 1
 - tapOn: Ou colle sa bio et ses prompts
 - inputText: Deux verites et un mensonge - j'ai visite 30 pays
+# Touching a field's label puts the cursor in that field (it used to stay in the one above).
 - tapOn: Un truc sur toi que Fil peut utiliser ? (facultatif)
 - inputText: Moi aussi j'adore le jazz
 - hideKeyboard
+- assertNotVisible: .*pays ?Moi.*
 - scrollUntilVisible:
     element:
       id: openers-run
@@ -73,17 +75,10 @@ name: 07-openers-profile
     id: screen-new-person
 - waitForAnimationToEnd:
     timeout: 3000
+# One tap closes it, even with a toast just shown ("Ajouté aux favoris"):
+# toasts used to sit over the close button and take the tap.
 - tapOn:
     id: nav-back
-# Seen once on the emulator: the first touch only took the focus off the name field.
-- runFlow:
-    when:
-      visible:
-        id: screen-new-person
-    commands:
-      - takeScreenshot: 07-close-needed-second-tap
-      - tapOn:
-          id: nav-back
 - assertVisible:
     id: screen-openers
 - runFlow:

@@ -6,6 +6,7 @@ import { goBack } from '@/utils/nav';
 import Animated, { Extrapolation, interpolate, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { NavigationContext } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useNetInfo } from '@react-native-community/netinfo';
 import { colors } from '@/design/colors';
 import { size, space } from '@/design/layout';
 import { FIL_OVERHANG } from '@/features/shell/TabBar';
@@ -16,7 +17,7 @@ import { Text } from './Text';
 import { t } from '@/i18n';
 import { useKeyboardOpen } from '@/hooks/useKeyboardOpen';
 
-const NAV_HEIGHT = 52;
+const NAV_HEIGHT = size.navBar;
 
 const FADE = ['rgba(11,10,15,0)', colors.bg] as const;
 const FADE_HEIGHT = space.x4;
@@ -191,7 +192,10 @@ export function Screen({
 
   const showBar = back || close || !!actions || !!navTitle || !!title;
   showBarRef.current = showBar;
-  const topPad = insets.top + (showBar ? NAV_HEIGHT : space.md);
+  // Offline, a pill sits under the bar (OfflineBanner): the content starts below it
+  // instead of showing through around it.
+  const offline = useNetInfo().isConnected === false;
+  const topPad = offline && !inSheet ? insets.top + NAV_HEIGHT + space.xs + size.offlineBanner : insets.top + (showBar ? NAV_HEIGHT : space.md);
   // Always at least the fade: the last field or button can scroll out from under it.
   const bottomPad = Math.max(FADE_HEIGHT, tab ? tabInset : footer ? space.lg : Math.max(insets.bottom, space.lg) + space.lg);
 

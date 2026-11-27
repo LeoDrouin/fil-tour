@@ -32,6 +32,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Spotlight indexing the build kept the Mac's load in the hundreds: tasks the
+      # app runs at background priority (resizing a picked photo) never got a turn.
+      - name: Stop Spotlight indexing
+        run: sudo mdutil -a -i off || true
+
       # The built app is kept between runs: changing only the tour (.maestro) skips the build (20 minutes).
       - name: Reuse the last build of the same code
         id: app

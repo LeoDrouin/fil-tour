@@ -37,6 +37,10 @@ export const size = {
   avatarMd: 48,
   avatarLg: 88,
   tabBar: 64,
+  /** The top bar of a screen (back / close button, title), below the status bar. */
+  navBar: 52,
+  /** The "offline" pill shown under the top bar, and the gap below it. */
+  offlineBanner: 36,
   /** Readable content width on tablets / web. */
   contentMax: 640,
   hairline: 1,

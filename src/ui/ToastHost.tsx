@@ -2,9 +2,10 @@ import React, { useEffect } from 'react';
 import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import Animated, { FadeInUp, FadeOutUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useNetInfo } from '@react-native-community/netinfo';
 import { useInSheet } from './sheets';
 import { colors } from '@/design/colors';
-import { radius, space } from '@/design/layout';
+import { radius, size, space } from '@/design/layout';
 import { useToastStore } from '@/state/toastStore';
 import { Icon } from './Icon';
 import { Pressable } from './Pressable';
@@ -22,8 +23,11 @@ export function ToastHost({ inModal = false }: { inModal?: boolean }): React.Rea
   const current = useToastStore((s) => s.current);
   const dismiss = useToastStore((s) => s.dismiss);
   const insets = useSafeAreaInsets();
-  // In an iPhone card the status bar isn't above the toast.
-  const top = useInSheet() ? 0 : insets.top;
+  // Below the screen's top bar: over it, the toast hid the back / close button
+  // and took the tap meant for it. In an iPhone card the status bar isn't above.
+  // Offline, the "offline" pill is in that spot: the toast goes under it.
+  const offline = useNetInfo().isConnected === false;
+  const top = (useInSheet() ? 0 : insets.top) + size.navBar + (offline ? size.offlineBanner : 0);
 
   useEffect(() => {
     if (!current) return;
@@ -35,14 +39,17 @@ export function ToastHost({ inModal = false }: { inModal?: boolean }): React.Rea
 
   if (!current) return null;
   return (
-    <View pointerEvents="box-none" style={[styles.host, { top: top + space.sm }]}>
-      <Animated.View key={current.id} entering={FadeInUp.springify().damping(18)} exiting={FadeOutUp.duration(160)} style={styles.toast} accessibilityLiveRegion="polite">
-        <View style={[styles.icon, { backgroundColor: `${TINT[current.tone]}22` }]}>
+    <View pointerEvents="box-none" style={[styles.host, { top: top + space.xs }]}>
+      <Animated.View key={current.id} entering={FadeInUp.springify().damping(18)} exiting={FadeOutUp.duration(160)} style={styles.toast} accessibilityLiveRegion="polite" pointerEvents="box-none">
+        {/* Only the button takes taps: the rest lets them through to the screen. */}
+        <View pointerEvents="none" style={[styles.icon, { backgroundColor: `${TINT[current.tone]}22` }]}>
           <Icon name={ICON[current.tone]} size={15} tint={TINT[current.tone]} />
         </View>
-        <Text variant="smallStrong" style={styles.message} numberOfLines={2}>
-          {current.message}
-        </Text>
+        <View pointerEvents="none" style={styles.message}>
+          <Text variant="smallStrong" numberOfLines={2}>
+            {current.message}
+          </Text>
+        </View>
         {current.action ? (
           <Pressable
             onPress={() => {

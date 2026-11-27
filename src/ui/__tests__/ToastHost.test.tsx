@@ -36,3 +36,24 @@ it('a button with no follow-up toast just closes the toast', () => {
   expect(onPress).toHaveBeenCalledTimes(1);
   expect(screen.queryByText('Deleted')).toBeNull();
 });
+
+it('sits below the top bar and lets taps through to the back button', () => {
+  render(
+    <SafeAreaProvider initialMetrics={metrics}>
+      <ToastHost />
+    </SafeAreaProvider>,
+  );
+  act(() => toast.success('Added to favorites'));
+  const message = screen.getByText('Added to favorites');
+  // Every view from the text up to the host leaves the touch to what's below.
+  let node = message.parent;
+  const seen: string[] = [];
+  while (node && node.props.style?.position !== 'absolute' && !(Array.isArray(node.props.style) && node.props.style.some((s: { position?: string }) => s?.position === 'absolute'))) {
+    if (node.props.pointerEvents) seen.push(node.props.pointerEvents);
+    node = node.parent;
+  }
+  expect(seen).toContain('none');
+  expect(node?.props.pointerEvents).toBe('box-none');
+  const style = Object.assign({}, ...[node?.props.style].flat(2));
+  expect(style.top).toBeGreaterThanOrEqual(47 + 52);
+});
