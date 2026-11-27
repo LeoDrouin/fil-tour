@@ -102,7 +102,7 @@ export default function StyleSettings(): React.ReactElement {
 
       <Section title={t('style.voice')}>
         <Card style={styles.sliders}>
-          <Slider label={`😄  ${t('style.humor')}`} value={s.humor} onChange={(humor) => updateStyle({ humor })} ends={[t('style.sincere'), t('style.funny')]} accent={colors.secondary} />
+          <Slider testID="style-humor" label={`😄  ${t('style.humor')}`} value={s.humor} onChange={(humor) => updateStyle({ humor })} ends={[t('style.sincere'), t('style.funny')]} accent={colors.secondary} />
           <Slider label={`💋  ${t('style.flirt')}`} value={s.flirt} onChange={(flirt) => updateStyle({ flirt })} ends={[t('style.subtle'), t('style.flirty')]} accent={colors.accent} />
           <Slider label={`🎯  ${t('style.directness')}`} value={s.directness} onChange={(directness) => updateStyle({ directness })} ends={[t('style.easygoing'), t('style.direct')]} />
         </Card>

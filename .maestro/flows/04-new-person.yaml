@@ -23,7 +23,7 @@ name: 04-new-person
 - takeScreenshot: 04-new-empty
 
 # ---- No name: the button explains what's missing ----
-- hideKeyboard
+- runFlow: ../common/hide-keyboard.yaml
 - scrollUntilVisible:
     element:
       id: person-submit
@@ -39,7 +39,7 @@ name: 04-new-person
 - tapOn:
     id: person-name
 - inputText: Camille
-- hideKeyboard
+- runFlow: ../common/hide-keyboard.yaml
 - tapOn:
     id: nav-back
 - assertVisible: Abandonner les modifications ?
@@ -137,7 +137,7 @@ name: 04-new-person
     id: person-source-bumble
 - tapOn: Notes (facultatif)
 - inputText: Rencontrée au concert de jazz
-- hideKeyboard
+- runFlow: ../common/hide-keyboard.yaml
 - takeScreenshot: 04-new-filled
 - scrollUntilVisible:
     element:
@@ -167,7 +167,7 @@ name: 04-new-person
 - tapOn:
     id: memory-text
 - inputText: Fan de jazz
-- hideKeyboard
+- runFlow: ../common/hide-keyboard.yaml
 - tapOn:
     id: memory-save
 - runFlow:
@@ -203,7 +203,7 @@ name: 04-new-person
     id: person-name
 - eraseText: 20
 - inputText: Camille B
-- hideKeyboard
+- runFlow: ../common/hide-keyboard.yaml
 - scrollUntilVisible:
     element:
       id: person-submit
@@ -239,7 +239,7 @@ name: 04-new-person
 - inputText: Camille B
 - assertVisible: .*Tu as déjà un ou une Camille B.*
 - takeScreenshot: 04-same-name
-- hideKeyboard
+- runFlow: ../common/hide-keyboard.yaml
 - tapOn:
     id: nav-back
 - runFlow:

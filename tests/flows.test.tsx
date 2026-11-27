@@ -9,6 +9,14 @@ import { useHistoryStore } from '@/state/historyStore';
 import { deleteAllData } from '@/state/actions';
 import { useIntroStore } from '@/state/introStore';
 
+/** A confirmation shows once the sheet that asked for it has closed (see afterSheetsClose). */
+async function confirmButton(): Promise<ReturnType<typeof screen.getByTestId>> {
+  await act(async () => {
+    await jest.advanceTimersByTimeAsync(200);
+  });
+  return screen.findByTestId('confirm-accept');
+}
+
 jest.mock('@/services/images', () => ({
   pickImages: jest.fn(() => Promise.resolve({ ok: false, reason: 'cancelled', message: '' })),
   pickAvatar: jest.fn(() => Promise.resolve(null)),
@@ -119,8 +127,9 @@ describe('people', () => {
     renderRouter('./app', { initialUrl: `/person/${id}` });
     fireEvent.press(await screen.findByTestId('person-menu'));
     fireEvent.press(await screen.findByTestId('person-delete'));
+    const accept = await confirmButton();
     await act(async () => {
-      fireEvent.press(await screen.findByTestId('confirm-accept'));
+      fireEvent.press(accept);
     });
     await waitFor(() => expect(usePeopleStore.getState().people).toHaveLength(0));
   });
@@ -257,8 +266,9 @@ describe('dates', () => {
     expect(d).toMatchObject({ personId: id, activity: 'Wine bar', place: 'Le Syndicat', status: 'planned' });
 
     fireEvent.press(screen.getByTestId('date-cancel'));
+    const accept = await confirmButton();
     await act(async () => {
-      fireEvent.press(await screen.findByTestId('confirm-accept'));
+      fireEvent.press(accept);
     });
     await waitFor(() => expect(useDatesStore.getState().dates[0]?.status).toBe('cancelled'));
 
@@ -301,8 +311,9 @@ describe('settings & navigation', () => {
     usePeopleStore.getState().addPerson({ name: 'Zoe', source: 'hinge' });
     renderRouter('./app', { initialUrl: '/settings/privacy' });
     fireEvent.press(await screen.findByTestId('delete-everything'));
+    const accept = await confirmButton();
     await act(async () => {
-      fireEvent.press(await screen.findByTestId('confirm-accept'));
+      fireEvent.press(accept);
     });
     // Everything is gone, the welcome tour included: it shows again, like on a fresh install.
     expect(await screen.findByTestId('screen-welcome')).toBeTruthy();

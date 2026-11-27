@@ -2,6 +2,8 @@
 export const en = {
   'common.cancel': 'Cancel',
   'common.close': 'Close',
+  'keyboard.done': 'OK',
+  'keyboard.hide': 'Hide keyboard',
   'share.askTitle': 'Sent?',
   'share.askBody': 'Your phone doesn’t tell Fil whether the message went out.',
   'share.askYes': 'Yes, sent',
@@ -117,6 +119,8 @@ export const en = {
 export const fr: Record<keyof typeof en, string> = {
   'common.cancel': 'Annuler',
   'common.close': 'Fermer',
+  'keyboard.done': 'OK',
+  'keyboard.hide': 'Fermer le clavier',
   'share.askTitle': 'C’est envoyé ?',
   'share.askBody': 'Ton téléphone ne dit pas à Fil si le message est parti.',
   'share.askYes': 'Oui, envoyé',

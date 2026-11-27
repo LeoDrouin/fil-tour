@@ -20,10 +20,10 @@ name: 02-tabs
     id: screen-new-person
 - tapOn:
     id: nav-back
+# Last line of the home page: it can't be brought to the middle of the screen.
 - scrollUntilVisible:
     element: Découvrir avec un exemple
     direction: DOWN
-    centerElement: true
 - tapOn: Découvrir avec un exemple
 - extendedWaitUntil:
     visible:

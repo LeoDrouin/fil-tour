@@ -18,14 +18,14 @@ name: 05-reply
     id: purpose-question
 - tapOn:
     id: purpose-new_topic
-- scrollUntilVisible:
-    element:
-      id: purpose-ask_out
-    direction: RIGHT
-    optional: true
+# The last purpose is past the edge on a narrow screen: swipe the row itself
+# (a swipe in the middle of the screen would turn the suggestion cards).
+- swipe:
+    from:
+      id: purpose-new_topic
+    direction: LEFT
 - tapOn:
     id: purpose-ask_out
-    optional: true
 - tapOn:
     id: purpose-reply
     optional: true
@@ -52,7 +52,7 @@ name: 05-reply
     id: reply-instruction
 - inputText: proposer jeudi
 - assertVisible: .*proposer jeudi.*
-- hideKeyboard
+- runFlow: ../common/hide-keyboard.yaml
 - takeScreenshot: 05-reply-tuned
 - scrollUntilVisible:
     element:
@@ -199,7 +199,7 @@ name: 05-reply
 - tapOn:
     id: lab-input
 - inputText: hey desole pour la reponse tardive, ca va ?
-- hideKeyboard
+- runFlow: ../common/hide-keyboard.yaml
 - tapOn: Plus court
 - tapOn: Plus chaleureux
 - tapOn: Plus drôle
@@ -263,7 +263,7 @@ name: 05-reply
 - tapOn:
     id: reply-their-message
 - inputText: Haha t'es drole. Tu fais quoi ce weekend ?
-- hideKeyboard
+- runFlow: ../common/hide-keyboard.yaml
 - scrollUntilVisible:
     element:
       id: reply-generate
@@ -304,7 +304,7 @@ name: 05-reply
 - tapOn:
     id: lab-input
 - inputText: tu fais quoi ce soir
-- hideKeyboard
+- runFlow: ../common/hide-keyboard.yaml
 - tapOn: Plus direct
 - scrollUntilVisible:
     element:

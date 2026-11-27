@@ -113,10 +113,10 @@ name: 06-import
     visible:
       id: screen-import-result
     timeout: 30000
+# Last line of the page: it can't be brought to the middle of the screen.
 - scrollUntilVisible:
     element: Analyser autre chose
     direction: DOWN
-    centerElement: true
 - tapOn: Analyser autre chose
 - assertVisible:
     id: pick-screenshots
@@ -161,7 +161,7 @@ name: 06-import
 - tapOn:
     id: turn-input-2
 - inputText: Un verre jeudi ?
-- hideKeyboard
+- runFlow: ../common/hide-keyboard.yaml
 - tapOn:
     id: turn-who-2
 - tapOn:
@@ -196,7 +196,7 @@ name: 06-import
 - tapOn:
     id: target-name
 - inputText: Lea
-- hideKeyboard
+- runFlow: ../common/hide-keyboard.yaml
 - takeScreenshot: 06-turns
 - scrollUntilVisible:
     element:
@@ -238,7 +238,7 @@ name: 06-import
 - tapOn:
     id: paste-input
 - inputText: "Tu as vu le film ?\nOn y va ensemble ?"
-- hideKeyboard
+- runFlow: ../common/hide-keyboard.yaml
 - assertVisible:
     id: paste-who
 - tapOn:
@@ -290,7 +290,7 @@ name: 06-import
       - tapOn:
           id: paste-input
 - inputText: Trop bien, a jeudi
-- hideKeyboard
+- runFlow: ../common/hide-keyboard.yaml
 - scrollUntilVisible:
     element:
       id: import-save-local

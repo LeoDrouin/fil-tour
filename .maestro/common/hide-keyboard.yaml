@@ -1,0 +1,18 @@
+# Closes the keyboard. On iPhone Maestro's hideKeyboard can't (no key on the
+# keyboard closes a multi-line field), so it taps the "OK" bar Fil shows on top
+# of the keyboard, as a person would.
+appId: com.fil.app
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- runFlow:
+    when:
+      platform: iOS
+      visible:
+        id: keyboard-done
+    commands:
+      - tapOn:
+          id: keyboard-done

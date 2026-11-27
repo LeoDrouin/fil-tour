@@ -1,13 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { usePathname } from 'expo-router';
-import Animated, { Easing, FadeIn, FadeInDown, FadeOut, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { colors } from '@/design/colors';
 import { fonts } from '@/design/typography';
 import { radius, space } from '@/design/layout';
 import { DAILY_XP, TIERS, WEEKLY_XP, type DailyGoalId, type GoalId, type TierId, type WeekGoals } from '@/domain/goals';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useBadges } from '@/hooks/useBadges';
+import { useKeyboardOpen } from '@/hooks/useKeyboardOpen';
 import { useWeekGoals } from '@/hooks/useReadings';
 import { haptics } from '@/services/haptics';
 import { useRewardsStore } from '@/state/rewardsStore';
@@ -81,12 +82,19 @@ function Halo({ tint }: { tint: string }): React.ReactElement {
 export function Celebration({ item, onDone }: { item: Achievement; onDone: () => void }): React.ReactElement {
   const reduce = useReducedMotion();
   const [checked, setChecked] = useState(false);
+  // Faded in by hand, not with an "entering" animation: on Android one that starts
+  // while a screen opens (leaving a work screen for a form) never ran, and the
+  // party stayed invisible over the new screen, taking its first tap.
+  const shown = useSharedValue(0);
+  const scrimStyle = useAnimatedStyle(() => ({ opacity: shown.value }));
+  const cardStyle = useAnimatedStyle(() => ({ opacity: shown.value, transform: [{ translateY: (1 - shown.value) * (reduce ? 0 : 24) }] }));
 
   useEffect(() => {
     haptics.success();
+    shown.value = withTiming(1, { duration: reduce ? 150 : 380, easing: Easing.out(Easing.cubic) });
     const timer = setTimeout(() => setChecked(true), reduce ? 0 : 650);
     return () => clearTimeout(timer);
-  }, [reduce]);
+  }, [reduce, shown]);
 
   const tier = item.kind === 'tier' ? TIER_STYLE[item.id] : null;
   const meta =
@@ -111,11 +119,11 @@ export function Celebration({ item, onDone }: { item: Achievement; onDone: () =>
   const xp = item.kind === 'daily' ? DAILY_XP : item.kind === 'weekly' ? WEEKLY_XP : 0;
 
   return (
-    <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(180)} style={styles.scrim} accessibilityViewIsModal testID="celebration">
+    <Animated.View exiting={FadeOut.duration(180)} style={[styles.scrim, scrimStyle]} accessibilityViewIsModal testID="celebration">
       <Pressable depth="none" onPress={onDone} accessibilityLabel={t('celebrate.continue')} style={StyleSheet.absoluteFill}>
         <View />
       </Pressable>
-      <Animated.View entering={reduce ? FadeIn.duration(150) : FadeInDown.duration(380).easing(Easing.out(Easing.cubic))} style={[styles.card, { borderColor: `${tint}55` }]} accessibilityLabel={t('celebrate.a11y', { goal: label })}>
+      <Animated.View style={[styles.card, { borderColor: `${tint}55` }, cardStyle]} accessibilityLabel={t('celebrate.a11y', { goal: label })}>
         <View style={styles.stage}>
           {!reduce ? <Halo tint={tint} /> : null}
           {!reduce ? (
@@ -126,13 +134,9 @@ export function Celebration({ item, onDone }: { item: Achievement; onDone: () =>
             </View>
           ) : null}
           {item.kind === 'tier' ? (
-            <Animated.View entering={FadeIn.duration(300).delay(80)}>
-              <TierBadge tier={item.id} size={132} />
-            </Animated.View>
+            <TierBadge tier={item.id} size={132} />
           ) : item.kind === 'badge' ? (
-            <Animated.View entering={FadeIn.duration(300).delay(80)}>
-              <BadgeIcon id={item.id} earned size={108} />
-            </Animated.View>
+            <BadgeIcon id={item.id} earned size={108} />
           ) : (
             <View style={[styles.medal, { backgroundColor: `${tint}22`, borderColor: tint }]}>
               {checked ? (
@@ -188,9 +192,17 @@ export const celebrationSettings = { enabled: process.env.NODE_ENV !== 'test' };
  */
 /** Screens where the user is reading or acting on an AI answer. */
 const WORK_SCREENS = ['/reply', '/import', '/openers', '/profile-review', '/ask', '/date/plan'];
+/** After moving to another screen, how long to wait for it to settle (a field it focuses opens the keyboard). */
+const SETTLE_MS = 600;
 
 export function CelebrationHost(): React.ReactElement | null {
   const pathname = usePathname();
+  const keyboardOpen = useKeyboardOpen();
+  const [settledOn, setSettledOn] = useState(pathname);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettledOn(pathname), SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, [pathname]);
   const week = useWeekGoals();
   const { badges, challenges } = useBadges();
   const { seen, ready, markSeen, start } = useRewardsStore();
@@ -223,7 +235,9 @@ export function CelebrationHost(): React.ReactElement | null {
 
   const next = queue[0];
   // Fresh AI results come first: the party waits until the user leaves the screen.
-  const busy = WORK_SCREENS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  // It never interrupts typing either (the keyboard would hide its button), and
+  // waits for a screen just opened to settle.
+  const busy = WORK_SCREENS.some((p) => pathname === p || pathname.startsWith(`${p}/`)) || keyboardOpen || settledOn !== pathname;
   if (!next || !celebrationSettings.enabled || busy) return null;
   return <Celebration key={next.key} item={next.item} onDone={() => setQueue((q) => q.slice(1))} />;
 }

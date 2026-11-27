@@ -9,7 +9,7 @@ import { toast } from '@/state/toastStore';
 import { Chip, ChipRow } from '@/ui/Chip';
 import { confirm } from '@/ui/Confirm';
 import { Divider, Row } from '@/ui/Section';
-import { Sheet } from '@/ui/Sheet';
+import { Sheet, afterSheetsClose } from '@/ui/Sheet';
 import { Text } from '@/ui/Text';
 import { confirmDeletePerson, setArchived } from './personActions';
 import { t } from '@/i18n';
@@ -31,7 +31,7 @@ export function PersonMenu({ person, visible, onClose }: { person: Person; visib
     <Sheet visible={visible} onClose={close} title={panel === 'channel' ? t('menu.channel') : panel === 'stage' ? t('menu.stage') : person.name}>
       {panel === 'main' ? (
         <View>
-          <Row icon="edit-2" label={t('menu.edit')} onPress={() => { close(); router.push({ pathname: '/person/[id]/edit', params: { id: person.id } }); }} />
+          <Row icon="edit-2" label={t('menu.edit')} onPress={() => { close(); afterSheetsClose(() => router.push({ pathname: '/person/[id]/edit', params: { id: person.id } })); }} />
           <Divider inset={46} />
           <Row icon="shuffle" label={t('menu.moved')} value={APP_LABEL[person.channel]} onPress={() => setPanel('channel')} />
           <Divider inset={46} />

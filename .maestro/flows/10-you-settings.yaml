@@ -36,15 +36,21 @@ name: 10-you-settings
 - tapOn: Un homme
 # Scrolling the page with a finger that starts on a slider scrolls, and
 # leaves the setting as it was.
-- copyTextFrom: '.*Humour, \d+%'
+# (Android reads the slider as "Humour, 60%", iPhone as "60%": the id finds it on both.)
+- copyTextFrom:
+    id: style-humor
 - swipe:
-    from: '.*Humour, \d+%'
+    from:
+      id: style-humor
     direction: UP
 - scrollUntilVisible:
-    element: '.*Humour, \d+%'
+    element:
+      id: style-humor
     direction: UP
     centerElement: true
-- assertVisible: ${maestro.copiedText}
+- assertVisible:
+    id: style-humor
+    text: ${maestro.copiedText}
 - scrollUntilVisible:
     element:
       id: tone-bold
@@ -133,7 +139,7 @@ name: 10-you-settings
 - tapOn: Ton prénom|Pour que Fil puisse te saluer|Leo
 - eraseText: 10
 - inputText: Leon
-- hideKeyboard
+- runFlow: ../common/hide-keyboard.yaml
 - scrollUntilVisible:
     element: Applis que tu utilises
     direction: DOWN

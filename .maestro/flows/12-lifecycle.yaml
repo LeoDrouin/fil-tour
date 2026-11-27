@@ -140,7 +140,7 @@ name: 12-lifecycle
       - tapOn:
           id: person-name
       - inputText: Zoe
-      - hideKeyboard
+      - runFlow: ../common/hide-keyboard.yaml
       - back
       - assertVisible: Abandonner les modifications ?
       - tapOn: Annuler|ANNULER

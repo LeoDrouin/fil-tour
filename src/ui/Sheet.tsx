@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Modal, Pressable as RNPressable, ScrollView, Styl
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { create } from 'zustand';
 import { colors } from '@/design/colors';
 import { radius, size, space } from '@/design/layout';
 import { duration, spring } from '@/design/motion';
@@ -25,6 +26,40 @@ interface SheetProps {
 
 const DISMISS_DISTANCE = 110;
 const DISMISS_VELOCITY = 900;
+
+/** Sheets still sliding away after being closed. */
+const useClosingSheets = create<{ n: number }>()(() => ({ n: 0 }));
+/** Longest wait for sheets to finish closing (in case one never reports it). */
+const CLOSE_WAIT_MAX_MS = 1500;
+
+/**
+ * Runs `run` once every sheet being closed has gone. On iPhone, a card or a
+ * screen opened while a sheet is still closing is closed along with it: the
+ * question "Delete Maya?" asked from Maya's menu just vanished. Call this for
+ * anything shown right after closing a sheet.
+ */
+export function afterSheetsClose(run: () => void): void {
+  // Wait one turn: the sheet closed in the same tap reports itself after it renders.
+  setTimeout(() => {
+    if (useClosingSheets.getState().n === 0) {
+      run();
+      return;
+    }
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      unsubscribe();
+      clearTimeout(timer);
+      // One more frame for the system to take the closed sheet off the screen.
+      setTimeout(run, 50);
+    };
+    const unsubscribe = useClosingSheets.subscribe((state) => {
+      if (state.n === 0) finish();
+    });
+    const timer = setTimeout(finish, CLOSE_WAIT_MAX_MS);
+  }, 0);
+}
 
 /** Gesture-driven bottom sheet: drag the handle down or tap the scrim to close. */
 export function Sheet({ visible, onClose, title, subtitle, children, scroll = true, footer, testID }: SheetProps): React.ReactElement | null {
@@ -51,6 +86,14 @@ export function Sheet({ visible, onClose, title, subtitle, children, scroll = tr
       });
     }
   }, [visible, height, reduce, y, scrim]);
+
+  // Counted as closing from the moment it's asked to close until it's gone.
+  const closing = mounted && !visible;
+  useEffect(() => {
+    if (!closing) return;
+    useClosingSheets.setState((st) => ({ n: st.n + 1 }));
+    return () => useClosingSheets.setState((st) => ({ n: st.n - 1 }));
+  }, [closing]);
 
   const pan = Gesture.Pan()
     .activeOffsetY(8)

@@ -64,8 +64,7 @@ name: 09-dates
 - tapOn:
     id: date-place
 - inputText: Le Petit Bar
-- hideKeyboard
-
+- runFlow: ../common/hide-keyboard.yaml
 # ---- Fil's ideas ----
 - scrollUntilVisible:
     element:
@@ -135,14 +134,14 @@ name: 09-dates
     id: date-place
 - eraseText: 120
 - inputText: Le Petit Bar
-- hideKeyboard
+- runFlow: ../common/hide-keyboard.yaml
 - scrollUntilVisible:
     element: Une note pour toi
     direction: DOWN
     centerElement: true
 - tapOn: Quelque chose à retenir
 - inputText: Lui parler du concert
-- hideKeyboard
+- runFlow: ../common/hide-keyboard.yaml
 - takeScreenshot: 09-plan-filled
 - scrollUntilVisible:
     element:
@@ -227,7 +226,7 @@ name: 09-dates
     id: date-place
 - eraseText: 120
 - inputText: Le Grand Bar
-- hideKeyboard
+- runFlow: ../common/hide-keyboard.yaml
 - scrollUntilVisible:
     element:
       id: date-save
@@ -366,7 +365,7 @@ name: 09-dates
 - tapOn:
     id: debrief-notes
 - inputText: On a beaucoup ri
-- hideKeyboard
+- runFlow: ../common/hide-keyboard.yaml
 - tapOn:
     id: debrief-save
 - assertVisible: Merci d’avoir raconté à Fil|Ton débrief

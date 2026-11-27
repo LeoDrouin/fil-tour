@@ -19,6 +19,7 @@ import { Icon } from '@/ui/Icon';
 import { Pressable } from '@/ui/Pressable';
 import { Button } from '@/ui/Button';
 import { IconButton } from '@/ui/IconButton';
+import { useKeyboardDoneBar } from '@/ui/KeyboardDoneBar';
 import { Screen } from '@/ui/Screen';
 import { Divider, Row } from '@/ui/Section';
 import { Sheet } from '@/ui/Sheet';
@@ -38,6 +39,7 @@ export default function ConversationScreen(): React.ReactElement {
   const atEnd = useRef(true);
   const [from, setFrom] = useState<Speaker>('them');
   const [draft, setDraft] = useState('');
+  const doneBar = useKeyboardDoneBar();
   const [selected, setSelected] = useState<Message | null>(null);
   const [editText, setEditText] = useState('');
   const [editing, setEditing] = useState(false);
@@ -110,8 +112,10 @@ export default function ConversationScreen(): React.ReactElement {
           multiline
           maxFontSizeMultiplier={maxFontScale}
           accessibilityLabel={t('chat.inputA11y')}
+          inputAccessoryViewID={doneBar.id}
           style={styles.input}
         />
+        {doneBar.bar}
         <IconButton
           testID="composer-send"
           icon="arrow-up"

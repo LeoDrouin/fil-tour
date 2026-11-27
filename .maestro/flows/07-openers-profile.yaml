@@ -28,7 +28,7 @@ name: 07-openers-profile
 # Touching a field's label puts the cursor in that field (it used to stay in the one above).
 - tapOn: Un truc sur toi que Fil peut utiliser ? (facultatif)
 - inputText: Moi aussi j'adore le jazz
-- hideKeyboard
+- runFlow: ../common/hide-keyboard.yaml
 - assertNotVisible: .*pays ?Moi.*
 - scrollUntilVisible:
     element:
@@ -116,7 +116,7 @@ name: 07-openers-profile
 - inputText: Grimpeur du dimanche
 - tapOn: Prompts (facultatif)
 - inputText: Mon dimanche ideal - marche puis concert
-- hideKeyboard
+- runFlow: ../common/hide-keyboard.yaml
 - scrollUntilVisible:
     element:
       id: review-run

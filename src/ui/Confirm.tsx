@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { usePathname } from 'expo-router';
 import { create } from 'zustand';
 import { Button } from './Button';
-import { Sheet } from './Sheet';
+import { Sheet, afterSheetsClose } from './Sheet';
 import { Text } from './Text';
 import { t } from '@/i18n';
 
@@ -24,8 +24,11 @@ const useConfirmStore = create<{ request: ConfirmRequest | null; set: (r: Confir
 /** Promise-based confirmation, rendered as a sheet (works the same on every platform). */
 export function confirm(options: Omit<ConfirmRequest, 'resolve'>): Promise<boolean> {
   return new Promise((resolve) => {
-    useConfirmStore.getState().request?.resolve(false);
-    useConfirmStore.getState().set({ ...options, resolve });
+    // Asked right after closing a menu: shown once the menu has gone (see afterSheetsClose).
+    afterSheetsClose(() => {
+      useConfirmStore.getState().request?.resolve(false);
+      useConfirmStore.getState().set({ ...options, resolve });
+    });
   });
 }
 

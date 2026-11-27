@@ -34,9 +34,15 @@ name: 01-welcome-onboarding
 - tapOn:
     id: welcome-plan-plus
 - assertVisible: Continuer avec Plus
+# On a smaller screen (iPhone 16) the last cards are hidden under the button:
+# scroll to the end of the list before tapping them.
+- scroll
+- scroll
 - tapOn:
     id: welcome-plan-vip
 - assertVisible: Continuer avec VIP
+- scroll
+- scroll
 - tapOn:
     id: welcome-plan-gold
 - assertVisible: Continuer avec Gold

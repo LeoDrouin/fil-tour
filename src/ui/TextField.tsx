@@ -5,6 +5,7 @@ import { colors } from '@/design/colors';
 import { radius, space } from '@/design/layout';
 import { maxFontScale, type } from '@/design/typography';
 import { Text } from './Text';
+import { useKeyboardDoneBar } from './KeyboardDoneBar';
 
 interface TextFieldProps extends TextInputProps {
   label?: string;
@@ -22,6 +23,7 @@ export const TextField = forwardRef<TextInput, TextFieldProps>(function TextFiel
   const input = useRef<TextInput>(null);
   useImperativeHandle(ref, () => input.current as TextInput);
   const screen = useContext(ScreenScrollContext);
+  const doneBar = useKeyboardDoneBar();
 
   // Once the keyboard is up, the screen scrolls this field into view above it.
   const revealWhenKeyboardIsUp = () => {
@@ -54,6 +56,7 @@ export const TextField = forwardRef<TextInput, TextFieldProps>(function TextFiel
         multiline={multiline}
         textAlignVertical={multiline ? 'top' : 'center'}
         accessibilityLabel={label ?? rest.placeholder}
+        inputAccessoryViewID={doneBar.id}
         onFocus={(e) => {
           setFocused(true);
           revealWhenKeyboardIsUp();
@@ -77,6 +80,7 @@ export const TextField = forwardRef<TextInput, TextFieldProps>(function TextFiel
           rest.onContentSizeChange?.(e);
         }}
       />
+      {doneBar.bar}
       {error ? (
         <Text variant="caption" color="negative">
           {error}

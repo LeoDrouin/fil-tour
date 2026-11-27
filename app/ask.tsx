@@ -22,6 +22,7 @@ import { Chip, ChipRow } from '@/ui/Chip';
 import { confirm } from '@/ui/Confirm';
 import { Icon } from '@/ui/Icon';
 import { IconButton } from '@/ui/IconButton';
+import { useKeyboardDoneBar } from '@/ui/KeyboardDoneBar';
 import { Loading } from '@/ui/Loading';
 import { Pressable } from '@/ui/Pressable';
 import { Screen } from '@/ui/Screen';
@@ -43,6 +44,7 @@ export default function AskFil(): React.ReactElement {
   const [selectedId, setSelectedId] = useState<string | null>(params.personId ?? null);
   const [draft, setDraftState] = useState(() => draftOf(params.personId ?? null));
   const [away, setAway] = useState(false);
+  const doneBar = useKeyboardDoneBar();
   const access = useFeatureAccess('ask');
   const allowed = access === 'allowed';
   const focused = useScreenFocused();
@@ -236,9 +238,11 @@ export default function AskFil(): React.ReactElement {
                 multiline
                 maxLength={MESSAGE_MAX}
                 maxFontSizeMultiplier={maxFontScale}
-                accessibilityLabel={t('ask.inputA11y')}
+                accessibilityLabel={person ? t('ask.placeholderPerson', { name: person.name }) : t('ask.inputA11y')}
+                inputAccessoryViewID={doneBar.id}
                 style={styles.input}
               />
+              {doneBar.bar}
               <IconButton testID="ask-send" icon="arrow-up" label={t('ask.send')} variant="filled" tint={draft.trim() ? colors.primary : colors.textTertiary} disabled={!draft.trim()} onPress={() => send(draft)} />
             </View>
           )}

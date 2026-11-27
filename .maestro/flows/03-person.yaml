@@ -15,9 +15,15 @@ name: 03-person
     id: person-photo
 - runFlow:
     file: ../common/pick-photo.yaml
+# The example person has no photo: now the chosen one shows.
 - extendedWaitUntil:
-    visible: Photo mise à jour
-    timeout: 10000
+    visible:
+      id: avatar-photo
+    timeout: 15000
+# The confirmation stays 2.4 s: on a slow test Mac it can be gone already.
+- assertVisible:
+    text: Photo mise à jour
+    optional: true
 - takeScreenshot: 03-person-photo
 
 # ---- Stats open what they count ----
@@ -124,7 +130,7 @@ name: 03-person
 - assertVisible: '(?i)Avec plaisir'
 - runFlow:
     file: ../common/celebration.yaml
-- hideKeyboard
+- runFlow: ../common/hide-keyboard.yaml
 - takeScreenshot: 03-conversation-added
 
 # ---- A message: star, who said it, edit, copy, delete, undo ----
@@ -178,7 +184,7 @@ name: 03-person
 - tapOn:
     id: memory-text
 - inputText: A un chien qui s'appelle Milo
-- hideKeyboard
+- runFlow: ../common/hide-keyboard.yaml
 - swipe:
     from: Travail & études
     direction: LEFT
@@ -212,7 +218,7 @@ name: 03-person
 - tapOn:
     id: memory-text
 - inputText: A un chien qui s'appelle Milo
-- hideKeyboard
+- runFlow: ../common/hide-keyboard.yaml
 - tapOn:
     id: memory-save
 - assertVisible: Fil s’en souvient déjà
@@ -223,7 +229,7 @@ name: 03-person
 - tapOn:
     id: memory-text
 - inputText: " (un golden)"
-- hideKeyboard
+- runFlow: ../common/hide-keyboard.yaml
 - tapOn:
     id: memory-save
 - assertVisible: Souvenir mis à jour
@@ -273,7 +279,7 @@ name: 03-person
 - tapOn: Numéros échangés
 - tapOn: Détails (facultatif)
 - inputText: Elle m'a donné son numéro
-- hideKeyboard
+- runFlow: ../common/hide-keyboard.yaml
 - tapOn:
     id: timeline-save
 - assertVisible: Ajouté à la chronologie

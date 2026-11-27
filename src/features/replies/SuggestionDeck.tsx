@@ -20,6 +20,7 @@ import { toast } from '@/state/toastStore';
 import { makeId } from '@/utils/id';
 import { Button } from '@/ui/Button';
 import { IconButton } from '@/ui/IconButton';
+import { useKeyboardDoneBar } from '@/ui/KeyboardDoneBar';
 import { Pressable } from '@/ui/Pressable';
 import { Text } from '@/ui/Text';
 import { t } from '@/i18n';
@@ -139,6 +140,7 @@ function SuggestionCard({ suggestion, width, personId, logToConversation, index,
   const [text, setText] = useState(suggestion.text);
   const [editing, setEditing] = useState(false);
   const [showWhy, setShowWhy] = useState(false);
+  const doneBar = useKeyboardDoneBar();
   const isFav = useHistoryStore((s) => s.favorites.some((f) => f.text === text));
   const toggleFavorite = useHistoryStore((s) => s.toggleFavorite);
   const recordPick = useProfileStore((s) => s.recordPick);
@@ -194,16 +196,20 @@ function SuggestionCard({ suggestion, width, personId, logToConversation, index,
         <IconButton testID={`edit-${index}`} icon={editing ? 'check' : 'edit-2'} label={editing ? t('deck.doneEditing') : t('common.edit')} color="textSecondary" onPress={() => setEditing((e) => !e)} />
       </View>
       {editing ? (
-        <TextInput
-          value={text}
-          onChangeText={setText}
-          multiline
-          autoFocus
-          selectionColor={colors.primary}
-          maxFontSizeMultiplier={maxFontScale}
-          accessibilityLabel={t('deck.editA11y')}
-          style={styles.editor}
-        />
+        <>
+          <TextInput
+            value={text}
+            onChangeText={setText}
+            multiline
+            autoFocus
+            selectionColor={colors.primary}
+            maxFontSizeMultiplier={maxFontScale}
+            accessibilityLabel={t('deck.editA11y')}
+            inputAccessoryViewID={doneBar.id}
+            style={styles.editor}
+          />
+          {doneBar.bar}
+        </>
       ) : (
         <Pressable
           depth="subtle"

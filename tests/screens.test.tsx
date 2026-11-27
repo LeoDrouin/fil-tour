@@ -3,6 +3,8 @@
  * and the main buttons on the person, chat and People screens.
  */
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { DeviceEventEmitter } from 'react-native';
+import { router } from 'expo-router';
 import type { Message } from '@/domain/types';
 import { celebrationSettings } from '@/features/goals/Celebration';
 import { pickAvatar } from '@/services/images';
@@ -11,6 +13,14 @@ import { useDatesStore } from '@/state/datesStore';
 import { useHistoryStore } from '@/state/historyStore';
 import { usePeopleStore } from '@/state/peopleStore';
 import { useProfileStore } from '@/state/profileStore';
+
+/** A confirmation shows once the sheet that asked for it has closed (see afterSheetsClose). */
+async function confirmButton(): Promise<ReturnType<typeof screen.getByTestId>> {
+  await act(async () => {
+    await jest.advanceTimersByTimeAsync(200);
+  });
+  return screen.findByTestId('confirm-accept');
+}
 
 jest.mock('@/services/images', () => ({
   pickImages: jest.fn(() => Promise.resolve({ ok: false, reason: 'cancelled', message: '' })),
@@ -340,8 +350,9 @@ describe('date screens', () => {
   it('cancels from the tile, then debriefs once it happened', async () => {
     renderRouter('./app', { initialUrl: `/date/${ids.dateId}` });
     fireEvent.press(await screen.findByTestId('date-cancel'));
+    const accept = await confirmButton();
     await act(async () => {
-      fireEvent.press(await screen.findByTestId('confirm-accept'));
+      fireEvent.press(accept);
     });
     expect(useDatesStore.getState().dates[0]?.status).toBe('cancelled');
     fireEvent.press(await screen.findByLabelText('Restore this date'));
@@ -494,6 +505,43 @@ describe('goals, tiers and celebrations', () => {
       useHistoryStore.getState().log({ kind: 'reply', title: 'Reply · Sam', personId: ids.short, texts: ['Yo'] });
     });
     expect(screen.queryByTestId('celebration')).toBeNull();
+  });
+
+  it('never pops up while typing: it waits for the keyboard to close', async () => {
+    celebrationSettings.enabled = true;
+    renderRouter('./app', { initialUrl: `/person/${ids.full}` });
+    await screen.findByTestId('screen-person');
+    const keyboard = { endCoordinates: { screenX: 0, screenY: 500, width: 390, height: 300 }, duration: 0, easing: 'keyboard' };
+    act(() => {
+      DeviceEventEmitter.emit('keyboardWillShow', keyboard);
+    });
+    await act(async () => {
+      useHistoryStore.getState().log({ kind: 'reply', title: 'Reply · Inès', personId: ids.full, texts: ['Hey!'] });
+    });
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(1000);
+    });
+    expect(screen.queryByTestId('celebration')).toBeNull();
+    act(() => {
+      DeviceEventEmitter.emit('keyboardWillHide', keyboard);
+    });
+    expect(await screen.findByTestId('celebration')).toBeTruthy();
+  });
+
+  it('waits for a screen just opened to settle (its field may open the keyboard)', async () => {
+    celebrationSettings.enabled = true;
+    renderRouter('./app', { initialUrl: `/person/${ids.full}` });
+    await screen.findByTestId('screen-person');
+    await act(async () => {
+      useHistoryStore.getState().log({ kind: 'reply', title: 'Reply · Inès', personId: ids.full, texts: ['Hey!'] });
+      router.push('/person/new');
+    });
+    await screen.findByTestId('screen-new-person');
+    expect(screen.queryByTestId('celebration')).toBeNull();
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(700);
+    });
+    expect(await screen.findByTestId('celebration')).toBeTruthy();
   });
 });
 

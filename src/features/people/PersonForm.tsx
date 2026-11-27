@@ -64,6 +64,7 @@ export function PersonForm({ initial, submitLabel, onSubmit, title, subtitle, na
   const sources = [...myApps.filter((a) => listed.includes(a)), ...listed.filter((a) => !myApps.includes(a))];
   const [value, setValue] = useState<PersonFormValue>(initial);
   const [touched, setTouched] = useState(false);
+  const typed = useRef(false);
   const nameError = touched && !value.name.trim() ? t('form.nameError') : undefined;
   const namesake = usePeopleStore((s) => (value.name.trim() ? s.people.find((p) => p.id !== personId && !p.isSample && fold(p.name) === fold(value.name)) : undefined));
   const navigation = useNavigation();
@@ -145,8 +146,12 @@ export function PersonForm({ initial, submitLabel, onSubmit, title, subtitle, na
         label={t('form.name')}
         placeholder={t('form.namePlaceholder')}
         value={value.name}
-        onChangeText={(name) => setValue((v) => ({ ...v, name }))}
-        onBlur={() => setTouched(true)}
+        onChangeText={(name) => {
+          typed.current = true;
+          setValue((v) => ({ ...v, name }));
+        }}
+        // Leaving the field (it's focused on arrival) before typing isn't a mistake yet.
+        onBlur={() => typed.current && setTouched(true)}
         error={nameError}
         hint={namesake ? t('form.sameName', { name: namesake.name }) : undefined}
         autoFocus={!initial.name}

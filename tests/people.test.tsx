@@ -198,3 +198,17 @@ describe('profile page', () => {
     expect(screen.getByLabelText('0 memories')).toBeTruthy();
   });
 });
+
+describe('the name field of a new person', () => {
+  it('says the name is missing only once something was typed, or on Add', async () => {
+    renderRouter('./app', { initialUrl: '/person/new' });
+    const name = await screen.findByTestId('person-name');
+    // It's focused on arrival: leaving it untouched (closing the keyboard) isn't an error.
+    fireEvent(name, 'blur');
+    expect(screen.queryByText('Add a name (or a nickname only you understand)')).toBeNull();
+    fireEvent.changeText(name, 'C');
+    fireEvent.changeText(name, '');
+    fireEvent(name, 'blur');
+    expect(screen.getByText('Add a name (or a nickname only you understand)')).toBeTruthy();
+  });
+});
