@@ -384,10 +384,10 @@ name: 09-dates
 - tapOn: Restaurer ce date
 - assertVisible:
     id: date-confirm
+# Just above "Supprimer le date", the end of the page: it can't be brought to the middle.
 - scrollUntilVisible:
     element: C’est déjà passé
     direction: DOWN
-    centerElement: true
 - tapOn: C’est déjà passé
 - assertVisible: C’était comment avec Maya ?
 - tapOn: '1: Pas top'
@@ -451,18 +451,17 @@ name: 09-dates
     file: ../common/celebration.yaml
 - tapOn:
     id: tab-dates
+# The past dates are the end of the tab: they can't be brought to the middle.
 - scrollUntilVisible:
     element:
       id: dates-past-toggle
     direction: DOWN
-    centerElement: true
 - tapOn:
     id: dates-past-toggle
 - scrollUntilVisible:
     element:
       id: date-card-Maya
     direction: DOWN
-    centerElement: true
 - tapOn:
     id: date-card-Maya
 # Near the end of the page: it can't be brought to the middle.
