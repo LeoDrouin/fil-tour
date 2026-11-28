@@ -400,9 +400,11 @@ name: 09-dates
 - runFlow: ../common/hide-keyboard.yaml
 - tapOn:
     id: debrief-save
-- assertVisible: Merci d’avoir raconté à Fil|Ton débrief
+# The "Nouveau badge !" window comes first: on iPhone it hides the screen under it.
 - runFlow:
     file: ../common/celebration.yaml
+# iPhone reads section titles as shown, in capitals.
+- assertVisible: Ton débrief|TON DÉBRIEF
 - takeScreenshot: 09-debrief
 # Follow-ups come by themselves after the debrief; the button is there when they didn't.
 - runFlow:
