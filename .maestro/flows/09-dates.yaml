@@ -277,7 +277,7 @@ name: 09-dates
       - tapOn: Add|Ajouter
 - runFlow:
     when:
-      notVisible: Oui, c’est fait|Dans ton agenda|Ajouté à ton agenda
+      notVisible: Oui, c’est fait|Dans ton agenda.*|Ajouté à ton agenda.*
     commands:
       - launchApp:
           stopApp: false
@@ -290,7 +290,8 @@ name: 09-dates
       - tapOn: Oui, c’est fait
 - assertVisible:
     id: screen-date
-- assertVisible: Dans ton agenda|Ajouté à ton agenda
+# iPhone reads the whole row at once ("Dans ton agenda. Pour ne rien…").
+- assertVisible: Dans ton agenda.*|Ajouté à ton agenda.*
 - scrollUntilVisible:
     element:
       id: date-prep

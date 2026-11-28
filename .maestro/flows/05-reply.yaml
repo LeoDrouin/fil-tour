@@ -28,7 +28,8 @@ name: 05-reply
     id: purpose-ask_out
 # And back to the first one, now past the other edge. A swipe from a chip near
 # the right edge is short, and on a narrow screen the middle chips can be gone
-# too: swipe from whichever chip is on screen, again until the first shows.
+# too: swipe from whichever chip is on screen, until the first one shows. Each
+# step checks again: the swipe before it may already have brought it back.
 - repeat:
     times: 4
     while:
@@ -39,6 +40,8 @@ name: 05-reply
           when:
             visible:
               id: purpose-ask_out
+            notVisible:
+              id: purpose-reply
           commands:
             - swipe:
                 from:
@@ -46,8 +49,21 @@ name: 05-reply
                 direction: RIGHT
       - runFlow:
           when:
+            visible:
+              id: purpose-new_topic
             notVisible:
-              id: purpose-ask_out
+              id: purpose-reply
+          commands:
+            - swipe:
+                from:
+                  id: purpose-new_topic
+                direction: RIGHT
+      - runFlow:
+          when:
+            visible:
+              id: purpose-re_engage
+            notVisible:
+              id: purpose-reply
           commands:
             - swipe:
                 from:

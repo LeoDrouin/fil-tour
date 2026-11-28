@@ -1,5 +1,5 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef } from 'react';
-import { Dimensions, Keyboard, KeyboardAvoidingView, Platform, StyleSheet, TextInput, View, type LayoutChangeEvent, type RefreshControlProps, type StyleProp, type ViewStyle } from 'react-native';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { Dimensions, Keyboard, KeyboardAvoidingView, LayoutAnimation, Platform, StyleSheet, TextInput, View, type LayoutChangeEvent, type RefreshControlProps, type StyleProp, type ViewStyle } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { goBack } from '@/utils/nav';
@@ -77,6 +77,40 @@ interface ScreenProps {
 }
 
 /**
+ * iPhone: the room the keyboard takes at the bottom of the screen.
+ * KeyboardAvoidingView measures itself against its parent, not the screen: in
+ * a card, which starts below the status bar, it left the card's offset (~70 pt)
+ * under the keyboard, and the last field or button of the page with it. The
+ * screen is measured in the window instead, at each move of the keyboard.
+ */
+function useIosKeyboardRoom(enabled: boolean, root: React.RefObject<View | null>): number {
+  const [room, setRoom] = useState(0);
+  useEffect(() => {
+    if (!enabled || Platform.OS !== 'ios') return;
+    const place = (screenY: number, duration = 0, easing?: string) => {
+      root.current?.measureInWindow((_x, top, _w, height) => {
+        // With "Prefer cross-fade transitions" iOS reports the keyboard at 0: no room then.
+        const next = screenY <= 0 ? 0 : Math.max(0, Math.round(top + height - screenY));
+        setRoom((prev) => {
+          if (prev === next) return prev;
+          if (duration > 0) {
+            const type = (easing && (LayoutAnimation.Types as Record<string, string>)[easing]) || 'keyboard';
+            LayoutAnimation.configureNext({ duration, update: { duration, type: type as never } });
+          }
+          return next;
+        });
+      });
+    };
+    // Arriving while the keyboard is already up.
+    const metrics = Keyboard.isVisible() ? Keyboard.metrics() : undefined;
+    if (metrics) place(metrics.screenY);
+    const sub = Keyboard.addListener('keyboardWillChangeFrame', (e) => place(e.endCoordinates.screenY, e.duration, e.easing));
+    return () => sub.remove();
+  }, [enabled, root]);
+  return room;
+}
+
+/**
  * The tab bar sits in layout flow below the scene, but the Fil button rises
  * above it, so tab screens keep that overhang clear plus breathing room.
  */
@@ -114,8 +148,10 @@ export function Screen({
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
   const footerRef = useRef<View>(null);
   const areaRef = useRef<View>(null);
+  const rootRef = useRef<View>(null);
   const navigation = useContext(NavigationContext);
   const showBarRef = useRef(false);
+  const iosKeyboardRoom = useIosKeyboardRoom(!!keyboard, rootRef);
 
   // Scrolls only when the field is hidden (under the keyboard, the footer or
   // the bar), and only by what it takes: a field already in view never moves.
@@ -133,7 +169,10 @@ export function Screen({
         if (!area) return;
         area.measureInWindow((_ax, areaTop, _aw, areaHeight) => {
           field.measureInWindow((_x, top, _w, height) => {
-            const keyboardTop = (Keyboard.metrics()?.screenY ?? Dimensions.get('screen').height) + areaTop;
+            // iOS: window and screen are the same, even in a card (which starts
+            // ~70 pt down): adding the area's top there put the keyboard that much
+            // too low, and a field hidden under it counted as in view.
+            const keyboardTop = (Keyboard.metrics()?.screenY ?? Dimensions.get('screen').height) + (Platform.OS === 'android' ? areaTop : 0);
             const visibleTop = areaTop + insets.top + (showBarRef.current ? NAV_HEIGHT : 0) + space.sm;
             // The bottom fade darkens its last strip: the field goes above it, not under it.
             const visibleBottom = Math.min(areaTop + areaHeight, keyboardTop) - space.xs - FADE_HEIGHT;
@@ -265,14 +304,16 @@ export function Screen({
 
   return (
     <ScreenScrollContext.Provider value={scrollContext}>
-    <View style={styles.root} testID={testID}>
-      {keyboard ? (
+    <View ref={rootRef} style={styles.root} testID={testID}>
+      {keyboard && Platform.OS === 'ios' ? (
+        <View style={[styles.fill, { paddingBottom: iosKeyboardRoom }]}>{body}</View>
+      ) : keyboard ? (
         // Expo apps are edge-to-edge on Android: the window no longer resizes for the
         // keyboard, so both platforms need padding or the composer stays under it.
         // On Android the keyboard's "closed" position it reports leaves ~78dp of
         // padding behind once it hides (composer stuck above an empty strip): the
         // padding only applies while the keyboard is actually open.
-        <KeyboardAvoidingView style={styles.fill} behavior="padding" enabled={Platform.OS === 'ios' || keyboardOpen}>
+        <KeyboardAvoidingView style={styles.fill} behavior="padding" enabled={keyboardOpen}>
           {body}
         </KeyboardAvoidingView>
       ) : (
