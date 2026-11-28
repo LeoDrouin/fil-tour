@@ -77,20 +77,32 @@ interface ScreenProps {
 }
 
 /**
- * iPhone: the room the keyboard takes at the bottom of the screen.
- * KeyboardAvoidingView measures itself against its parent, not the screen: in
- * a card, which starts below the status bar, it left the card's offset (~70 pt)
- * under the keyboard, and the last field or button of the page with it. The
- * screen is measured in the window instead, at each move of the keyboard.
+ * iPhone card (a page opened as a sheet, ~70 pt below the top of the screen):
+ * what is measured inside it starts at the card's top, while the keyboard's
+ * position starts at the screen's. The card always reaches the bottom of the
+ * screen, so its offset is what the screen has below the measured page.
+ * Elsewhere both start at the screen's top: no offset.
  */
-function useIosKeyboardRoom(enabled: boolean, root: React.RefObject<View | null>): number {
+function cardShift(inSheet: boolean, rootTop: number, rootHeight: number): number {
+  if (Platform.OS !== 'ios' || !inSheet) return 0;
+  return Math.max(0, Math.round(Dimensions.get('screen').height - (rootTop + rootHeight)));
+}
+
+/**
+ * iPhone: the room the keyboard takes at the bottom of the screen.
+ * KeyboardAvoidingView mixes the card's coordinates with the keyboard's: in a
+ * card it left the card's offset under the keyboard, and the last field or
+ * button of the page with it. The page is measured here, at each move of the
+ * keyboard, and placed on the screen with cardShift.
+ */
+function useIosKeyboardRoom(enabled: boolean, inSheet: boolean, root: React.RefObject<View | null>): number {
   const [room, setRoom] = useState(0);
   useEffect(() => {
     if (!enabled || Platform.OS !== 'ios') return;
     const place = (screenY: number, duration = 0, easing?: string) => {
       root.current?.measureInWindow((_x, top, _w, height) => {
         // With "Prefer cross-fade transitions" iOS reports the keyboard at 0: no room then.
-        const next = screenY <= 0 ? 0 : Math.max(0, Math.round(top + height - screenY));
+        const next = screenY <= 0 ? 0 : Math.max(0, Math.round(top + height + cardShift(inSheet, top, height) - screenY));
         setRoom((prev) => {
           if (prev === next) return prev;
           if (duration > 0) {
@@ -106,7 +118,7 @@ function useIosKeyboardRoom(enabled: boolean, root: React.RefObject<View | null>
     if (metrics) place(metrics.screenY);
     const sub = Keyboard.addListener('keyboardWillChangeFrame', (e) => place(e.endCoordinates.screenY, e.duration, e.easing));
     return () => sub.remove();
-  }, [enabled, root]);
+  }, [enabled, inSheet, root]);
   return room;
 }
 
@@ -151,7 +163,7 @@ export function Screen({
   const rootRef = useRef<View>(null);
   const navigation = useContext(NavigationContext);
   const showBarRef = useRef(false);
-  const iosKeyboardRoom = useIosKeyboardRoom(!!keyboard, rootRef);
+  const iosKeyboardRoom = useIosKeyboardRoom(!!keyboard, inSheet, rootRef);
 
   // Scrolls only when the field is hidden (under the keyboard, the footer or
   // the bar), and only by what it takes: a field already in view never moves.
@@ -165,19 +177,23 @@ export function Screen({
         // put fields ~one status bar too low (under the keyboard or the fade).
         // The area starts at the top of the screen (content scrolls under the bar)
         // and ends above the footer and, once the screen has made room, the keyboard.
+        // In an iPhone card, the keyboard is placed in the card's coordinates
+        // (cardShift): taken as is, it sat ~70 pt too low there, and a field
+        // hidden under it counted as in view.
         const area = areaRef.current;
-        if (!area) return;
-        area.measureInWindow((_ax, areaTop, _aw, areaHeight) => {
-          field.measureInWindow((_x, top, _w, height) => {
-            // iOS: window and screen are the same, even in a card (which starts
-            // ~70 pt down): adding the area's top there put the keyboard that much
-            // too low, and a field hidden under it counted as in view.
-            const keyboardTop = (Keyboard.metrics()?.screenY ?? Dimensions.get('screen').height) + (Platform.OS === 'android' ? areaTop : 0);
-            const visibleTop = areaTop + insets.top + (showBarRef.current ? NAV_HEIGHT : 0) + space.sm;
-            // The bottom fade darkens its last strip: the field goes above it, not under it.
-            const visibleBottom = Math.min(areaTop + areaHeight, keyboardTop) - space.xs - FADE_HEIGHT;
-            const delta = revealDelta(top, height, visibleTop, visibleBottom);
-            if (delta !== 0) scrollRef.current?.scrollTo({ y: Math.max(0, y.value + delta), animated: true });
+        const root = rootRef.current;
+        if (!area || !root) return;
+        root.measureInWindow((_rx, rootTop, _rw, rootHeight) => {
+          area.measureInWindow((_ax, areaTop, _aw, areaHeight) => {
+            field.measureInWindow((_x, top, _w, height) => {
+              const screenY = Keyboard.metrics()?.screenY ?? Dimensions.get('screen').height;
+              const keyboardTop = Platform.OS === 'android' ? screenY + areaTop : screenY - cardShift(inSheet, rootTop, rootHeight);
+              const visibleTop = areaTop + insets.top + (showBarRef.current ? NAV_HEIGHT : 0) + space.sm;
+              // The bottom fade darkens its last strip: the field goes above it, not under it.
+              const visibleBottom = Math.min(areaTop + areaHeight, keyboardTop) - space.xs - FADE_HEIGHT;
+              const delta = revealDelta(top, height, visibleTop, visibleBottom);
+              if (delta !== 0) scrollRef.current?.scrollTo({ y: Math.max(0, y.value + delta), animated: true });
+            });
           });
         });
       } catch {
@@ -188,7 +204,7 @@ export function Screen({
       // fade), or hidden for a field focused on arrival: check once more then.
       if (again) setTimeout(() => reveal(field, false), 350);
     },
-    [scroll, scrollRef, insets.top, y],
+    [scroll, scrollRef, insets.top, y, inSheet],
   );
   const scrollContext = useMemo(() => ({ reveal }), [reveal]);
 

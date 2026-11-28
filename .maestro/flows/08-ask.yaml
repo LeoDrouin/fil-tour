@@ -16,6 +16,16 @@ name: 08-ask
     file: ../common/open.yaml
     env:
       LINK: fil://ask
+# Once in a while the iPhone brings Fil to the front without the link: again.
+- runFlow:
+    when:
+      notVisible:
+        id: screen-ask
+    commands:
+      - runFlow:
+          file: ../common/open.yaml
+          env:
+            LINK: fil://ask
 - assertVisible:
     id: screen-ask
 - takeScreenshot: 08-ask-empty

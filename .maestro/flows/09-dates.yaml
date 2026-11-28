@@ -341,8 +341,20 @@ name: 09-dates
 - waitForAnimationToEnd:
     timeout: 5000
 - takeScreenshot: 09-maps
+# iPhone: Maps asks for the location the first time, and its question stays on
+# screen over Fil once back. Answer it, before and after coming back.
+- runFlow:
+    when:
+      visible: Don.t Allow|Ne pas autoriser
+    commands:
+      - tapOn: Don.t Allow|Ne pas autoriser
 - launchApp:
     stopApp: false
+- runFlow:
+    when:
+      visible: Don.t Allow|Ne pas autoriser
+    commands:
+      - tapOn: Don.t Allow|Ne pas autoriser
 - assertVisible:
     id: screen-date
 

@@ -58,6 +58,15 @@ name: 12-lifecycle
     file: ../common/open.yaml
     env:
       LINK: fil://nowhere/at-all
+# Once in a while the iPhone brings Fil to the front without the link: again.
+- runFlow:
+    when:
+      notVisible: Rien ici
+    commands:
+      - runFlow:
+          file: ../common/open.yaml
+          env:
+            LINK: fil://nowhere/at-all
 - assertVisible: Rien ici
 - takeScreenshot: 12-not-found
 - tapOn: Retour à l’accueil
@@ -78,6 +87,15 @@ name: 12-lifecycle
     file: ../common/open.yaml
     env:
       LINK: fil://date/does-not-exist
+# Once in a while the iPhone brings Fil to the front without the link: again.
+- runFlow:
+    when:
+      notVisible: Date introuvable
+    commands:
+      - runFlow:
+          file: ../common/open.yaml
+          env:
+            LINK: fil://date/does-not-exist
 - assertVisible: Date introuvable
 - tapOn: Retour aux dates
 - assertVisible:

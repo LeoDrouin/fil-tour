@@ -302,10 +302,10 @@ name: 10-you-settings
 - takeScreenshot: 10-home-english
 - tapOn:
     id: tab-you
+# The last row of the page: it can't be brought to the middle.
 - scrollUntilVisible:
     element: Français
     direction: DOWN
-    centerElement: true
 - tapOn: Français
 - assertVisible: Modifier mon style
 - assertVisible: "Accueil.*"

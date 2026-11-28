@@ -109,6 +109,16 @@ name: 11-goals-history
     file: ../common/open.yaml
     env:
       LINK: fil://ask
+# Once in a while the iPhone brings Fil to the front without the link: again.
+- runFlow:
+    when:
+      notVisible:
+        id: screen-ask
+    commands:
+      - runFlow:
+          file: ../common/open.yaml
+          env:
+            LINK: fil://ask
 - tapOn: Comment aborder l’exclusivité ?
 - extendedWaitUntil:
     visible:
