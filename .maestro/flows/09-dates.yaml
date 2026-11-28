@@ -193,11 +193,11 @@ name: 09-dates
           text: Copier
           index: 0
 - takeScreenshot: 09-confirm
+# Just above "Ouvrir la conversation", the end of the page: it can't be brought to the middle.
 - scrollUntilVisible:
     element:
       id: confirm-custom
     direction: DOWN
-    centerElement: true
 - tapOn:
     id: confirm-custom
 - assertVisible:

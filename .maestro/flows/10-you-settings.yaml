@@ -311,11 +311,12 @@ name: 10-you-settings
 - assertVisible: "Accueil.*"
 
 # ---- Privacy ----
+# The page is at its end (the language row): privacy is just above, it can't be
+# brought to the middle.
 - scrollUntilVisible:
     element:
       id: settings-privacy
     direction: DOWN
-    centerElement: true
 - tapOn:
     id: settings-privacy
 - assertVisible:
