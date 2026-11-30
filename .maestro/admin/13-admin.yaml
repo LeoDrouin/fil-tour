@@ -109,17 +109,17 @@ name: 13-admin
 - tapOn:
     id: admin-period-7
 - extendedWaitUntil:
-    visible: ".*Actifs \(7 j\).*"
+    visible: ".*Actifs .7 j.*"
     timeout: 10000
 - tapOn:
     id: admin-period-90
 - extendedWaitUntil:
-    visible: ".*Actifs \(90 j\).*"
+    visible: ".*Actifs .90 j.*"
     timeout: 10000
 - tapOn:
     id: admin-period-30
 - extendedWaitUntil:
-    visible: ".*Actifs \(30 j\).*"
+    visible: ".*Actifs .30 j.*"
     timeout: 10000
 - tapOn:
     id: admin-refresh
