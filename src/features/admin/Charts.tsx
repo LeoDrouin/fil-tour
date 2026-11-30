@@ -119,7 +119,13 @@ export function DailyColumns({
           {data.length ? dayLabel(data[data.length - 1]!.day) : ''}
         </Text>
       </View>
-      <Pressable depth="none" onPress={() => setTable((v) => !v)} accessibilityRole="button" style={styles.tableToggle} hitSlop={8} testID={testID ? `${testID}-table` : undefined}>
+      <Pressable
+        depth="none"
+        onPress={() => setTable((v) => !v)}
+        accessibilityRole="button"
+        accessibilityLabel={table ? t('admin.chart.hideTable') : t('admin.chart.showTable')}
+        accessibilityState={{ expanded: table }}
+        style={styles.tableToggle} hitSlop={8} testID={testID ? `${testID}-table` : undefined}>
         <Icon name={table ? 'chevron-up' : 'list'} size={14} color="textSecondary" />
         <Text variant="label" color="textSecondary">
           {table ? t('admin.chart.hideTable') : t('admin.chart.showTable')}

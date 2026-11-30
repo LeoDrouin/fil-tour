@@ -147,8 +147,10 @@ name: 13-admin
 - takeScreenshot: 13-chart-day
 - tapOn:
     id: chart-active-table
-- assertVisible: Masquer les chiffres
-- tapOn: Masquer les chiffres
+- assertVisible: ".*Masquer les chiffres.*"
+- tapOn:
+    id: chart-active-table
+- assertVisible: ".*Voir les chiffres.*"
 - scrollUntilVisible:
     element:
       id: admin-tasks
