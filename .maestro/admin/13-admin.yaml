@@ -324,12 +324,11 @@ name: 13-admin
 - takeScreenshot: 13-ai-tools
 # Username and private note: the keyboard must not hide the field or its button.
 # The field's label, tapped like a person would: it focuses the field.
-# (On iPhone this long page doesn't expose its text fields by id.)
+# (No centering: on iPhone, centering kept overshooting here and gave up.)
 - scrollUntilVisible:
     element:
       text: Pseudo
     direction: DOWN
-    centerElement: true
 - tapOn: Pseudo
 - eraseText: 20
 - inputText: Maya B
@@ -339,12 +338,11 @@ name: 13-admin
     id: admin-username-save
 - assertVisible: ".*Pseudo enregistré.*"
 # The field's label, tapped like a person would: it focuses the field.
-# (On iPhone this long page doesn't expose its text fields by id.)
+# (No centering: on iPhone, centering kept overshooting here and gave up.)
 - scrollUntilVisible:
     element:
       text: Note privée
     direction: DOWN
-    centerElement: true
 - tapOn: Note privée
 - inputText: Amie qui teste l'app
 - takeScreenshot: 13-note-typing
@@ -376,20 +374,17 @@ name: 13-admin
 # Every change is in the history.
 - scrollUntilVisible:
     element:
-      id: admin-user-log
+      text: ".*Abonnement : Gratuit.*"
     direction: UP
-    centerElement: true
-- assertVisible: ".*Abonnement : Gratuit.*"
 - assertVisible: "Bonus IA : \\+10/jour"
 - takeScreenshot: 13-history
 # Leaving with an unsaved note asks first.
 # The field's label, tapped like a person would: it focuses the field.
-# (On iPhone this long page doesn't expose its text fields by id.)
+# (No centering: on iPhone, centering kept overshooting here and gave up.)
 - scrollUntilVisible:
     element:
       text: Note privée
     direction: DOWN
-    centerElement: true
 - tapOn: Note privée
 - inputText: " encore"
 - runFlow: ../common/hide-keyboard.yaml
