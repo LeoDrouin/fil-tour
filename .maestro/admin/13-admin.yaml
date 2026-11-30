@@ -176,6 +176,8 @@ name: 13-admin
       id: admin-all-users
     direction: UP
     centerElement: true
+    # A long page: from its bottom, the way up takes a while.
+    timeout: 90000
 - tapOn:
     id: admin-all-users
 
