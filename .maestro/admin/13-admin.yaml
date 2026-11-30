@@ -323,15 +323,14 @@ name: 13-admin
 - assertVisible: ".*Compteur du jour remis à 0.*"
 - takeScreenshot: 13-ai-tools
 # Username and private note: the keyboard must not hide the field or its button.
+# The field's label, tapped like a person would: it focuses the field.
+# (On iPhone this long page doesn't expose its text fields by id.)
 - scrollUntilVisible:
     element:
-      id: admin-username
+      text: Pseudo
     direction: DOWN
-    # iPhone never counts a text field as 100 % visible.
-    visibilityPercentage: 50
     centerElement: true
-- tapOn:
-    id: admin-username
+- tapOn: Pseudo
 - eraseText: 20
 - inputText: Maya B
 # Keyboard still open: the save button has come up above it (a tap under the
@@ -339,15 +338,14 @@ name: 13-admin
 - tapOn:
     id: admin-username-save
 - assertVisible: ".*Pseudo enregistré.*"
+# The field's label, tapped like a person would: it focuses the field.
+# (On iPhone this long page doesn't expose its text fields by id.)
 - scrollUntilVisible:
     element:
-      id: admin-note
+      text: Note privée
     direction: DOWN
-    # iPhone never counts a text field as 100 % visible.
-    visibilityPercentage: 50
     centerElement: true
-- tapOn:
-    id: admin-note
+- tapOn: Note privée
 - inputText: Amie qui teste l'app
 - takeScreenshot: 13-note-typing
 - tapOn:
@@ -385,15 +383,14 @@ name: 13-admin
 - assertVisible: "Bonus IA : \\+10/jour"
 - takeScreenshot: 13-history
 # Leaving with an unsaved note asks first.
+# The field's label, tapped like a person would: it focuses the field.
+# (On iPhone this long page doesn't expose its text fields by id.)
 - scrollUntilVisible:
     element:
-      id: admin-note
+      text: Note privée
     direction: DOWN
-    # iPhone never counts a text field as 100 % visible.
-    visibilityPercentage: 50
     centerElement: true
-- tapOn:
-    id: admin-note
+- tapOn: Note privée
 - inputText: " encore"
 - runFlow: ../common/hide-keyboard.yaml
 - tapOn:
