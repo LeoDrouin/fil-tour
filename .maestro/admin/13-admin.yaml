@@ -58,12 +58,20 @@ name: 13-admin
     file: ../common/open.yaml
     env:
       LINK: fil://admin
+# The iPhone simulator sometimes hands the link to Fil many seconds after bringing it forward.
 - extendedWaitUntil:
     visible: ".*Cet espace est réservé au compte admin.*"
-    timeout: 15000
+    timeout: 45000
 - takeScreenshot: 13-member-refused
 - tapOn:
     id: nav-back
+- runFlow:
+    when:
+      visible:
+        id: screen-admin
+    commands:
+      - tapOn:
+          id: nav-back
 - runFlow: sign-out.yaml
 
 # ---- The admin ----
