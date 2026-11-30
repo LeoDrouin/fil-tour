@@ -151,12 +151,14 @@ name: 13-admin
 - tapOn:
     id: chart-active-table
 - assertVisible: ".*Voir les chiffres.*"
+# The block is taller than the screen: go to its first row, not its middle.
 - scrollUntilVisible:
     element:
-      id: admin-tasks
+      text: ".*Réponses.*"
     direction: DOWN
     centerElement: true
-- assertVisible: ".*Réponses.*"
+- assertVisible:
+    id: admin-tasks
 - takeScreenshot: 13-ai-by-feature
 - scrollUntilVisible:
     element:
@@ -359,6 +361,8 @@ name: 13-admin
       id: admin-ban
     direction: DOWN
     visibilityPercentage: 50
+# Then to the very end of the page, so the row is entirely in view.
+- scroll
 - tapOn:
     id: admin-ban
 - assertVisible: Suspendre Maya B ?
@@ -422,12 +426,15 @@ name: 13-admin
 - extendedWaitUntil:
     visible: Dernière connexion
     timeout: 15000
-# Last row of the page: never fully clear of the bottom fade, half is enough.
-- scrollUntilVisible:
-    element:
-      id: admin-delete
-    direction: DOWN
-    visibilityPercentage: 50
+# Last row of the page: swipe to the very end, then tap (tapOn waits for it).
+- repeat:
+    while:
+      notVisible:
+        id: admin-delete
+    times: 20
+    commands:
+      - scroll
+- scroll
 - tapOn:
     id: admin-delete
 - assertVisible: Supprimer Karim ?
