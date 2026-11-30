@@ -11,6 +11,7 @@ import * as time from './sections/time';
 import * as ui from './sections/ui';
 import * as account from './sections/account';
 import * as growth from './sections/growth';
+import * as admin from './sections/admin';
 
 export const en = {
   ...settings.en,
@@ -25,6 +26,7 @@ export const en = {
   ...ui.en,
   ...account.en,
   ...growth.en,
+  ...admin.en,
 };
 
 export type Key = keyof typeof en;
@@ -42,4 +44,5 @@ export const fr: Record<Key, string> = {
   ...ui.fr,
   ...account.fr,
   ...growth.fr,
+  ...admin.fr,
 };

@@ -19,6 +19,7 @@
     "test:ask-live": "jest --testPathIgnorePatterns /node_modules/ /dist/ --runTestsByPath tests/live/askChat.live.test.ts",
     "test:account-live": "jest --testPathIgnorePatterns /node_modules/ /dist/ --runTestsByPath tests/live/account.live.test.ts",
     "test:plans-live": "jest --testPathIgnorePatterns /node_modules/ /dist/ --runTestsByPath tests/live/plans.live.test.ts",
+    "test:admin-live": "jest --testPathIgnorePatterns /node_modules/ /dist/ --runTestsByPath tests/live/admin.live.test.ts",
     "test:gold-live": "jest --testPathIgnorePatterns /node_modules/ /dist/ --runTestsByPath tests/live/goldFeatures.live.test.ts",
     "test:android": "jest --config jest.android.config.js"
   },

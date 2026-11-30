@@ -9,7 +9,8 @@ import { PLAN_INFO, PLANS, planAllows, type Plan } from '@/domain/plans';
 import { SAMPLE_AI_REQUESTS, SAMPLE_TASKS, type SampleTask } from '@/domain/testing/aiRequests';
 import { AIRequestSchema } from '@/services/ai/schemas';
 
-const mockDb = { plan: 'free' as Plan, used: 0, readable: true };
+const mockDb = { plan: 'free' as Plan, used: 0, readable: true, blocked: false };
+const mockRecord = jest.fn();
 
 jest.mock('@/server/auth', () => ({
   authMode: () => 'required',
@@ -19,11 +20,13 @@ jest.mock('@/server/auth', () => ({
   consumeQuota: () => {
     if (!mockDb.readable) return Promise.resolve(null);
     const plan = mockDb.plan;
+    if (mockDb.blocked) return Promise.resolve({ allowed: false, used: 0, quota: 0, plan, blocked: true });
     const quota = (jest.requireActual('@/domain/plans') as typeof import('@/domain/plans')).PLAN_INFO[plan].dailyAI;
     if (mockDb.used >= quota) return Promise.resolve({ allowed: false, used: mockDb.used, quota, plan });
     mockDb.used += 1;
     return Promise.resolve({ allowed: true, used: mockDb.used, quota, plan });
   },
+  recordAICall: (...args: unknown[]) => mockRecord(...args),
 }));
 
 const mockHandle = jest.fn();
@@ -47,6 +50,8 @@ beforeEach(() => {
   mockDb.plan = 'free';
   mockDb.used = 0;
   mockDb.readable = true;
+  mockDb.blocked = false;
+  mockRecord.mockReset().mockResolvedValue(undefined);
   mockHandle.mockReset().mockResolvedValue({ status: 200, body: { ok: true, data: {} } });
 });
 
@@ -170,5 +175,39 @@ describe('plans changing during the day', () => {
     expect(await call('ask')).toEqual({ status: 503, code: 'upstream' });
     expect(await call('replies')).toEqual({ status: 503, code: 'upstream' });
     expect(mockHandle).not.toHaveBeenCalled();
+  });
+});
+
+describe('the admin figures', () => {
+  it('records each counted request with its feature, result and tokens', async () => {
+    const usage = { input: 1200, output: 800, cacheRead: 3000, cacheWrite: 0 };
+    mockHandle.mockResolvedValue({ status: 200, body: { ok: true, data: {} }, usage });
+    await call('replies');
+    expect(mockRecord).toHaveBeenCalledWith('user-1', 'replies', true, usage);
+  });
+
+  it('records a failed answer as a failure', async () => {
+    mockHandle.mockResolvedValue({ status: 502, body: { ok: false, error: { code: 'invalid_response', message: 'x', retryable: true } } });
+    await call('replies');
+    expect(mockRecord).toHaveBeenCalledWith('user-1', 'replies', false, undefined);
+  });
+
+  it('records nothing for a request refused before Claude (plan, quota)', async () => {
+    mockDb.plan = 'free';
+    await call('ask');
+    mockDb.used = PLAN_INFO.free.dailyAI;
+    await call('replies');
+    expect(mockRecord).not.toHaveBeenCalled();
+  });
+});
+
+describe('a suspended account', () => {
+  it('is refused without counting anything or calling Claude', async () => {
+    mockDb.plan = 'vip';
+    mockDb.blocked = true;
+    expect(await call('replies')).toEqual({ status: 403, code: 'auth_required' });
+    expect(mockDb.used).toBe(0);
+    expect(mockHandle).not.toHaveBeenCalled();
+    expect(mockRecord).not.toHaveBeenCalled();
   });
 });

@@ -43,6 +43,7 @@ export default function Privacy(): React.ReactElement {
         <Fact icon="image" text={t('privacy.f2')} />
         <Fact icon="send" text={t('privacy.f3')} />
         <Fact icon="eye-off" text={t('privacy.f4')} />
+        <Fact icon="bar-chart-2" text={t('privacy.f5')} />
       </View>
 
       <Section title={t('privacy.delete')}>

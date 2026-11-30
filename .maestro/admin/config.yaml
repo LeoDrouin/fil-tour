@@ -1,0 +1,7 @@
+# The "accounts" tour: needs the "accounts" build (bash scripts/build-tour-android.sh accounts,
+# or the iPhone workflow with variant=accounts) and node scripts/mock-ai.mjs.
+# Run: maestro test .maestro/admin
+flows:
+  - 13-*
+executionOrder:
+  continueOnFailure: true

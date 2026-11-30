@@ -1,5 +1,5 @@
 import { planAllows, requiredPlan } from '@/domain/plans';
-import { authMode, consumeQuota, planOf, userFromRequest } from '@/server/auth';
+import { authMode, consumeQuota, planOf, recordAICall, userFromRequest } from '@/server/auth';
 import { MODEL, handleAIRequest, rateLimited } from '@/server/fil';
 import { AIRequestSchema } from '@/services/ai/schemas';
 
@@ -33,6 +33,8 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const mode = authMode();
+  // Set once the request has counted against an account's quota: its result is then recorded.
+  let counted: { userId: string; task: string } | null = null;
   if (mode === 'misconfigured') {
     return json({ ok: false, error: { code: 'not_configured', message: 'Accounts are not set up on this server (SUPABASE_SECRET_KEY).', retryable: false } }, 503);
   }
@@ -62,12 +64,17 @@ export async function POST(request: Request): Promise<Response> {
       if (!quota) {
         return json({ ok: false, error: { code: 'upstream', message: 'Couldn’t check your account. Try again.', retryable: true } }, 503);
       }
+      if (quota.blocked) {
+        return json({ ok: false, error: { code: 'auth_required', message: 'This account has been suspended.', retryable: false } }, 403);
+      }
       if (!quota.allowed) {
         return json({ ok: false, error: { code: 'quota_exceeded', message: `You’ve used today’s ${quota.quota} AI requests. They come back tomorrow.`, retryable: false } }, 429);
       }
+      counted = { userId, task: parsed.data.task };
     }
   }
 
   const result = await handleAIRequest(body, process.env.ANTHROPIC_API_KEY);
+  if (counted) await recordAICall(counted.userId, counted.task, result.body.ok, result.usage);
   return json(result.body, result.status);
 }

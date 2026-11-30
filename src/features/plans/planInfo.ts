@@ -66,8 +66,9 @@ export function planBenefits(plan: Plan): PlanBenefit[] {
  * the day's count can exceed the new quota (60 used on Gold, then Free): that
  * reads "20 / 20", the limit reached, never "60 / 20".
  */
-export function usageText(used: number | null, plan: Plan, separator = ' / '): string {
-  const quota = PLAN_INFO[plan].dailyAI;
+export function usageText(used: number | null, plan: Plan, separator = ' / ', quota: number | null = PLAN_INFO[plan].dailyAI): string {
+  // No limit (the admin account): the count alone, over infinity.
+  if (quota === null) return `${used === null ? '—' : used}${separator}∞`;
   return `${used === null ? '—' : Math.min(used, quota)}${separator}${quota}`;
 }
 

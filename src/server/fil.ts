@@ -6,6 +6,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { AIRequestSchema, OUTPUT_SCHEMAS, type AIEnvelope, type AIError, type AITask } from '@/services/ai/schemas';
+import type { AIUsage } from './auth';
 import { SYSTEM_PROMPT, buildUserPrompt } from './prompts';
 
 // Haiku: about 40x cheaper than Opus, which keeps a 10 EUR plan profitable.
@@ -27,10 +28,25 @@ const EFFORT: Record<AITask, Effort> = {
 export interface HandlerResult {
   status: number;
   body: AIEnvelope<unknown>;
+  /** Tokens billed for this request, retries included (for the admin's cost figures). */
+  usage?: AIUsage;
 }
 
-function fail(status: number, error: AIError): HandlerResult {
-  return { status, body: { ok: false, error } };
+function fail(status: number, error: AIError, usage?: AIUsage): HandlerResult {
+  return { status, body: { ok: false, error }, ...(usage ? { usage } : {}) };
+}
+
+type UsageLike = { input_tokens?: number | null; output_tokens?: number | null; cache_read_input_tokens?: number | null; cache_creation_input_tokens?: number | null };
+
+function addUsage(total: AIUsage | undefined, u: UsageLike | undefined | null): AIUsage | undefined {
+  if (!u) return total;
+  const base = total ?? { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
+  return {
+    input: base.input + (u.input_tokens ?? 0),
+    output: base.output + (u.output_tokens ?? 0),
+    cacheRead: base.cacheRead + (u.cache_read_input_tokens ?? 0),
+    cacheWrite: base.cacheWrite + (u.cache_creation_input_tokens ?? 0),
+  };
 }
 
 let client: Anthropic | null = null;
@@ -82,6 +98,7 @@ export async function handleAIRequest(raw: unknown, apiKey: string | undefined):
   ];
 
   const invalid: AIError = { code: 'invalid_response', message: 'Fil lost the thread there. Try again.', retryable: true };
+  let usage: AIUsage | undefined;
   try {
     // An answer can come back hollow (no summary, no replies) or, rarely, not
     // fit the schema at all. One silent retry is cheaper than a blank screen.
@@ -102,26 +119,28 @@ export async function handleAIRequest(raw: unknown, apiKey: string | undefined):
         // API failures are APIError subclasses and are mapped below.
         if (!(e instanceof Anthropic.AnthropicError) || e instanceof Anthropic.APIError) throw e;
         console.warn('[fil-ai] unparseable answer');
-        if (attempt >= 1) return fail(502, invalid);
+        if (attempt >= 1) return fail(502, invalid, usage);
         continue;
       }
+      usage = addUsage(usage, response.usage);
 
       if (response.stop_reason === 'refusal') {
         return fail(422, {
           code: 'refused',
           message: 'Fil can’t help with that one. Try rephrasing, or share a different conversation.',
           retryable: false,
-        });
+        }, usage);
       }
       const output = response.parsed_output;
       if (output && response.stop_reason !== 'max_tokens' && isComplete(req.task, output)) {
-        return { status: 200, body: { ok: true, data: output } };
+        return { status: 200, body: { ok: true, data: output }, ...(usage ? { usage } : {}) };
       }
       // A cut-off answer would be cut off again: only a hollow one is retried.
-      if (attempt >= 1 || !output || response.stop_reason === 'max_tokens') return fail(502, invalid);
+      if (attempt >= 1 || !output || response.stop_reason === 'max_tokens') return fail(502, invalid, usage);
     }
   } catch (e) {
-    return fail(...mapError(e));
+    const [status, error] = mapError(e);
+    return fail(status, error, usage);
   }
 }
 

@@ -49,3 +49,27 @@ export function planAllows(plan: Plan, task: string): boolean {
   const needed = requiredPlan(task);
   return !needed || RANK[plan] >= RANK[needed];
 }
+
+/** The admin account has no daily AI limit. */
+export const ADMIN_DAILY_AI = 1_000_000;
+
+/**
+ * The plan that counts right now, as the server computes it (effective_plan in
+ * supabase/migrations/0005_admin.sql): a plan given until a date ends then, and
+ * the admin account has everything.
+ */
+export function effectivePlan(plan: unknown, until: string | null | undefined, isAdmin: boolean, now = Date.now()): Plan {
+  if (isAdmin) return 'vip';
+  const base = isPlan(plan) ? plan : 'free';
+  if (until) {
+    const end = Date.parse(until);
+    if (Number.isFinite(end) && end <= now) return 'free';
+  }
+  return base;
+}
+
+/** Today's AI quota: the plan's, plus any bonus; null means no limit (admin). */
+export function dailyQuota(plan: Plan, bonus = 0, isAdmin = false): number | null {
+  if (isAdmin) return null;
+  return PLAN_INFO[plan].dailyAI + Math.max(0, Math.floor(bonus) || 0);
+}

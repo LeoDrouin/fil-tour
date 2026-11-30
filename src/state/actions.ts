@@ -40,14 +40,18 @@ export function removeSamplePeople(): void {
   samples.forEach((p) => deletePerson(p.id));
 }
 
-/** Clears people, dates, history and preferences from this device; the session stays. */
-export function resetLocalData(): void {
+/**
+ * Clears people, dates, history and preferences from this device; the session stays.
+ * `keepIntro`: another account just signed in on this phone. That person went
+ * through sign-in already, so the welcome tour isn't shown to them again.
+ */
+export function resetLocalData({ keepIntro = false }: { keepIntro?: boolean } = {}): void {
   usePeopleStore.getState().reset();
   useDatesStore.getState().reset();
   useHistoryStore.getState().reset();
   useProfileStore.getState().reset();
   useRewardsStore.getState().reset();
-  useIntroStore.getState().reset();
+  if (!keepIntro) useIntroStore.getState().reset();
   deleteAllStoredPhotos();
   void forgetCode().catch(() => undefined);
 }

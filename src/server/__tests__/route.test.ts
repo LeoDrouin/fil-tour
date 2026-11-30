@@ -20,6 +20,7 @@ jest.mock('@/server/auth', () => ({
     return Promise.resolve(mockAuth.quota);
   },
   planOf: () => Promise.resolve(mockAuth.plan),
+  recordAICall: () => Promise.resolve(),
 }));
 
 const mockHandle = jest.fn();

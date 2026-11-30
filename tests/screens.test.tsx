@@ -3,7 +3,7 @@
  * and the main buttons on the person, chat and People screens.
  */
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
-import { DeviceEventEmitter } from 'react-native';
+import { DeviceEventEmitter, Platform } from 'react-native';
 import { router } from 'expo-router';
 import type { Message } from '@/domain/types';
 import { celebrationSettings } from '@/features/goals/Celebration';
@@ -523,8 +523,10 @@ describe('goals, tiers and celebrations', () => {
     renderRouter('./app', { initialUrl: `/person/${ids.full}` });
     await screen.findByTestId('screen-person');
     const keyboard = { endCoordinates: { screenX: 0, screenY: 500, width: 390, height: 300 }, duration: 0, easing: 'keyboard' };
+    // iPhone announces the keyboard before it moves, Android once it's there.
+    const [shown, hidden] = Platform.OS === 'ios' ? ['keyboardWillShow', 'keyboardWillHide'] : ['keyboardDidShow', 'keyboardDidHide'];
     act(() => {
-      DeviceEventEmitter.emit('keyboardWillShow', keyboard);
+      DeviceEventEmitter.emit(shown, keyboard);
     });
     await act(async () => {
       useHistoryStore.getState().log({ kind: 'reply', title: 'Reply · Inès', personId: ids.full, texts: ['Hey!'] });
@@ -534,7 +536,7 @@ describe('goals, tiers and celebrations', () => {
     });
     expect(screen.queryByTestId('celebration')).toBeNull();
     act(() => {
-      DeviceEventEmitter.emit('keyboardWillHide', keyboard);
+      DeviceEventEmitter.emit(hidden, keyboard);
     });
     expect(await screen.findByTestId('celebration')).toBeTruthy();
   });

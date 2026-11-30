@@ -17,6 +17,7 @@ import { InstrumentSerif_400Regular_Italic } from '@expo-google-fonts/instrument
 import { colors } from '@/design/colors';
 import { useHydrated } from '@/state/hydration';
 import { useAccountSync } from '@/hooks/useAccountSync';
+import { useActivity } from '@/hooks/useActivity';
 import { useAutoBackup } from '@/hooks/useAutoBackup';
 import { useNotificationSync } from '@/hooks/useNotificationSync';
 import { useShareImport } from '@/hooks/useShareImport';
@@ -47,6 +48,7 @@ function openFromNotification(response: Notifications.NotificationResponse | nul
 function Shell(): React.ReactElement {
   useNotificationSync();
   useAccountSync();
+  useActivity();
   useAutoBackup();
   useShareImport();
 

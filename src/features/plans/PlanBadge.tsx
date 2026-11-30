@@ -14,14 +14,17 @@ export const PLAN_STYLE: Record<Plan, { fg: string; bg: string; icon: IconName }
   vip: { fg: colors.accent, bg: colors.accentSoft, icon: 'award' },
 };
 
-/** The user's plan as a small pill; always carries the plan's name. */
-export function PlanBadge({ plan, size = 'sm' }: { plan: Plan; size?: 'sm' | 'md' }): React.ReactElement {
-  const s = PLAN_STYLE[plan];
+/** The admin account's pill: above every plan. */
+export const ADMIN_STYLE: { fg: string; bg: string; icon: IconName } = { fg: colors.positive, bg: colors.positiveSoft, icon: 'shield' };
+
+/** The user's plan as a small pill; always carries the plan's name ("Admin" for the admin account). */
+export function PlanBadge({ plan, size = 'sm', admin = false }: { plan: Plan; size?: 'sm' | 'md'; admin?: boolean }): React.ReactElement {
+  const s = admin ? ADMIN_STYLE : PLAN_STYLE[plan];
   return (
     <View style={[styles.badge, size === 'md' && styles.md, { backgroundColor: s.bg }]}>
       <Icon name={s.icon} size={size === 'md' ? 15 : 12} tint={s.fg} />
       <Text variant={size === 'md' ? 'label' : 'caption'} tint={s.fg} style={styles.text}>
-        {t(`plan.${plan}`)}
+        {admin ? t('admin.badge') : t(`plan.${plan}`)}
       </Text>
     </View>
   );

@@ -6,7 +6,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
 import { useEffect, useState } from 'react';
 import { AppState, Platform } from 'react-native';
-import { isPlan, type Plan } from '@/domain/plans';
+import { effectivePlan, type Plan } from '@/domain/plans';
 import { useAccountStore } from '@/state/accountStore';
 
 const URL = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
@@ -58,10 +58,12 @@ export async function accessToken(): Promise<string | null> {
   return data.session?.access_token ?? null;
 }
 
-export type AuthResult = { ok: true } | { ok: false; reason: 'not_configured' | 'invalid' | 'exists' | 'weak' | 'network' };
+export type AuthResult = { ok: true } | { ok: false; reason: 'not_configured' | 'invalid' | 'exists' | 'weak' | 'network' | 'banned' };
 
 function authReason(error: { message: string; status?: number; code?: string }): AuthResult {
   const code = error.code ?? '';
+  // Blocked by the admin: say so, rather than "wrong password".
+  if (code === 'user_banned') return { ok: false, reason: 'banned' };
   if (code === 'user_already_exists' || code === 'email_exists') return { ok: false, reason: 'exists' };
   if (code === 'weak_password') return { ok: false, reason: 'weak' };
   if (code === 'invalid_credentials' || error.status === 400) return { ok: false, reason: 'invalid' };
@@ -102,13 +104,30 @@ export function usePlan(): Plan {
   return useAccountStore((st) => st.plan);
 }
 
-/** The signed-in user's profile row: plan and username. Null when it can't be read. */
-export async function fetchAccount(userId: string): Promise<{ plan: Plan; username: string | null } | null> {
+export interface AccountRow {
+  /** The plan that counts now (a given plan past its end date is free; the admin has everything). */
+  plan: Plan;
+  username: string | null;
+  isAdmin: boolean;
+  /** Extra AI requests per day given by the admin. */
+  aiBonus: number;
+}
+
+/** The signed-in user's profile row. Null when it can't be read. */
+export async function fetchAccount(userId: string): Promise<AccountRow | null> {
   if (!supabase) return null;
-  const { data, error } = await supabase.from('profiles').select('plan, username').eq('id', userId).maybeSingle();
+  let { data, error } = await supabase.from('profiles').select('plan, username, is_admin, plan_until, ai_bonus').eq('id', userId).maybeSingle();
+  // A database without migration 0005 has none of the admin columns: read what it has.
+  if (error?.code === '42703') ({ data, error } = await supabase.from('profiles').select('plan, username').eq('id', userId).maybeSingle());
   if (error) return null;
-  const row = data as { plan?: unknown; username?: string | null } | null;
-  return { plan: isPlan(row?.plan) ? row.plan : 'free', username: row?.username?.trim() || null };
+  const row = data as { plan?: unknown; username?: string | null; is_admin?: boolean; plan_until?: string | null; ai_bonus?: number } | null;
+  const isAdmin = row?.is_admin === true;
+  return {
+    plan: effectivePlan(row?.plan, row?.plan_until, isAdmin),
+    username: row?.username?.trim() || null,
+    isAdmin,
+    aiBonus: typeof row?.ai_bonus === 'number' ? row.ai_bonus : 0,
+  };
 }
 
 export async function saveUsername(userId: string, username: string): Promise<boolean> {

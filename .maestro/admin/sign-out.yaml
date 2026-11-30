@@ -1,0 +1,18 @@
+# From the profile tab: sign out (asks first), back on the sign-in screen.
+appId: com.fil.app
+---
+- tapOn:
+    id: tab-you
+- scrollUntilVisible:
+    element:
+      id: you-sign-out
+    direction: DOWN
+- tapOn:
+    id: you-sign-out
+- assertVisible: Se déconnecter ?
+- tapOn:
+    id: confirm-accept
+- extendedWaitUntil:
+    visible:
+      id: screen-login
+    timeout: 15000

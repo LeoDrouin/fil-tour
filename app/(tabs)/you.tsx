@@ -8,6 +8,7 @@ import { radius, space } from '@/design/layout';
 import type { Plan } from '@/domain/plans';
 import { PlanBadge } from '@/features/plans/PlanBadge';
 import { usageText } from '@/features/plans/planInfo';
+import { dailyQuota } from '@/domain/plans';
 import { useBadges } from '@/hooks/useBadges';
 import { useReadings, useWeekGoals } from '@/hooks/useReadings';
 import { getLanguage, LANG_LABEL, LANGS, t, type Lang } from '@/i18n';
@@ -90,6 +91,8 @@ export default function You(): React.ReactElement {
   const session = useSession();
   const plan = usePlan();
   const username = useAccountStore((s) => s.username);
+  const isAdmin = useAccountStore((s) => s.isAdmin);
+  const aiBonus = useAccountStore((s) => s.aiBonus);
   const [ai, setAi] = useState<AIStatus | null>(null);
   const [usage, setUsage] = useState<number | null>(null);
 
@@ -148,7 +151,7 @@ export default function You(): React.ReactElement {
                 {session?.user.email ?? t(`you.objective.${profile.objective}`)}
               </Text>
               <View style={styles.planChip}>
-                <PlanBadge plan={plan} size="md" />
+                <PlanBadge plan={plan} size="md" admin={isAdmin} />
               </View>
             </View>
             {session ? (
@@ -177,7 +180,7 @@ export default function You(): React.ReactElement {
             <View style={styles.statDivider} />
             <Stat value={String(peopleCount)} label={t('you.stat.people')} />
             <View style={styles.statDivider} />
-            <Stat value={usageText(usage, plan, '/')} label={t('you.stat.ai')} />
+            <Stat value={usageText(usage, plan, '/', dailyQuota(plan, aiBonus, isAdmin))} label={t('you.stat.ai')} />
           </View>
 
           <Pressable testID="you-plan" depth="subtle" onPress={() => router.push('/plans')} accessibilityLabel={plan === 'free' ? t('you.upgrade') : t('you.myPlan')} style={styles.cta}>
@@ -199,6 +202,20 @@ export default function You(): React.ReactElement {
               {t('you.ai.offHint')}
             </Text>
           </View>
+        </View>
+      ) : null}
+
+      {isAdmin ? (
+        <View style={styles.group}>
+          <Row
+            icon="shield"
+            iconTint={colors.positive}
+            iconBg={colors.positiveSoft}
+            label={t('admin.entry')}
+            description={t('admin.entryHint')}
+            onPress={() => router.push('/admin')}
+            testID="you-admin"
+          />
         </View>
       ) : null}
 
@@ -284,7 +301,7 @@ export default function You(): React.ReactElement {
         </View>
       </Section>
 
-      {session ? <Button label={t('account.signOut')} icon="log-out" variant="ghost" onPress={() => void leave()} /> : null}
+      {session ? <Button testID="you-sign-out" label={t('account.signOut')} icon="log-out" variant="ghost" onPress={() => void leave()} /> : null}
     </Screen>
   );
 }

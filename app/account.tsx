@@ -9,6 +9,7 @@ import { copyText } from '@/services/clipboard';
 import { haptics } from '@/services/haptics';
 import { SignIn } from '@/features/account/SignIn';
 import { usageText } from '@/features/plans/planInfo';
+import { dailyQuota } from '@/domain/plans';
 import { refreshAccount } from '@/services/account';
 import { confirmDeleteAccount } from '@/features/account/confirmDeleteAccount';
 import { useAccountStore } from '@/state/accountStore';
@@ -164,6 +165,8 @@ export default function Account(): React.ReactElement {
   const session = useSession();
   const plan = usePlan();
   const username = useAccountStore((st) => st.username);
+  const isAdmin = useAccountStore((st) => st.isAdmin);
+  const aiBonus = useAccountStore((st) => st.aiBonus);
   const [usage, setUsage] = useState<number | null>(null);
 
   // Fresh each time the page comes into view: the plan and the day's use may have changed
@@ -209,9 +212,9 @@ export default function Account(): React.ReactElement {
             <Divider inset={46} />
             <Row icon="at-sign" label={t('account.username')} value={username ?? '—'} onPress={() => router.push('/pseudo')} />
             <Divider inset={46} />
-            <Row icon="award" label={t('plans.current')} value={t(`plan.${plan}`)} onPress={() => router.push('/plans')} />
+            <Row icon="award" label={t('plans.current')} value={isAdmin ? t('admin.badge') : t(`plan.${plan}`)} onPress={() => router.push('/plans')} />
             <Divider inset={46} />
-            <Row icon="cpu" label={t('account.usage')} value={usageText(usage, plan)} />
+            <Row icon="cpu" label={t('account.usage')} value={usageText(usage, plan, ' / ', dailyQuota(plan, aiBonus, isAdmin))} />
           </View>
           <Section title={t('backup.title')}>
             <Backup />

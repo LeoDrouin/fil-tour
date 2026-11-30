@@ -6,6 +6,8 @@
 # The app is built like the store one, except: no Supabase (no sign-in, every
 # AI feature open) and its AI answered by scripts/mock-ai.mjs on the same Mac,
 # so every AI screen is exercised without paying for Claude.
+# variant=accounts builds it WITH sign-in, against the stand-in Supabase in the
+# same server (scripts/mock-supabase.mjs), and runs .maestro/admin.
 name: iPhone tour
 
 on:
@@ -17,6 +19,9 @@ on:
       flows:
         description: Flows to run (a file in .maestro/flows, or empty for all)
         default: ''
+      variant:
+        description: "tour (no accounts, .maestro/flows) or accounts (sign-in + admin space, .maestro/admin)"
+        default: tour
 
 # One tour at a time: a new one cancels the one still running.
 concurrency:
@@ -29,6 +34,9 @@ jobs:
     timeout-minutes: 180
     env:
       EXPO_PUBLIC_FIL_API_URL: http://localhost:8787
+      # Only the accounts variant has Supabase (the stand-in one, same server).
+      EXPO_PUBLIC_SUPABASE_URL: ${{ inputs.variant == 'accounts' && 'http://localhost:8787' || '' }}
+      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ inputs.variant == 'accounts' && 'mock-publishable-key' || '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -43,7 +51,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: build/Build/Products/Release-iphonesimulator
-          key: ios-app-${{ hashFiles('app/**', 'src/**', 'assets/**', 'package-lock.json', 'app.json', 'babel.config.js', 'metro.config.js', 'tsconfig.json') }}
+          key: ios-app-${{ inputs.variant }}-${{ hashFiles('app/**', 'src/**', 'assets/**', 'package-lock.json', 'app.json', 'babel.config.js', 'metro.config.js', 'tsconfig.json') }}
 
       - uses: actions/setup-node@v4
         with:
@@ -112,6 +120,7 @@ jobs:
           xcrun simctl io "$UDID" recordVideo --codec=h264 out/tour.mp4 &
           REC=$!
           TARGET=.maestro
+          [ "${{ inputs.variant }}" = accounts ] && TARGET=.maestro/admin
           [ -n "${{ inputs.flows }}" ] && TARGET=".maestro/flows/${{ inputs.flows }}"
           cd out
           maestro --device "$UDID" test "../$TARGET" --format junit --output report.xml \
@@ -123,7 +132,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: iphone-tour
+          name: iphone-tour-${{ inputs.variant }}
           path: |
             out
             ~/.maestro/tests

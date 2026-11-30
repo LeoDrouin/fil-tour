@@ -3,7 +3,7 @@
  * Supabase secret key, which must never reach the app bundle.
  */
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { isPlan, PLAN_INFO, type Plan } from '@/domain/plans';
+import { effectivePlan, PLAN_INFO, type Plan } from '@/domain/plans';
 
 let admin: SupabaseClient | null = null;
 
@@ -33,49 +33,66 @@ export async function userFromRequest(request: Request): Promise<string | null> 
   return error || !data.user ? null : data.user.id;
 }
 
-/** The account's plan, read with the server key. Null when it can't be read. */
+/**
+ * The account's plan as it counts now (a given plan past its end date is free,
+ * the admin has everything), read with the server key. Null when it can't be read.
+ */
 export async function planOf(userId: string): Promise<Plan | null> {
   const client = adminClient();
   if (!client) return null;
-  const { data, error } = await client.from('profiles').select('plan').eq('id', userId).maybeSingle();
+  const { data, error } = await client.from('profiles').select('plan, plan_until, is_admin').eq('id', userId).maybeSingle();
   if (error) return null;
-  const plan = (data as { plan?: unknown } | null)?.plan;
-  return isPlan(plan) ? plan : 'free';
+  const row = data as { plan?: unknown; plan_until?: string | null; is_admin?: boolean } | null;
+  return effectivePlan(row?.plan, row?.plan_until, row?.is_admin === true);
 }
 
-let warnedLegacyQuota = false;
-
-export type QuotaResult = { allowed: boolean; used: number; quota: number; plan: Plan } | null;
+export type QuotaResult = { allowed: boolean; used: number; quota: number; plan: Plan; blocked: boolean } | null;
 
 /** Counts one request against today's quota. Null when the check itself failed. */
 export async function consumeQuota(userId: string): Promise<QuotaResult> {
   const client = adminClient();
   if (!client) return null;
-  let { data, error } = await client.rpc('consume_ai_quota', {
+  const { data, error } = await client.rpc('consume_ai_quota', {
     p_user: userId,
     p_free: PLAN_INFO.free.dailyAI,
     p_plus: PLAN_INFO.plus.dailyAI,
     p_gold: PLAN_INFO.gold.dailyAI,
     p_vip: PLAN_INFO.vip.dailyAI,
   });
-  if (error?.code === 'PGRST202') {
-    // Database without migration 0004 (no Plus plan yet): its 4-argument function is
-    // exactly right there, since no account can be on Plus. Without this, every AI
-    // request from a signed-in user failed with "Couldn't check your account".
-    if (!warnedLegacyQuota) {
-      warnedLegacyQuota = true;
-      console.warn('[fil-ai] consume_ai_quota(…, p_plus, …) missing: apply supabase/migrations/0004_plus_plan.sql');
-    }
-    ({ data, error } = await client.rpc('consume_ai_quota', {
-      p_user: userId,
-      p_free: PLAN_INFO.free.dailyAI,
-      p_gold: PLAN_INFO.gold.dailyAI,
-      p_vip: PLAN_INFO.vip.dailyAI,
-    }));
-  }
-  const row = Array.isArray(data) ? (data[0] as NonNullable<QuotaResult> | undefined) : undefined;
+  const row = Array.isArray(data) ? (data[0] as Partial<NonNullable<QuotaResult>> | undefined) : undefined;
   if (error || !row) return null;
-  return row;
+  return { allowed: row.allowed === true, used: row.used ?? 0, quota: row.quota ?? 0, plan: row.plan ?? 'free', blocked: row.blocked === true };
+}
+
+export interface AIUsage {
+  input: number;
+  output: number;
+  cacheRead: number;
+  cacheWrite: number;
+}
+
+/**
+ * Adds one AI request to the admin's figures: which feature, whether it worked,
+ * and its tokens (for the cost). Never the content. A failure here never
+ * affects the user's answer.
+ */
+export async function recordAICall(userId: string, task: string, ok: boolean, usage: AIUsage | undefined): Promise<void> {
+  const client = adminClient();
+  if (!client) return;
+  try {
+    const { error } = await client.rpc('record_ai_call', {
+      p_user: userId,
+      p_task: task,
+      p_ok: ok,
+      p_input: usage?.input ?? 0,
+      p_output: usage?.output ?? 0,
+      p_cache_read: usage?.cacheRead ?? 0,
+      p_cache_write: usage?.cacheWrite ?? 0,
+    });
+    if (error) console.warn(`[fil-ai] usage not recorded (${error.code ?? 'error'})`);
+  } catch {
+    console.warn('[fil-ai] usage not recorded');
+  }
 }
 
 /**

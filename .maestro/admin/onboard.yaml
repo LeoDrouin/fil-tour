@@ -1,0 +1,19 @@
+# Onboarding right after signing in: the name comes from the account, so
+# the first step has no field. Lands on the home tab.
+appId: com.fil.app
+---
+- repeat:
+    times: 5
+    commands:
+      - tapOn:
+          id: onb-next
+- tapOn:
+    id: onb-notif-skip
+- tapOn:
+    id: onb-home
+- extendedWaitUntil:
+    visible:
+      id: tab-home
+    timeout: 15000
+- runFlow:
+    file: ../common/celebration.yaml

@@ -9,8 +9,12 @@
  * Asking Fil something that contains "ERREUR" (or "ERROR") answers with a
  * server error, so the tour can check the retry state too.
  * Answers match src/services/ai/schemas.ts (the app checks them again).
+ *
+ * It also stands in for Supabase (sign-in, profile, admin space) for the
+ * "accounts" tour: see scripts/mock-supabase.mjs.
  */
 import http from 'node:http';
+import { handleSupabase } from './mock-supabase.mjs';
 
 const PORT = Number(process.argv[2] ?? process.env.PORT ?? 8787);
 const DELAY_MS = Number(process.env.MOCK_AI_DELAY_MS ?? 700);
@@ -111,12 +115,13 @@ function send(res, status, body) {
 }
 
 const server = http.createServer((req, res) => {
-  if (!req.url?.startsWith('/api/ai')) return send(res, 404, { ok: false });
-  if (req.method === 'GET') return send(res, 200, { ok: true, configured: true, accounts: false, model: 'mock' });
-  if (req.method === 'OPTIONS') return send(res, 204, {});
   let raw = '';
   req.on('data', (c) => (raw += c));
   req.on('end', () => {
+    if (handleSupabase(req, res, raw)) return;
+    if (!req.url?.startsWith('/api/ai')) return send(res, 404, { ok: false });
+    if (req.method === 'GET') return send(res, 200, { ok: true, configured: true, accounts: false, model: 'mock' });
+    if (req.method === 'OPTIONS') return send(res, 204, {});
     let body;
     try {
       body = JSON.parse(raw);

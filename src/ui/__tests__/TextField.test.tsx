@@ -23,6 +23,8 @@ it('the label focuses its own field', () => {
 
 describe('iPhone keyboard bar', () => {
   it('each field gets an "OK" bar above the keyboard that closes it', () => {
+    // Also checked when the suite runs as Android.
+    jest.replaceProperty(Platform, 'OS', 'ios');
     const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => undefined);
     render(
       <>
@@ -37,7 +39,7 @@ describe('iPhone keyboard bar', () => {
     expect(done).toHaveLength(2);
     fireEvent.press(screen.getAllByLabelText('Hide keyboard')[1]);
     expect(dismiss).toHaveBeenCalledTimes(1);
-    dismiss.mockRestore();
+    jest.restoreAllMocks();
   });
 
   it('is not shown on Android, which has its own back gesture', () => {

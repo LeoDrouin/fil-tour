@@ -114,6 +114,7 @@ export function SignIn(): React.ReactElement {
         onPress={() => void submit()}
       />
       <Button
+        testID="account-switch"
         label={mode === 'signUp' ? t('account.haveAccount') : t('account.noAccount')}
         variant="ghost"
         onPress={() => {

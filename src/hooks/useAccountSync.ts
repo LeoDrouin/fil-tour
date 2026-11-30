@@ -27,7 +27,7 @@ export function useAccountSync(): void {
     store.set({ userId, loaded: false });
     void (async () => {
       const owner = useProfileStore.getState().profile.accountId;
-      if (owner && owner !== userId) resetLocalData();
+      if (owner && owner !== userId) resetLocalData({ keepIntro: true });
       const account = await fetchAccount(userId);
       if (!alive) return;
       const profile = useProfileStore.getState();
@@ -36,7 +36,7 @@ export function useAccountSync(): void {
       const known = owner === userId ? profile.profile.lastPlan : undefined;
       const plan = account?.plan ?? known ?? 'free';
       profile.update({ accountId: userId, ...(account ? { lastPlan: account.plan } : {}), ...(account?.username ? { name: account.username } : {}) });
-      useAccountStore.getState().set({ userId, username: account?.username ?? null, plan, loaded: true });
+      useAccountStore.getState().set({ userId, username: account?.username ?? null, plan, isAdmin: account?.isAdmin ?? false, aiBonus: account?.aiBonus ?? 0, loaded: true });
     })();
     return () => {
       alive = false;

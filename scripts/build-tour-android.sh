@@ -4,13 +4,22 @@
 # pointed at the stand-in server (scripts/mock-ai.mjs) on this computer.
 # The iPhone tour on GitHub builds the same thing (.github/workflows/ios-tour.yml).
 #
-#   bash scripts/build-tour-android.sh        # then: adb install -r <printed apk>
+#   bash scripts/build-tour-android.sh            # then: adb install -r <printed apk>
+#   bash scripts/build-tour-android.sh accounts   # the "accounts" tour (.maestro/admin):
+#       sign-in and the admin space, against the stand-in Supabase in the same server.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+VARIANT=${1:-tour}
 
-export EXPO_NO_DOTENV=1                      # ignore .env: no Supabase, no real AI server
+export EXPO_NO_DOTENV=1                      # ignore .env: no real Supabase, no real AI server
 export EXPO_PUBLIC_FIL_API_URL=http://localhost:8787
 export NODE_ENV=production
+if [ "$VARIANT" = accounts ]; then
+  export EXPO_PUBLIC_SUPABASE_URL=http://localhost:8787
+  export EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=mock-publishable-key
+else
+  unset EXPO_PUBLIC_SUPABASE_URL EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+fi
 
 # Generated once; delete android/ to regenerate (e.g. after changing app.json or plugins).
 # Prebuild also rewrites package.json's scripts: keep ours.
@@ -25,6 +34,12 @@ fi
 MANIFEST=android/app/src/main/AndroidManifest.xml
 grep -q 'usesCleartextTraffic="true"' "$MANIFEST" || sed -i 's/<application /<application android:usesCleartextTraffic="true" /' "$MANIFEST"
 
+# The two variants differ only by values inlined into the JS bundle: make sure
+# neither Gradle nor Metro reuses the other variant's bundle.
+rm -rf android/app/build/generated/assets/createBundleReleaseJsAndAssets android/app/build/generated/res/createBundleReleaseJsAndAssets "${TMPDIR:-${TEMP:-/tmp}}/metro-cache"
+
 cd android
 ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --console=plain
-ls -1 "$PWD"/app/build/outputs/apk/release/*.apk
+OUT="$PWD/app/build/outputs/apk/release"
+cp "$OUT/app-release.apk" "$OUT/fil-$VARIANT.apk"
+ls -1 "$OUT/fil-$VARIANT.apk"

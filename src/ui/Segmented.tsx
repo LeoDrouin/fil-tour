@@ -12,10 +12,12 @@ interface SegmentedProps<T extends string> {
   value: T;
   onChange: (value: T) => void;
   accessibilityLabel: string;
+  /** Each option gets `${testID}-${value}`. */
+  testID?: string;
 }
 
 /** Segmented control with a sliding indicator. */
-export function Segmented<T extends string>({ options, value, onChange, accessibilityLabel }: SegmentedProps<T>): React.ReactElement {
+export function Segmented<T extends string>({ options, value, onChange, accessibilityLabel, testID }: SegmentedProps<T>): React.ReactElement {
   const [width, setWidth] = useState(0);
   const index = Math.max(0, options.findIndex((o) => o.value === value));
   const segment = options.length ? (width - 8) / options.length : 0;
@@ -44,6 +46,7 @@ export function Segmented<T extends string>({ options, value, onChange, accessib
             accessibilityState={{ selected }}
             accessibilityLabel={o.label}
             style={styles.item}
+            testID={testID ? `${testID}-${o.value}` : undefined}
           >
             <Text variant="label" color={selected ? 'textPrimary' : 'textSecondary'} numberOfLines={1}>
               {o.label}
