@@ -353,11 +353,12 @@ name: 13-admin
 - assertVisible: ".*Note enregistrée.*"
 - runFlow: ../common/hide-keyboard.yaml
 # Suspend (asks first), then reactivate.
+# Second to last row of the page: it can't be centered on iPhone.
 - scrollUntilVisible:
     element:
       id: admin-ban
     direction: DOWN
-    centerElement: true
+    visibilityPercentage: 50
 - tapOn:
     id: admin-ban
 - assertVisible: Suspendre Maya B ?
@@ -464,6 +465,7 @@ name: 13-admin
     element:
       id: admin-user-stats
     direction: DOWN
+    visibilityPercentage: 30
 - assertNotVisible:
     id: admin-ban
 - assertNotVisible:
