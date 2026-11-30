@@ -1,0 +1,11 @@
+# The first time someone types on a new iPhone, the keyboard offers its
+# "slide to type" tip over itself and the bottom of the screen: close it, as
+# a person would, so the screen under it can be seen.
+appId: com.fil.app
+---
+- runFlow:
+    when:
+      platform: iOS
+      visible: Continue
+    commands:
+      - tapOn: Continue

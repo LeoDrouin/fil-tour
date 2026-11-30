@@ -338,6 +338,7 @@ name: 13-admin
 - tapOn: Pseudo
 - eraseText: 20
 - inputText: Maya B
+- runFlow: ../common/keyboard-tip.yaml
 # Keyboard still open: the save button has come up above it (a tap under the
 # keyboard would hit a key instead and this step would fail).
 - tapOn:
@@ -355,6 +356,7 @@ name: 13-admin
     timeout: 40000
 - tapOn: Note privée
 - inputText: Amie qui teste l'app
+- runFlow: ../common/keyboard-tip.yaml
 - takeScreenshot: 13-note-typing
 - tapOn:
     id: admin-note-save
@@ -400,6 +402,7 @@ name: 13-admin
     timeout: 40000
 - tapOn: Note privée
 - inputText: " encore"
+- runFlow: ../common/keyboard-tip.yaml
 - runFlow: ../common/hide-keyboard.yaml
 - tapOn:
     id: nav-back
