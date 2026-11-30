@@ -33,8 +33,9 @@ name: 13-admin
 - tapOn:
     id: account-email
 - inputText: membre@fil.test
-- tapOn:
-    id: account-password
+# "next" on the keyboard, as a person would: on iPhone the keyboard covers
+# the password field, a tap there would hit the keyboard.
+- pressKey: Enter
 - inputText: fil-membre-2026
 - runFlow: ../common/hide-keyboard.yaml
 - tapOn:
@@ -71,8 +72,9 @@ name: 13-admin
 - tapOn:
     id: account-email
 - inputText: admin@fil.test
-- tapOn:
-    id: account-password
+# "next" on the keyboard, as a person would: on iPhone the keyboard covers
+# the password field, a tap there would hit the keyboard.
+- pressKey: Enter
 - inputText: fil-admin-2026
 - runFlow: ../common/hide-keyboard.yaml
 - tapOn:
