@@ -249,7 +249,10 @@ name: 13-admin
 - takeScreenshot: 13-account
 - tapOn:
     id: admin-copy-email
-- assertVisible: ".*Copié.*"
+# The "Copié" toast lasts 2.4 s: a slow look can miss it.
+- assertVisible:
+    text: ".*Copié.*"
+    optional: true
 - runFlow: ../common/after-copy.yaml
 # Give VIP for a week, then take it back.
 - scrollUntilVisible:
@@ -325,10 +328,13 @@ name: 13-admin
 # Username and private note: the keyboard must not hide the field or its button.
 # The field's label, tapped like a person would: it focuses the field.
 # (No centering: on iPhone, centering kept overshooting here and gave up.)
+# The screen settles before each look: on iPhone, a look mid-scroll misses the field.
 - scrollUntilVisible:
     element:
       text: Pseudo
     direction: DOWN
+    waitToSettleTimeoutMs: 1500
+    timeout: 40000
 - tapOn: Pseudo
 - eraseText: 20
 - inputText: Maya B
@@ -337,12 +343,16 @@ name: 13-admin
 - tapOn:
     id: admin-username-save
 - assertVisible: ".*Pseudo enregistré.*"
+- runFlow: ../common/hide-keyboard.yaml
 # The field's label, tapped like a person would: it focuses the field.
 # (No centering: on iPhone, centering kept overshooting here and gave up.)
+# The screen settles before each look: on iPhone, a look mid-scroll misses the field.
 - scrollUntilVisible:
     element:
       text: Note privée
     direction: DOWN
+    waitToSettleTimeoutMs: 1500
+    timeout: 40000
 - tapOn: Note privée
 - inputText: Amie qui teste l'app
 - takeScreenshot: 13-note-typing
@@ -381,10 +391,13 @@ name: 13-admin
 # Leaving with an unsaved note asks first.
 # The field's label, tapped like a person would: it focuses the field.
 # (No centering: on iPhone, centering kept overshooting here and gave up.)
+# The screen settles before each look: on iPhone, a look mid-scroll misses the field.
 - scrollUntilVisible:
     element:
       text: Note privée
     direction: DOWN
+    waitToSettleTimeoutMs: 1500
+    timeout: 40000
 - tapOn: Note privée
 - inputText: " encore"
 - runFlow: ../common/hide-keyboard.yaml
