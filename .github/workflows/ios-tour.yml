@@ -75,7 +75,14 @@ jobs:
           SCHEME=$(basename "$WS" .xcworkspace)
           xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO | tail -n 40
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO > xcodebuild.log 2>&1 || {
+              # The short tail hides why a build phase failed (the JS bundle, say): show the errors.
+              grep -nE "error|Error|ERROR|failed|Unable" xcodebuild.log | grep -v "^.*warning" | tail -n 60
+              tail -n 40 xcodebuild.log
+              mkdir -p out && cp xcodebuild.log out/
+              exit 65
+            }
+          tail -n 40 xcodebuild.log
 
       # Saved right after the build: a tour that fails must not lose it.
       - name: Keep the built app
