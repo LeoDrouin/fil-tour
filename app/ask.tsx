@@ -13,6 +13,7 @@ import { PlanGate, useFeatureAccess } from '@/features/plans/PlanGate';
 import { useNow } from '@/hooks/useNow';
 import { useScreenFocused } from '@/hooks/useScreenFocused';
 import { usePeopleStore } from '@/state/peopleStore';
+import { enterToSend } from '@/ui/enterToSend';
 import { threadOf, useHistoryStore, type ChatTurn } from '@/state/historyStore';
 import { copyText } from '@/services/clipboard';
 import { haptics } from '@/services/haptics';
@@ -241,6 +242,9 @@ export default function AskFil(): React.ReactElement {
                 // The placeholder ("Ask Fil about Maya…") is read after this label: naming the person here too read it twice.
                 accessibilityLabel={t('ask.inputA11y')}
                 inputAccessoryViewID={doneBar.id}
+                {...enterToSend(() => {
+                  if (draft.trim()) send(draft);
+                })}
                 style={styles.input}
               />
               {doneBar.bar}

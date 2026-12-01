@@ -9,6 +9,7 @@ import { Platform, ScrollView, StyleSheet, TextInput, View, useWindowDimensions,
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { colors } from '@/design/colors';
 import { radius, size, space } from '@/design/layout';
+import { useDesktop } from '@/design/responsive';
 import { fonts, maxFontScale, type } from '@/design/typography';
 import type { ReplyStyle } from '@/domain/types';
 import { copyText } from '@/services/clipboard';
@@ -54,6 +55,7 @@ interface DeckProps {
 }
 
 export function SuggestionDeck({ suggestions, personId, logToConversation = true, layout = 'carousel', onDislike, onMore }: DeckProps): React.ReactElement {
+  const desktop = useDesktop();
   const { width } = useWindowDimensions();
   const cardWidth = Math.min(width - space.xl * 2, size.contentMax) - 24;
   const [page, setPage] = useState(0);
@@ -85,7 +87,8 @@ export function SuggestionDeck({ suggestions, personId, logToConversation = true
         }
       : { snapToInterval: interval, decelerationRate: 'fast' as const };
 
-  if (layout === 'list') {
+  // A computer shows them all, one under the other: no swiping with a mouse.
+  if (layout === 'list' || desktop) {
     return (
       <View style={styles.list} accessibilityLabel={t('deck.a11y')}>
         {suggestions.map((s, i) => (

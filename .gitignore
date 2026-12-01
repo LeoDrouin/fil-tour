@@ -52,3 +52,11 @@ metro*.log
 tests/live/results.json
 tests/live/askChat.transcript.txt
 tests/live/askChat.transcript.*.txt
+
+# local scratch (screenshots, helper scripts)
+.tmp/
+
+# computer tour output, production web build for it
+tests/desktop/results/
+tests/desktop/shots/
+dist-desktop/

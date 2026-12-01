@@ -1,0 +1,187 @@
+/**
+ * Dates on a computer (.maestro/flows/09-dates.yaml): planning (every day,
+ * month, time and activity button, place, Fil's ideas, notes), the date page
+ * (confirm message, edit, calendar: Google / Outlook / .ics file, prep,
+ * safety: share with a friend, directions), cancel and restore, the debrief,
+ * the follow-up, the story, the past list, delete, plan again, home's card.
+ */
+import { expect, test } from '@playwright/test';
+import fs from 'node:fs';
+import { closeCelebration, expectNoErrors, id, inDialog, onboard, resetMock, setPlan, shot, signIn, tap, txt, watchErrors } from './helpers';
+import { clipboard } from './helpers';
+
+test('dates, from planning to debrief', async ({ page, context }, info) => {
+  test.setTimeout(420_000);
+  const errors = watchErrors(page);
+  await resetMock();
+  await setPlan('membre@fil.test', 'gold');
+  // Links leaving Fil (Google Calendar, Outlook, Maps) are caught here: their address is what's checked.
+  const outside: string[] = [];
+  await context.route(/^https:\/\/(calendar\.google\.com|outlook\.live\.com|www\.google\.com\/maps)/, (route) => {
+    outside.push(route.request().url());
+    return route.fulfill({ status: 200, contentType: 'text/html', body: '<title>outside</title>ok' });
+  });
+  await signIn(page, 'member');
+  await onboard(page, 'example');
+
+  await tap(page, 'qa-date');
+  await expect(id(page, 'screen-plan-date')).toBeVisible();
+  for (const b of ['Aujourd’hui', 'Demain', 'Samedi', 'Dans une semaine']) await txt(page, b).click();
+  await page.getByLabel('Mois suivant').filter({ visible: true }).first().click();
+  await page.getByLabel('Mois précédent').filter({ visible: true }).first().click();
+  for (const b of ['Midi', 'Après-midi', 'Soirée', '21:00']) await txt(page, b).click();
+  for (const b of ['Café', 'Un verre', 'Dîner', 'Ciné', 'Expo', 'Balade', 'Activité', 'Concert', 'Un verre']) await txt(page, b).click();
+  await id(page, 'date-activity').press('End');
+  await id(page, 'date-activity').pressSequentially(' puis une balade');
+  await id(page, 'date-place').fill('Le Petit Bar');
+  await tap(page, 'date-ideas-open');
+  await txt(page, 'Romantique').click();
+  await txt(page, 'Tranquille').click();
+  await tap(page, 'date-ideas');
+  await txt(page, /Salle de bloc puis un verre/).click({ timeout: 20_000 });
+  await expect(txt(page, /Idée pour Samedi après-midi/)).toBeVisible();
+  await tap(page, 'date-idea-when');
+  await txt(page, 'Plus d’idées').click();
+  await txt(page, 'Masquer les idées de Fil').click();
+  await id(page, 'date-activity').fill('Un verre puis une balade');
+  await id(page, 'date-place').fill('Le Petit Bar');
+  await page.getByPlaceholder(/Quelque chose à retenir/).or(txt(page, /Quelque chose à retenir/)).filter({ visible: true }).first().click();
+  await page.keyboard.type('Lui parler du concert');
+  await shot(page, info, 'plan');
+  await tap(page, 'date-save');
+  await closeCelebration(page);
+  await expect(id(page, 'screen-date')).toBeVisible();
+  await expect(txt(page, /Le Petit Bar/)).toBeVisible();
+  await shot(page, info, 'date');
+
+  // ---- Confirm message ----
+  await tap(page, 'date-confirm');
+  await expect(id(page, 'screen-confirm-date')).toBeVisible();
+  await txt(page, 'Simple').click();
+  await tap(page, 'confirm-custom');
+  await expect(id(page, 'screen-reply')).toBeVisible();
+  await tap(page, 'nav-back');
+  await closeCelebration(page);
+  await txt(page, 'Ouvrir la conversation').click();
+  await expect(id(page, 'screen-conversation')).toBeVisible();
+  await tap(page, 'nav-back');
+  await closeCelebration(page);
+  await tap(page, 'nav-back');
+  await closeCelebration(page);
+
+  // ---- Edit ----
+  await tap(page, 'date-edit');
+  await expect(txt(page, 'Modifier le date')).toBeVisible();
+  await id(page, 'date-place').fill('Le Grand Bar');
+  await tap(page, 'date-save');
+  await expect(txt(page, 'Date mis à jour')).toBeVisible();
+  await expect(txt(page, /Le Grand Bar/)).toBeVisible();
+  await closeCelebration(page);
+
+  // ---- Calendar on a computer: Google, then a file ----
+  await tap(page, 'date-calendar');
+  await expect(inDialog(page, 'Quel agenda utilises-tu ?')).toBeVisible();
+  await shot(page, info, 'calendar-choice');
+  const popup = context.waitForEvent('page');
+  await tap(page, 'choice-google');
+  const google = await popup;
+  await google.waitForLoadState();
+  const asked = new URL(outside.at(-1)!);
+  expect(asked.host).toBe('calendar.google.com');
+  expect(asked.searchParams.get('action')).toBe('TEMPLATE');
+  expect(asked.searchParams.get('location')).toBe('Le Grand Bar');
+  expect(asked.searchParams.get('text')).toMatch(/Maya/);
+  expect(asked.searchParams.get('dates')).toMatch(/^\d{8}T\d{6}Z\/\d{8}T\d{6}Z$/);
+  await google.close();
+  await expect(inDialog(page, 'Oui, c’est fait')).toBeVisible();
+  await inDialog(page, 'Non').click();
+  await tap(page, 'date-calendar');
+  const download = page.waitForEvent('download');
+  await tap(page, 'choice-ics');
+  const file = await download;
+  expect(file.suggestedFilename()).toBe('fil-date.ics');
+  const ics = fs.readFileSync((await file.path())!, 'utf8');
+  expect(ics).toContain('BEGIN:VEVENT');
+  expect(ics).toContain('LOCATION:Le Grand Bar');
+  await inDialog(page, 'Oui, c’est fait').click();
+  await expect(txt(page, /Ajouté à ton agenda|Dans ton agenda/)).toBeVisible();
+
+  // ---- Prep, safety ----
+  await tap(page, 'date-prep');
+  await txt(page, /^Rappels/).click();
+  await expect(id(page, 'screen-notifications')).toBeVisible();
+  await tap(page, 'nav-back');
+  await closeCelebration(page);
+  await tap(page, 'safety-checkin');
+  await tap(page, 'safety-share');
+  await expect(inDialog(page, 'Copier le message')).toBeVisible();
+  await tap(page, 'choice-copy');
+  await expect(txt(page, 'Copié : colle-le dans ta messagerie')).toBeVisible();
+  {
+    const copied = await clipboard(page);
+    if (copied !== null) expect(copied).toMatch(/Maya/);
+  }
+  const maps = context.waitForEvent('page');
+  await tap(page, 'date-directions');
+  const mapPage = await maps;
+  await mapPage.waitForLoadState();
+  expect(outside.at(-1)).toContain('google.com/maps/search/?api=1&query=Le%20Grand%20Bar');
+  await mapPage.close();
+  await expect(id(page, 'screen-date')).toBeVisible();
+
+  // ---- Cancel, restore, debrief ----
+  await tap(page, 'date-cancel');
+  await expect(inDialog(page, 'Annuler ce date ?')).toBeVisible();
+  await inDialog(page, 'Garder le date').click();
+  await tap(page, 'date-cancel');
+  await inDialog(page, 'Annuler le date').click();
+  await expect(txt(page, 'Date annulé')).toBeVisible();
+  await txt(page, 'Restaurer ce date').click();
+  await expect(id(page, 'date-confirm')).toBeVisible();
+  await txt(page, 'C’est déjà passé').click();
+  await expect(txt(page, 'C’était comment avec Maya ?')).toBeVisible();
+  await page.getByLabel('1: Pas top').filter({ visible: true }).first().click();
+  await page.getByLabel('5: Génial').filter({ visible: true }).first().click();
+  await expect(txt(page, 'Génial')).toBeVisible();
+  await txt(page, 'Oui').click();
+  await id(page, 'debrief-notes').fill('On a beaucoup ri');
+  await tap(page, 'debrief-save');
+  await closeCelebration(page);
+  await expect(txt(page, /Ton débrief/i)).toBeVisible();
+  if (await id(page, 'followup-run').isVisible()) await tap(page, 'followup-run');
+  await expect(id(page, 'suggestion-0')).toBeVisible({ timeout: 20_000 });
+  await shot(page, info, 'debriefed');
+  await tap(page, 'safety-home');
+  await tap(page, 'choice-copy');
+  await tap(page, 'nav-back');
+  await closeCelebration(page);
+  await txt(page, 'Histoire').click();
+  await expect(txt(page, /Premier date/)).toBeVisible();
+  await tap(page, 'nav-back');
+  await closeCelebration(page);
+
+  // ---- The list, delete, plan again, home's card ----
+  await tap(page, 'side-dates');
+  await tap(page, 'dates-past-toggle');
+  await tap(page, 'date-card-Maya');
+  await txt(page, 'Supprimer le date').click();
+  await expect(inDialog(page, 'Supprimer ce date ?')).toBeVisible();
+  await inDialog(page, 'Supprimer').click();
+  await expect(txt(page, 'Date supprimé')).toBeVisible();
+  await expect(id(page, 'screen-dates')).toBeVisible();
+  await tap(page, 'dates-add');
+  // Only one person in the running: already chosen.
+  if (await id(page, 'plan-person-Maya').isVisible().catch(() => false)) await txt(page, 'Maya').click();
+  await expect(txt(page, /Avec Maya/)).toBeVisible();
+  await txt(page, 'Demain').click();
+  await tap(page, 'date-save');
+  await closeCelebration(page);
+  await expect(id(page, 'screen-date')).toBeVisible();
+  await tap(page, 'nav-back');
+  await closeCelebration(page);
+  await expect(id(page, 'date-card-Maya')).toBeVisible();
+  await tap(page, 'side-home');
+  await tap(page, 'next-date-card');
+  await expect(id(page, 'screen-date')).toBeVisible();
+  expectNoErrors(errors);
+});

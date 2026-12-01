@@ -1,5 +1,6 @@
 import React from 'react';
-import { ActivityIndicator, Image, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Image, Platform, StyleSheet, View } from 'react-native';
+import { useDesktop } from '@/design/responsive';
 import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { colors } from '@/design/colors';
 import { radius, space } from '@/design/layout';
@@ -20,10 +21,25 @@ interface ScreenshotPickerProps {
   hint?: string;
   /** Photos chosen and still being read: shown as tiles with a spinner. */
   preparing?: number;
+  /** Computer: files are being dragged over the window (see useScreenshotPick). */
+  dragging?: boolean;
 }
 
 /** Thumbnails of the chosen screenshots, in order, plus an add tile. */
-export function ScreenshotPicker({ images, onAdd, onRemove, max = MAX_SCREENSHOTS, title = t('shots.choose'), hint, preparing = 0 }: ScreenshotPickerProps): React.ReactElement {
+export function ScreenshotPicker({ images, onAdd, onRemove, max = MAX_SCREENSHOTS, title = t('shots.choose'), hint, preparing = 0, dragging = false }: ScreenshotPickerProps): React.ReactElement {
+  const desktop = useDesktop();
+  if (dragging) {
+    return (
+      <View testID="shots-drop-zone" style={[styles.drop, styles.dropActive]}>
+        <View style={styles.dropIcon}>
+          <Icon name="download" size={26} color="primary" />
+        </View>
+        <Text variant="heading" align="center">
+          {t('shots.dropHere')}
+        </Text>
+      </View>
+    );
+  }
   if (images.length === 0 && preparing === 0) {
     return (
       <Pressable testID="pick-screenshots" depth="subtle" onPress={onAdd} accessibilityLabel={t('shots.choose')} accessibilityHint={t('shots.pickHint', { max })} style={styles.drop}>
@@ -36,6 +52,11 @@ export function ScreenshotPicker({ images, onAdd, onRemove, max = MAX_SCREENSHOT
         <Text variant="small" color="textSecondary" align="center">
           {hint ?? t('shots.hint', { max })}
         </Text>
+        {Platform.OS === 'web' ? (
+          <Text variant="caption" color="textTertiary" align="center">
+            {desktop ? t('shots.dropHint') : null}
+          </Text>
+        ) : null}
       </Pressable>
     );
   }
@@ -67,6 +88,7 @@ export function ScreenshotPicker({ images, onAdd, onRemove, max = MAX_SCREENSHOT
 }
 
 const styles = StyleSheet.create({
+  dropActive: { borderColor: colors.primary, backgroundColor: colors.primarySoft, borderStyle: 'solid' },
   drop: {
     alignItems: 'center',
     gap: space.sm,

@@ -192,6 +192,7 @@ export const en = {
   // Daily brief
   'brief.debrief.title': 'How was your date with {name}?',
   'brief.debrief.subtitle': 'Tap to debrief with Fil',
+  'brief.debrief.subtitle@web': 'Click to debrief with Fil',
   'brief.date.title': 'Date with {name} {when}',
   'brief.date.subtitle': 'Check your briefing',
   'brief.followUp.title': 'Follow up with {name}',
@@ -315,6 +316,7 @@ export const en = {
   'notif.nudge.waiting': '{name} is waiting on your reply',
   'notif.nudge.late': '{name} has been waiting 2 days for your reply',
   'notif.nudge.ready': 'Tap for a reply ready to send.',
+  'notif.nudge.ready@web': 'Click for a reply ready to send.',
   'notif.checkIn.title': 'All good?',
   'notif.checkIn.body': 'Let your friend know you’re safe after your date with {name}.',
   'notif.cooling.title': 'Conversation with {name} is cooling down',
@@ -509,6 +511,7 @@ export const fr: Record<keyof typeof en, string> = {
 
   'brief.debrief.title': 'C’était comment, ton date avec {name} ?',
   'brief.debrief.subtitle': 'Touche pour débriefer avec Fil',
+  'brief.debrief.subtitle@web': 'Clique pour débriefer avec Fil',
   'brief.date.title': 'Date avec {name} {when}',
   'brief.date.subtitle': 'Regarde ton brief',
   'brief.followUp.title': 'Donne des nouvelles à {name}',
@@ -627,6 +630,7 @@ export const fr: Record<keyof typeof en, string> = {
   'notif.nudge.waiting': '{name} attend ta réponse',
   'notif.nudge.late': '{name} attend ta réponse depuis 2 jours',
   'notif.nudge.ready': 'Touche pour une réponse prête à envoyer.',
+  'notif.nudge.ready@web': 'Clique pour une réponse prête à envoyer.',
   'notif.checkIn.title': 'Tout va bien ?',
   'notif.checkIn.body': 'Donne des nouvelles à ton ami après ton date avec {name}.',
   'notif.cooling.title': 'La conversation avec {name} refroidit',

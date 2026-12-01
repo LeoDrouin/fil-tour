@@ -31,10 +31,19 @@ function fill(s: string, params?: Params): string {
   return s.replace(/\{(\w+)\}/g, (m, k: string) => (k in params ? String(params[k]) : m));
 }
 
+/**
+ * In a browser (computer, or a phone's browser) a text can have its own
+ * version, under the same key + "@web" (e.g. notifications, which a browser
+ * handles differently). Phones and tests never have a `document`.
+ */
+const BROWSER = typeof document !== 'undefined';
+
 /** Translate a key, filling `{placeholders}`. */
 export function t(key: Key, params?: Params): string {
   const dict = current === 'fr' ? fr : en;
-  return fill(dict[key] ?? en[key], params);
+  const web = BROWSER ? (`${key}@web` as Key) : null;
+  const text = (web && (dict[web] ?? en[web])) || dict[key] || en[key];
+  return fill(text, params);
 }
 
 /** Singular/plural pick (French treats 0 and 1 as singular). `{count}` is filled. */

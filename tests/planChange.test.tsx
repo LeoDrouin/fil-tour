@@ -37,11 +37,14 @@ jest.mock('@/services/supabase', () => ({
 
 jest.mock('@/services/backup', () => ({
   ...jest.requireActual('@/services/backup'),
-  backupInfo: () => Promise.resolve(null),
-  backUpNow: () => Promise.resolve({ ok: false, reason: 'no_code' }),
   savedCode: () => Promise.resolve(null),
   forgetCode: () => Promise.resolve(),
-  deleteBackup: () => Promise.resolve(),
+}));
+jest.mock('@/services/sync/sync', () => ({
+  ...jest.requireActual('@/services/sync/sync'),
+  cloudInfo: () => Promise.resolve(null),
+  syncNow: () => Promise.resolve({ ok: false, reason: 'no_code' }),
+  deleteCloudCopy: () => Promise.resolve(),
 }));
 
 jest.mock('@/services/images', () => ({

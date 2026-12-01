@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { usePreventRemove, useNavigation } from '@react-navigation/native';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { colors } from '@/design/colors';
 import { radius, space } from '@/design/layout';
 import { APP_LABEL, type AppSource } from '@/domain/types';
@@ -16,6 +16,7 @@ import { Section } from '@/ui/Section';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { t } from '@/i18n';
+import { askDiscard } from '@/ui/askDiscard';
 import { useProfileStore } from '@/state/profileStore';
 import { toast } from '@/state/toastStore';
 
@@ -86,12 +87,7 @@ export function PersonForm({ initial, submitLabel, onSubmit, title, subtitle, na
       navigation.dispatch(data.action);
       return;
     }
-    // This form is a modal screen: on iPhone nothing of the app can open over it,
-    // so the question is the phone's own alert, which always shows on top.
-    Alert.alert(t('form.discardTitle'), t('form.discardMessage'), [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('form.discard'), style: 'destructive', onPress: () => navigation.dispatch(data.action) },
-    ]);
+    askDiscard(() => navigation.dispatch(data.action));
   });
 
   const choosePhoto = async () => {

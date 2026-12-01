@@ -1,0 +1,20 @@
+{
+  "name": "Fil",
+  "short_name": "Fil",
+  "description": "Fil lit entre les lignes de tes conversations et t'aide à répondre, proposer un date et y aller serein.",
+  "lang": "fr",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "background_color": "#0B0A0F",
+  "theme_color": "#0B0A0F",
+  "orientation": "any",
+  "categories": ["lifestyle", "social"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

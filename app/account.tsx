@@ -4,7 +4,8 @@ import { router, useFocusEffect } from 'expo-router';
 import { colors } from '@/design/colors';
 import { radius, space } from '@/design/layout';
 import { t } from '@/i18n';
-import { backUpNow, backupInfo, isValidCode, newRecoveryCode, restore, saveCode, savedCode, type BackupInfo } from '@/services/backup';
+import { isValidCode, newRecoveryCode, savedCode } from '@/services/backup';
+import { cloudInfo, joinWithCode, lastSyncAt, startSync, syncNow, useSyncStatus, type CloudInfo, type SyncFailure } from '@/services/sync/sync';
 import { copyText } from '@/services/clipboard';
 import { haptics } from '@/services/haptics';
 import { SignIn } from '@/features/account/SignIn';
@@ -15,7 +16,7 @@ import { confirmDeleteAccount } from '@/features/account/confirmDeleteAccount';
 import { useAccountStore } from '@/state/accountStore';
 import { aiUsageToday, signOut, supabase, usePlan, useSession } from '@/services/supabase';
 import { toast } from '@/state/toastStore';
-import { relativeTime, shortDate } from '@/utils/time';
+import { relativeTime } from '@/utils/time';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { confirm } from '@/ui/Confirm';
@@ -35,71 +36,86 @@ function CodeCard({ code }: { code: string }): React.ReactElement {
   );
 }
 
+function failureText(reason: SyncFailure | undefined): string {
+  if (reason === 'too_large') return t('backup.tooLarge');
+  if (reason === 'wrong_code') return t('backup.wrongCode');
+  if (reason === 'not_found') return t('backup.notFound');
+  return t('backup.failed');
+}
+
 function Backup(): React.ReactElement {
-  const [info, setInfo] = useState<BackupInfo | null | undefined>(undefined);
+  const [cloud, setCloud] = useState<CloudInfo | null | undefined>(undefined);
   const [code, setCode] = useState<string | null | undefined>(undefined);
+  const [lastAt, setLastAt] = useState<string | null>(null);
   const [draftCode, setDraftCode] = useState<string | null>(null);
   const [showCode, setShowCode] = useState(false);
-  const [restoreInput, setRestoreInput] = useState('');
+  const [codeInput, setCodeInput] = useState('');
   const [busy, setBusy] = useState(false);
+  const status = useSyncStatus();
 
   const load = useCallback(async () => {
-    const [i, c] = await Promise.all([backupInfo().catch(() => null), savedCode().catch(() => null)]);
-    setInfo(i);
+    const [i, c, at] = await Promise.all([cloudInfo().catch(() => null), savedCode().catch(() => null), lastSyncAt().catch(() => null)]);
+    setCloud(i);
     setCode(c);
+    setLastAt(at);
   }, []);
   useEffect(() => {
     void load();
   }, [load]);
+  // A sync that just ended (here or on its own) updates the line.
+  useEffect(() => {
+    if (status.at) setLastAt(status.at);
+  }, [status.at]);
 
-  const runBackup = async () => {
+  const runSync = async () => {
     setBusy(true);
     // Whatever goes wrong (network, storage), the button never stays stuck on "loading".
-    const res = await backUpNow().catch(() => ({ ok: false as const }));
+    const res = await syncNow().catch(() => ({ ok: false as const, reason: 'network' as const }));
     setBusy(false);
     if (res.ok) {
       haptics.success();
       toast.success(t('backup.done'));
       void load();
-    } else toast.error(t('backup.failed'));
+    } else toast.error(failureText(res.reason));
   };
 
   const confirmNewCode = async () => {
     if (!draftCode) return;
-    try {
-      await saveCode(draftCode);
-    } catch {
-      toast.error(t('backup.failed'));
-      return;
-    }
-    setDraftCode(null);
-    setCode(draftCode);
-    await runBackup();
-  };
-
-  const runRestore = async () => {
-    if (!isValidCode(restoreInput)) return toast.error(t('backup.invalidCode'));
-    const ok = await confirm({
-      title: t('backup.restoreConfirmTitle'),
-      message: t('backup.restoreConfirmMessage', { when: info ? shortDate(info.at) : '' }),
-      confirmLabel: t('backup.restore'),
-      destructive: true,
-    });
-    if (!ok) return;
     setBusy(true);
-    const res = await restore(restoreInput).catch(() => ({ ok: false as const, reason: 'failed' as const }));
+    const res = await startSync(draftCode).catch(() => ({ ok: false as const, reason: 'network' as const }));
     setBusy(false);
-    if (res.ok) {
-      haptics.success();
-      toast.success(t('backup.restored'));
-      setRestoreInput('');
-      void load();
-      // Everything is back (onboarding included, on a new phone): straight into the app.
-      router.replace('/');
-    } else toast.error(t(res.reason === 'wrong_code' ? 'backup.wrongCode' : res.reason === 'not_found' ? 'backup.notFound' : 'backup.failed'));
+    if (!res.ok) return toast.error(failureText(res.reason));
+    haptics.success();
+    toast.success(t('backup.done'));
+    setDraftCode(null);
+    setCodeInput('');
+    void load();
   };
 
-  if (info === undefined || code === undefined) return <Text variant="small" color="textTertiary">…</Text>;
+  const askNewCode = async () => {
+    // Replacing a copy other devices use: say what it means first.
+    if (cloud) {
+      const ok = await confirm({ title: t('backup.newCodeTitle'), message: t('backup.newCodeMessage'), confirmLabel: t('backup.newCodeConfirm'), destructive: true });
+      if (!ok) return;
+    }
+    setDraftCode(newRecoveryCode());
+  };
+
+  const runJoin = async () => {
+    if (!isValidCode(codeInput)) return toast.error(t('backup.invalidCode'));
+    setBusy(true);
+    const res = await joinWithCode(codeInput).catch(() => ({ ok: false as const, reason: 'network' as const }));
+    setBusy(false);
+    if (!res.ok) return toast.error(failureText(res.reason));
+    haptics.success();
+    toast.success(t('backup.restored'));
+    setCodeInput('');
+    void load();
+    // Everything is here now (onboarding included, on a new device): straight into the app.
+    router.replace('/');
+  };
+
+  if (cloud === undefined || code === undefined) return <Text variant="small" color="textTertiary">…</Text>;
 
   // A new code is being shown: the user must keep it before anything is uploaded.
   if (draftCode) {
@@ -112,50 +128,75 @@ function Backup(): React.ReactElement {
           </Text>
           <CodeCard code={draftCode} />
           <Button testID="backup-code-saved" label={t('backup.codeSaved')} icon="check" full loading={busy} onPress={() => void confirmNewCode()} />
+          <Button testID="backup-code-cancel" label={t('common.cancel')} variant="ghost" disabled={busy} onPress={() => setDraftCode(null)} />
         </View>
       </Card>
     );
   }
 
-  // A backup exists but this phone doesn't have its code: offer to restore it.
-  if (info && !code) {
+  // The account syncs from another device but this one doesn't have the code
+  // (or it was changed there): ask for it.
+  const codeChanged = !!code && status.reason === 'wrong_code';
+  if ((cloud && !code) || codeChanged) {
     return (
-      <View style={styles.form}>
-        <Text variant="subheading">{t('backup.restoreTitle')}</Text>
+      <View style={styles.form} testID="backup-join">
+        <Text variant="subheading">{codeChanged ? t('backup.changedTitle') : t('backup.restoreTitle')}</Text>
         <Text variant="small" color="textSecondary">
-          {t('backup.restoreExplain')}
+          {codeChanged ? t('backup.changedExplain') : t('backup.restoreExplain')}
         </Text>
-        <TextField label={t('backup.restoreCode')} placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX" value={restoreInput} onChangeText={setRestoreInput} autoCapitalize="characters" autoCorrect={false} />
-        <Button label={t('backup.restore')} icon="download-cloud" full loading={busy} disabled={!restoreInput.trim()} onPress={() => void runRestore()} />
-        <Button label={t('backup.create')} variant="ghost" onPress={() => setDraftCode(newRecoveryCode())} />
+        <TextField
+          testID="backup-code-input"
+          label={t('backup.restoreCode')}
+          placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX"
+          value={codeInput}
+          onChangeText={setCodeInput}
+          autoCapitalize="characters"
+          autoCorrect={false}
+          returnKeyType="go"
+          onSubmitEditing={() => void runJoin()}
+        />
+        <Button testID="backup-join-go" label={t('backup.restore')} icon="download-cloud" full loading={busy} disabled={!codeInput.trim()} onPress={() => void runJoin()} />
+        <Button testID="backup-new-code" label={t('backup.newCode')} variant="ghost" disabled={busy} onPress={() => void askNewCode()} />
       </View>
     );
   }
 
+  const failed = status.state === 'error';
+  const line = !code
+    ? t('backup.none')
+    : status.state === 'syncing'
+      ? t('backup.syncing')
+      : failed
+        ? status.reason === 'network'
+          ? t('backup.offline')
+          : failureText(status.reason)
+        : lastAt
+          ? t('backup.last', { when: relativeTime(lastAt) })
+          : t('backup.syncing');
   return (
     <View style={styles.form}>
       <Text variant="small" color="textSecondary">
         {t('backup.explain')}
       </Text>
       <View style={styles.group}>
-        <Row icon="cloud" label={info ? t('backup.last', { when: relativeTime(info.at) }) : t('backup.none')} iconTint={info ? colors.positive : colors.textTertiary} />
+        <Row testID="backup-status" icon={failed ? 'cloud-off' : 'cloud'} label={line} iconTint={!code ? colors.textTertiary : failed ? colors.warning : colors.positive} />
         {code ? (
           <>
             <Divider inset={46} />
-            <Row icon="key" label={showCode ? t('backup.hideCode') : t('backup.showCode')} onPress={() => setShowCode((v) => !v)} />
+            <Row testID="backup-show-code" icon="key" label={showCode ? t('backup.hideCode') : t('backup.showCode')} onPress={() => setShowCode((v) => !v)} />
           </>
         ) : null}
       </View>
       {code && showCode ? <CodeCard code={code.replace(/(.{5})(?=.)/g, '$1-')} /> : null}
       {code ? (
         <>
-          <Button testID="backup-now" label={t('backup.now')} icon="upload-cloud" full loading={busy} onPress={() => void runBackup()} />
+          <Button testID="backup-now" label={t('backup.now')} icon="refresh-cw" full loading={busy || status.state === 'syncing'} onPress={() => void runSync()} />
           <Text variant="caption" color="textTertiary">
             {t('backup.auto')}
           </Text>
         </>
       ) : (
-        <Button testID="backup-create" label={t('backup.create')} icon="shield" full onPress={() => setDraftCode(newRecoveryCode())} />
+        <Button testID="backup-create" label={t('backup.create')} icon="shield" full onPress={() => void askNewCode()} />
       )}
     </View>
   );

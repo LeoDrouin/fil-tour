@@ -1,10 +1,12 @@
-import React, { useEffect } from 'react';
-import { StyleSheet } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { Stack, router } from 'expo-router';
+import { Stack, router, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
+import { enableScreens } from 'react-native-screens';
+import NetInfo from '@react-native-community/netinfo';
 import * as Notifications from 'expo-notifications';
 import { useFonts } from 'expo-font';
 import { DarkTheme, ThemeProvider } from '@react-navigation/native';
@@ -18,20 +20,31 @@ import { colors } from '@/design/colors';
 import { useHydrated } from '@/state/hydration';
 import { useAccountSync } from '@/hooks/useAccountSync';
 import { useActivity } from '@/hooks/useActivity';
-import { useAutoBackup } from '@/hooks/useAutoBackup';
+import { useLegacyPhotos } from '@/hooks/useLegacyPhotos';
+import { useSync } from '@/hooks/useSync';
 import { useNotificationSync } from '@/hooks/useNotificationSync';
 import { useShareImport } from '@/hooks/useShareImport';
-import { configureNotifications, notificationsSupported } from '@/services/notifications';
+import { configureNotifications, notificationsSupported, onWebNotificationOpen } from '@/services/notifications';
 import { ToastHost } from '@/ui/ToastHost';
 import { SHEET_ROUTES } from '@/ui/sheets';
 import { ConfirmHost } from '@/ui/Confirm';
 import { CelebrationHost } from '@/features/goals/Celebration';
 import { OfflineBanner } from '@/features/shell/OfflineBanner';
+import { Sidebar } from '@/features/shell/Sidebar';
+import { SingleTab } from '@/features/shell/SingleTab';
+import { useSidebarMode } from '@/design/responsive';
 import { hrefFromPath } from '@/utils/links';
 import { useProfileStore } from '@/state/profileStore';
+import { useAccountStore } from '@/state/accountStore';
 import { defaultLanguage, setLanguage } from '@/i18n';
 
 void SplashScreen.preventAutoHideAsync();
+// Browsers: pages behind the current one are really hidden (display: none), not only
+// marked hidden, so the Tab key and screen readers never land on them.
+if (Platform.OS === 'web') enableScreens(true);
+// Browsers say themselves whether they're online; NetInfo's extra check (a request to the
+// site every minute) is never used by Fil and only loads the server.
+if (Platform.OS === 'web') NetInfo.configure({ reachabilityShouldRun: () => false });
 configureNotifications();
 
 const theme = {
@@ -49,19 +62,40 @@ function Shell(): React.ReactElement {
   useNotificationSync();
   useAccountSync();
   useActivity();
-  useAutoBackup();
+  useSync();
+  useLegacyPhotos();
   useShareImport();
 
   useEffect(() => {
+    if (Platform.OS === 'web') {
+      onWebNotificationOpen((path) => {
+        const href = hrefFromPath(path);
+        if (href) router.push(href);
+      });
+      return () => onWebNotificationOpen(null);
+    }
     if (!notificationsSupported) return;
     const sub = Notifications.addNotificationResponseReceivedListener(openFromNotification);
     Notifications.getLastNotificationResponseAsync().then(openFromNotification).catch(() => undefined);
     return () => sub.remove();
   }, []);
 
-  return (
-    <>
-      <StatusBar style="light" />
+  // On a computer the sidebar stays on the left of every page of the app (not
+  // around the welcome, sign-in and onboarding steps, which come before it).
+  const sidebar = useSidebarMode();
+  const segments = useSegments() as string[];
+  // Choosing a username for the first time comes before the app too; changing it later is within.
+  const hasUsername = useAccountStore((st) => !!st.username);
+  const outside = segments.length === 0 || ['welcome', 'login', 'onboarding'].includes(segments[0] ?? '') || (segments[0] === 'pseudo' && !hasUsername);
+  const withSidebar = !!sidebar && !outside;
+
+  // The window's title: "Fil", then the page's own once it's in front (Screen.tsx).
+  const route = segments.join('/');
+  useEffect(() => {
+    if (Platform.OS === 'web' && typeof document !== 'undefined') document.title = 'Fil';
+  }, [route]);
+
+  const stack = (
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: 'default' }}>
         <Stack.Screen name="index" options={{ animation: 'none' }} />
         <Stack.Screen name="welcome" options={{ animation: 'fade', gestureEnabled: false }} />
@@ -74,6 +108,16 @@ function Shell(): React.ReactElement {
           <Stack.Screen key={name} name={name} options={{ presentation: 'modal' }} />
         ))}
       </Stack>
+  );
+
+  return (
+    <>
+      <StatusBar style="light" />
+      {/* Always the same tree: showing or hiding the sidebar never rebuilds the pages (nor their history). */}
+      <View style={styles.desktop}>
+        {withSidebar ? <Sidebar mode={sidebar} /> : null}
+        <View style={styles.main}>{stack}</View>
+      </View>
       <OfflineBanner />
       <CelebrationHost />
       <ConfirmHost />
@@ -92,7 +136,12 @@ export default function RootLayout(): React.ReactElement | null {
     InstrumentSerif_400Regular_Italic,
   });
   const hydrated = useHydrated();
-  const ready = (fontsLoaded || !!fontError) && hydrated;
+  // Web: the page's HTML is made on the server, which knows neither the window nor this
+  // browser's data. The first render here must match it (nothing), or React throws
+  // the whole page away ("hydration failed"); the app appears once in the browser.
+  const [mounted, setMounted] = useState(Platform.OS !== 'web');
+  useEffect(() => setMounted(true), []);
+  const ready = mounted && (fontsLoaded || !!fontError) && hydrated;
   const language = useProfileStore((s) => s.profile.language) ?? defaultLanguage();
   // Set before children render; the keyed Shell remounts so every text follows.
   setLanguage(language);
@@ -107,11 +156,17 @@ export default function RootLayout(): React.ReactElement | null {
     <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider>
         <ThemeProvider value={theme}>
-          <Shell key={language} />
+          <SingleTab>
+            <Shell key={language} />
+          </SingleTab>
         </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
 }
 
-const styles = StyleSheet.create({ root: { flex: 1, backgroundColor: colors.bg } });
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.bg },
+  desktop: { flex: 1, flexDirection: 'row', backgroundColor: colors.bg },
+  main: { flex: 1, minWidth: 0 },
+});

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors, personColor } from '@/design/colors';
@@ -18,6 +18,9 @@ interface AvatarProps {
 export function Avatar({ name, photoUri, hue = 0, size = 48, ring }: AvatarProps): React.ReactElement {
   const color = personColor(hue);
   const inner = ring ? size - 6 : size;
+  // A photo that can't be shown (file gone, unreadable) falls back to initials.
+  const [broken, setBroken] = useState<string | null>(null);
+  const showPhoto = !!photoUri && broken !== photoUri;
   return (
     <View
       aria-hidden
@@ -27,8 +30,8 @@ export function Avatar({ name, photoUri, hue = 0, size = 48, ring }: AvatarProps
         ring ? { borderColor: ring, borderWidth: 1.5 } : null,
       ]}
     >
-      {photoUri ? (
-        <Image source={{ uri: photoUri }} style={{ width: inner, height: inner, borderRadius: inner / 2 }} />
+      {showPhoto ? (
+        <Image source={{ uri: photoUri }} onError={() => setBroken(photoUri ?? null)} style={{ width: inner, height: inner, borderRadius: inner / 2 }} />
       ) : (
         <LinearGradient
           colors={[`${color}55`, `${color}14`]}

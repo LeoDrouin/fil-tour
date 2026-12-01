@@ -10,8 +10,11 @@ const mockBackup = { info: null as null | { at: string; sizeBytes: number }, cod
 
 jest.mock('@/services/backup', () => ({
   ...jest.requireActual('@/services/backup'),
-  backupInfo: () => Promise.resolve(mockBackup.info),
   savedCode: () => Promise.resolve(mockBackup.code),
+}));
+jest.mock('@/services/sync/sync', () => ({
+  ...jest.requireActual('@/services/sync/sync'),
+  cloudInfo: () => Promise.resolve(mockBackup.info),
 }));
 
 jest.setTimeout(30000);

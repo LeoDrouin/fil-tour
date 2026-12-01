@@ -26,14 +26,14 @@ export default function InsightsScreen(): React.ReactElement {
 
   if (!insights.hasData) {
     return (
-      <Screen back title={t('insights.title')} testID="screen-insights">
+      <Screen wide back title={t('insights.title')} testID="screen-insights">
         <EmptyState title={t('insights.empty.title')} body={t('insights.empty.body')} action={{ label: t('insights.empty.add'), icon: 'plus', onPress: () => router.push('/person/new') }} />
       </Screen>
     );
   }
 
   return (
-    <Screen back title={t('insights.title')} subtitle={t('insights.subtitle')} testID="screen-insights">
+    <Screen wide back title={t('insights.title')} subtitle={t('insights.subtitle')} testID="screen-insights">
       <View style={styles.take}>
         <Fil mood="proud" size={72} pose="peek" aura={false} />
         <View style={styles.flex}>

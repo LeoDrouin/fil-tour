@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { colors } from '@/design/colors';
 import { radius, space } from '@/design/layout';
+import { useDesktop } from '@/design/responsive';
 import { ErrorState } from '@/fil/States';
 import { FilBubble } from '@/fil/FilBubble';
 import { FilThinking, PHRASES } from '@/fil/FilThinking';
@@ -75,6 +76,7 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
 
 export default function PlanDate(): React.ReactElement {
   const params = useLocalSearchParams<{ personId?: string; dateId?: string }>();
+  const desktop = useDesktop();
   const { readings, now } = useReadings();
   const existing = useDatesStore((s) => s.dates.find((d) => d.id === params.dateId));
   const addDate = useDatesStore((s) => s.addDate);
@@ -186,7 +188,7 @@ export default function PlanDate(): React.ReactElement {
 
       {chooseWho ? (
         <Step n={++n} title={t('plan.step.with')}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.people} style={styles.bleed}>
+          <ScrollView horizontal={!desktop} showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.people, desktop && styles.peopleWrap]} style={desktop ? null : styles.bleed}>
             {active.map((r) => {
               const selected = personId === r.person.id;
               return (
@@ -334,6 +336,7 @@ const styles = StyleSheet.create({
   stepNum: { width: 26, height: 26, borderRadius: 13, backgroundColor: colors.secondary, alignItems: 'center', justifyContent: 'center' },
   bleed: { marginHorizontal: -space.xl },
   people: { gap: space.lg, paddingHorizontal: space.xl },
+  peopleWrap: { flexWrap: 'wrap', paddingHorizontal: 0 },
   who: { alignItems: 'center', gap: space.xs, width: 64 },
   kinds: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   kind: {

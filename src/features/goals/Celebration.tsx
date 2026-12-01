@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
 import { usePathname } from 'expo-router';
 import Animated, { Easing, FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { colors } from '@/design/colors';
@@ -12,6 +12,7 @@ import { useKeyboardOpen } from '@/hooks/useKeyboardOpen';
 import { useWeekGoals } from '@/hooks/useReadings';
 import { haptics } from '@/services/haptics';
 import { useRewardsStore } from '@/state/rewardsStore';
+import { useAnySheetOpen } from '@/ui/Sheet';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { Pressable } from '@/ui/Pressable';
@@ -118,6 +119,21 @@ export function Celebration({ item, onDone }: { item: Achievement; onDone: () =>
             : t(`challenge.${item.id}`);
   const xp = item.kind === 'daily' ? DAILY_XP : item.kind === 'weekly' ? WEEKLY_XP : 0;
 
+  // Computer: Escape or Enter closes it, like the button.
+  const done = useRef(onDone);
+  done.current = onDone;
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' && e.key !== 'Enter') return;
+      e.preventDefault();
+      e.stopPropagation();
+      done.current();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, []);
+
   return (
     <Animated.View exiting={FadeOut.duration(180)} style={[styles.scrim, scrimStyle]} accessibilityViewIsModal testID="celebration">
       <Pressable depth="none" onPress={onDone} accessibilityLabel={t('celebrate.continue')} style={StyleSheet.absoluteFill}>
@@ -198,6 +214,7 @@ const SETTLE_MS = 600;
 export function CelebrationHost(): React.ReactElement | null {
   const pathname = usePathname();
   const keyboardOpen = useKeyboardOpen();
+  const sheetOpen = useAnySheetOpen();
   const [settledOn, setSettledOn] = useState(pathname);
   useEffect(() => {
     const timer = setTimeout(() => setSettledOn(pathname), SETTLE_MS);
@@ -236,8 +253,8 @@ export function CelebrationHost(): React.ReactElement | null {
   const next = queue[0];
   // Fresh AI results come first: the party waits until the user leaves the screen.
   // It never interrupts typing either (the keyboard would hide its button), and
-  // waits for a screen just opened to settle.
-  const busy = WORK_SCREENS.some((p) => pathname === p || pathname.startsWith(`${p}/`)) || keyboardOpen || settledOn !== pathname;
+  // waits for a screen just opened to settle, and for an open menu or question to close.
+  const busy = WORK_SCREENS.some((p) => pathname === p || pathname.startsWith(`${p}/`)) || keyboardOpen || sheetOpen || settledOn !== pathname;
   if (!next || !celebrationSettings.enabled || busy) return null;
   return <Celebration key={next.key} item={next.item} onDone={() => setQueue((q) => q.slice(1))} />;
 }

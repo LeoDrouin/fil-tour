@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '@/design/colors';
 import { size } from '@/design/layout';
 import { spring } from '@/design/motion';
+import { useDesktop } from '@/design/responsive';
 import { MOOD_STYLE } from '@/fil/moods';
 import { useBrief } from '@/hooks/useReadings';
 import { Icon, type IconName } from '@/ui/Icon';
@@ -73,10 +74,13 @@ function FilTab({ focused, onPress, aura }: { focused: boolean; onPress: () => v
   );
 }
 
-export function TabBar({ state, navigation }: BottomTabBarProps): React.ReactElement {
+export function TabBar({ state, navigation }: BottomTabBarProps): React.ReactElement | null {
+  const desktop = useDesktop();
   const insets = useSafeAreaInsets();
   const { brief, presence } = useBrief();
   const aura = MOOD_STYLE[presence.mood].aura;
+  // On a computer the sidebar (Sidebar.tsx) does this job.
+  if (desktop) return null;
   return (
     <View pointerEvents="box-none" style={[styles.host, { paddingBottom: insets.bottom }]}>
       <View style={styles.bar}>

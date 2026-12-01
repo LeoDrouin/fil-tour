@@ -33,7 +33,7 @@ export default function Openers(): React.ReactElement {
   const [seen, setSeen] = useState<string[]>([]);
   const task = useAITask('openers');
 
-  const { add, preparing } = useScreenshotPick(MAX, images.length, setImages);
+  const { add, preparing, dragging } = useScreenshotPick(MAX, images.length, setImages);
 
   const run = async (again: boolean) => {
     const out = await task.run({
@@ -55,7 +55,7 @@ export default function Openers(): React.ReactElement {
 
   return (
     <Screen back keyboard title={t('openers.title')} subtitle={t('openers.subtitle')} testID="screen-openers">
-      <ScreenshotPicker max={MAX} title={t('openers.theirProfile')} hint={t('openers.hint')} images={images} onAdd={add} preparing={preparing} onRemove={(i) => setImages((p) => p.filter((_, idx) => idx !== i))} />
+      <ScreenshotPicker max={MAX} title={t('openers.theirProfile')} hint={t('openers.hint')} images={images} onAdd={add} preparing={preparing} dragging={dragging} onRemove={(i) => setImages((p) => p.filter((_, idx) => idx !== i))} />
       <TextField label={t('openers.paste')} placeholder={t('openers.pastePlaceholder')} value={profileText} onChangeText={setProfileText} multiline minHeight={90} maxLength={4000} />
       <TextField label={t('openers.context')} placeholder={t('openers.contextPlaceholder')} value={context} onChangeText={setContext} maxLength={500} />
       <Button testID="openers-run" label={data ? t('openers.new') : t('openers.find')} icon={data ? 'refresh-cw' : 'zap'} size="lg" full disabled={!canRun} loading={task.status === 'loading'} onPress={() => void run(!!data)} />

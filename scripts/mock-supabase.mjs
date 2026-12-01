@@ -344,7 +344,7 @@ function detail(a) {
     activeDays: Object.keys(a.activity).length,
     opensTotal: sum(Object.values(a.activity), (v) => v.opens),
     minutesTotal: sum(Object.values(a.activity), (v) => v.minutes),
-    backup: a.backup,
+    backup: a.backup ? { size: a.backup.size, updatedAt: a.backup.updatedAt } : null,
     note: a.note,
     series,
     tasks: taskRows(Object.entries(a.tasks).filter(([k]) => k.split('|')[0] >= since).map(([k, t]) => [k, { ...t, user: a.id }])),
@@ -399,6 +399,17 @@ function update(admin, a, changes) {
   return detail(a);
 }
 
+/** Same rules as supabase/migrations/0006_sync.sql: only from the revision the device started from. */
+function syncPush(me, args) {
+  if (!me) throw new RpcError('28000', 'not signed in');
+  const base = Number(args.p_base_rev);
+  const row = me.backup;
+  if (base > 0 ? !row || row.rev !== base : base === 0 && row && row.rev !== 0) return -1;
+  const rev = (row?.rev ?? 0) + 1;
+  me.backup = { ciphertext: args.p_ciphertext, nonce: args.p_nonce, format: args.p_format, size: args.p_size, updatedAt: new Date().toISOString(), rev };
+  return rev;
+}
+
 function rpc(fn, args, me) {
   if (fn === 'touch_activity') {
     if (me) {
@@ -418,6 +429,7 @@ function rpc(fn, args, me) {
     return null;
   }
   if (fn === 'caller_is_admin') return !!me?.isAdmin;
+  if (fn === 'sync_push') return syncPush(me, args);
   if (!fn.startsWith('admin_')) throw new RpcError('PGRST202', `Could not find the function public.${fn}`);
   if (!me?.isAdmin) throw new RpcError('42501', 'not_admin');
   switch (fn) {
@@ -462,7 +474,7 @@ function send(res, status, body) {
 /** Answers a Supabase request (auth or rest). Returns false when the path isn't Supabase's. */
 export function handleSupabase(req, res, raw) {
   const url = new URL(req.url, 'http://localhost');
-  if (!url.pathname.startsWith('/auth/v1') && !url.pathname.startsWith('/rest/v1') && url.pathname !== '/__mock/reset') return false;
+  if (!url.pathname.startsWith('/auth/v1') && !url.pathname.startsWith('/rest/v1') && !url.pathname.startsWith('/__mock/')) return false;
   if (req.method === 'OPTIONS') return send(res, 204), true;
   let body = {};
   try {
@@ -475,6 +487,14 @@ export function handleSupabase(req, res, raw) {
   console.log(new Date().toISOString(), req.method, p, me?.email ?? '-');
 
   // The tour can start from the same accounts every time.
+  // The computer tour sets an account's plan the way the server would (a paid plan, given by the admin).
+  if (p === '/__mock/set') {
+    const a = [...accounts.values()].find((x) => x.email === String(body.email ?? '').toLowerCase());
+    if (!a) return send(res, 404, { ok: false }), true;
+    if (body.plan) a.plan = body.plan;
+    if ('backup' in body && body.backup === null) a.backup = null;
+    return send(res, 200, { ok: true }), true;
+  }
   if (p === '/__mock/reset') {
     seedAccounts();
     tokens.clear();
@@ -534,7 +554,9 @@ export function handleSupabase(req, res, raw) {
   }
   if (table === 'ai_usage') return send(res, 200, me.aiUsage[today()] ? [{ count: me.aiUsage[today()] }] : []), true;
   if (table === 'backups') {
-    if (req.method === 'GET') return send(res, 200, me.backup ? [{ updated_at: me.backup.updatedAt, size_bytes: me.backup.size }] : []), true;
+    const b = me.backup;
+    if (req.method === 'GET') return send(res, 200, b ? [{ updated_at: b.updatedAt, size_bytes: b.size, rev: b.rev ?? 0, ciphertext: b.ciphertext, nonce: b.nonce, format: b.format ?? 1 }] : []), true;
+    if (req.method === 'DELETE') me.backup = null;
     return send(res, 204), true;
   }
   return send(res, 200, []), true;

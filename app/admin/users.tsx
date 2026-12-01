@@ -61,7 +61,7 @@ export default function AdminUsers(): React.ReactElement {
   };
 
   return (
-    <Screen
+    <Screen wide
       back
       keyboard
       title={t('admin.users.title')}

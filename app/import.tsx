@@ -68,7 +68,11 @@ export default function ImportScreen(): React.ReactElement {
     [result, flips],
   );
 
-  const { add: addImages, preparing } = useScreenshotPick(MAX_SCREENSHOTS, images.length, setImages);
+  const { add: addImages, preparing, dragging } = useScreenshotPick(MAX_SCREENSHOTS, images.length, setImages, () => setMode('screenshot'));
+  // Computer: a file dragged over the page shows the screenshots side, where it can be dropped.
+  useEffect(() => {
+    if (dragging) setMode('screenshot');
+  }, [dragging]);
 
   const analyze = async () => {
     haptics.press();
@@ -226,7 +230,7 @@ export default function ImportScreen(): React.ReactElement {
           { value: 'paste', label: t('import.pasteText') },
         ]}
       />
-      {mode === 'screenshot' ? <ScreenshotPicker images={images} onAdd={addImages} preparing={preparing} onRemove={(i) => setImages((prev) => prev.filter((_, idx) => idx !== i))} /> : <PastePanel state={paste} onChange={setPaste} name={targetPerson?.name ?? (newName.trim() || undefined)} person={targetPerson ?? { hue: newHue }} />}
+      {mode === 'screenshot' ? <ScreenshotPicker images={images} onAdd={addImages} preparing={preparing} dragging={dragging} onRemove={(i) => setImages((prev) => prev.filter((_, idx) => idx !== i))} /> : <PastePanel state={paste} onChange={setPaste} name={targetPerson?.name ?? (newName.trim() || undefined)} person={targetPerson ?? { hue: newHue }} />}
       {!fixedPerson && mode === 'paste' ? <TargetPicker choice={choice} onChoice={setChoice} newName={newName} onNewName={setNewName} /> : null}
       {fixedPerson ? (
         <Section title={t('import.context')}>

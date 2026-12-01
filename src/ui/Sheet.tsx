@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Pressable as RNPressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable as RNPressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,6 +10,8 @@ import { duration, spring } from '@/design/motion';
 import { ScreenScrollContext } from './Screen';
 import { Text } from './Text';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { useDesktop } from '@/design/responsive';
+import { IconButton } from './IconButton';
 import { t } from '@/i18n';
 
 interface SheetProps {
@@ -29,6 +31,13 @@ const DISMISS_VELOCITY = 900;
 
 /** Sheets still sliding away after being closed. */
 const useClosingSheets = create<{ n: number }>()(() => ({ n: 0 }));
+/** Sheets (menus, questions) open right now. */
+const useOpenSheets = create<{ n: number }>()(() => ({ n: 0 }));
+
+/** True while a menu or question is open: what would pop up meanwhile (a celebration) waits. */
+export function useAnySheetOpen(): boolean {
+  return useOpenSheets((st) => st.n > 0);
+}
 /** Longest wait for sheets to finish closing (in case one never reports it). */
 const CLOSE_WAIT_MAX_MS = 1500;
 
@@ -66,6 +75,9 @@ export function Sheet({ visible, onClose, title, subtitle, children, scroll = tr
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const reduce = useReducedMotion();
+  // On a computer: a dialog in the middle of the window, which rises a little as it fades in.
+  const desktop = useDesktop();
+  const from = desktop ? 24 : height;
   const [mounted, setMounted] = useState(visible);
   const mountedRef = useRef(visible);
   const y = useSharedValue(height);
@@ -75,17 +87,39 @@ export function Sheet({ visible, onClose, title, subtitle, children, scroll = tr
     if (visible) {
       mountedRef.current = true;
       setMounted(true);
-      y.value = height;
+      y.value = from;
       y.value = reduce ? withTiming(0, { duration: duration.fast }) : withSpring(0, spring.soft);
       scrim.value = withTiming(1, { duration: duration.base });
     } else if (mountedRef.current) {
       mountedRef.current = false;
       scrim.value = withTiming(0, { duration: duration.fast });
-      y.value = withTiming(height, { duration: duration.base }, (done) => {
+      y.value = withTiming(from, { duration: duration.base }, (done) => {
         if (done) runOnJS(setMounted)(false);
       });
     }
-  }, [visible, height, reduce, y, scrim]);
+  }, [visible, from, reduce, y, scrim]);
+
+  useEffect(() => {
+    if (!visible) return;
+    useOpenSheets.setState((st) => ({ n: st.n + 1 }));
+    return () => useOpenSheets.setState((st) => ({ n: st.n - 1 }));
+  }, [visible]);
+
+  // Computer: Escape closes it, wherever the focus is (Safari doesn't move the focus
+  // onto a clicked button, so the dialog itself may never see the key).
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  useEffect(() => {
+    if (!visible || Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      e.preventDefault();
+      e.stopPropagation();
+      closeRef.current();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [visible]);
 
   // Counted as closing from the moment it's asked to close until it's gone.
   const closing = mounted && !visible;
@@ -108,7 +142,7 @@ export function Sheet({ visible, onClose, title, subtitle, children, scroll = tr
       }
     });
 
-  const panel = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
+  const panel = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }], ...(desktop ? { opacity: 1 - y.value / 24 } : null) }));
   const scrimStyle = useAnimatedStyle(() => ({ opacity: scrim.value }));
 
   if (!mounted) return null;
@@ -124,17 +158,23 @@ export function Sheet({ visible, onClose, title, subtitle, children, scroll = tr
           <RNPressable style={styles.fill} onPress={onClose} accessibilityRole="button" accessibilityLabel={t('common.close')} />
         </Animated.View>
         {/* Edge-to-edge Android doesn't resize for the keyboard either: padding on both. */}
-        <KeyboardAvoidingView behavior="padding" style={styles.end} pointerEvents="box-none">
+        <KeyboardAvoidingView behavior="padding" style={desktop ? styles.center : styles.end} pointerEvents="box-none">
           <Animated.View
             testID={testID}
             accessibilityViewIsModal
-            style={[styles.panel, { maxHeight: height * 0.92, paddingBottom: Math.max(insets.bottom, space.lg) }, panel]}
+            style={[styles.panel, desktop && styles.dialog, { maxHeight: height * (desktop ? 0.86 : 0.92), paddingBottom: Math.max(insets.bottom, space.lg) }, panel]}
           >
-            <GestureDetector gesture={pan}>
-              <View style={styles.grabArea}>
-                <View style={styles.grabber} />
+            <GestureDetector gesture={desktop ? Gesture.Tap() : pan}>
+              <View style={[styles.grabArea, desktop && styles.dialogHead]}>
+                {desktop ? (
+                  <View style={styles.dialogClose}>
+                    <IconButton icon="x" label={t('common.close')} onPress={onClose} testID="sheet-close" />
+                  </View>
+                ) : (
+                  <View style={styles.grabber} />
+                )}
                 {title ? (
-                  <View style={styles.titles}>
+                  <View style={[styles.titles, desktop && styles.dialogTitles]}>
                     <Text variant="heading" accessibilityRole="header">
                       {title}
                     </Text>
@@ -168,6 +208,11 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   scrim: { backgroundColor: colors.scrim },
   end: { flex: 1, justifyContent: 'flex-end' },
+  center: { flex: 1, justifyContent: 'center', padding: space.x3 },
+  dialog: { maxWidth: 560, borderRadius: radius.lg + 4, shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 40, shadowOffset: { width: 0, height: 16 } },
+  dialogHead: { paddingTop: space.xl, minHeight: space.xl },
+  dialogClose: { position: 'absolute', top: space.sm, right: space.sm, zIndex: 1 },
+  dialogTitles: { paddingRight: space.x4 },
   panel: {
     backgroundColor: colors.surfaceElevated,
     borderTopLeftRadius: radius.lg + 4,

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AppState, Linking, StyleSheet, View } from 'react-native';
+import { AppState, Linking, Platform, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors, toneColor, type Tone } from '@/design/colors';
 import { fonts } from '@/design/typography';
@@ -95,7 +95,7 @@ export default function NotificationSettings(): React.ReactElement {
         ) : (
           <Button testID="notif-master" label={t('notif.turnOn')} icon="bell" size="lg" full onPress={() => void setEnabled(true)} />
         )}
-        {permission === 'denied' && notificationsSupported ? <Button label={t('notif.openSettings')} variant="secondary" icon="settings" full onPress={() => void Linking.openSettings()} /> : null}
+        {permission === 'denied' && notificationsSupported && Platform.OS !== 'web' ? <Button label={t('notif.openSettings')} variant="secondary" icon="settings" full onPress={() => void Linking.openSettings()} /> : null}
         <Text variant="caption" color="textTertiary">
           {t('notif.allowHint')}
         </Text>

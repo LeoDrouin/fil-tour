@@ -1,6 +1,7 @@
 import { AppState, Platform, Share } from 'react-native';
 import { t } from '@/i18n';
-import { confirm } from '@/ui/Confirm';
+import { choose, confirm } from '@/ui/Confirm';
+import { copyText } from './clipboard';
 
 /**
  * Resolves once Fil is in front again after the share menu: Android's menu is
@@ -33,6 +34,7 @@ function backInFil(timeoutMs = 120_000): Promise<void> {
  * closes it: there the user is asked, once back in Fil, rather than assuming it.
  */
 export async function shareText(message: string, { ask = true }: { ask?: boolean } = {}): Promise<boolean> {
+  if (Platform.OS === 'web') return shareOnComputer(message);
   try {
     const result = await Share.share({ message });
     if (result.action !== Share.sharedAction) return false;
@@ -43,4 +45,36 @@ export async function shareText(message: string, { ask = true }: { ask?: boolean
   } catch {
     return false;
   }
+}
+
+/**
+ * A computer has no share sheet worth the name (and some browsers none at
+ * all): copy the message, or open it in WhatsApp or an email. Like on iPhone,
+ * picking a way to send counts as sent.
+ */
+async function shareOnComputer(message: string): Promise<boolean> {
+  const pick = await choose({
+    title: t('share.webTitle'),
+    message: t('share.webBody'),
+    options: [
+      { value: 'copy', label: t('share.webCopy'), icon: 'copy' },
+      { value: 'whatsapp', label: 'WhatsApp', icon: 'message-circle' },
+      { value: 'email', label: t('share.webEmail'), icon: 'mail' },
+    ],
+  });
+  if (!pick) return false;
+  if (pick === 'copy') return copyText(message, t('share.webCopied'));
+  const url = pick === 'whatsapp' ? `https://wa.me/?text=${encodeURIComponent(message)}` : `mailto:?body=${encodeURIComponent(message)}`;
+  return openOutside(url);
+}
+
+/** Opens a link in a new tab (or the mail app). False when the browser blocked it. */
+export function openOutside(url: string): boolean {
+  if (typeof window === 'undefined') return false;
+  if (url.startsWith('mailto:')) {
+    window.location.href = url;
+    return true;
+  }
+  window.open(url, '_blank', 'noopener,noreferrer');
+  return true;
 }

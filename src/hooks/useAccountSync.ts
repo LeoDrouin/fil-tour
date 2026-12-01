@@ -35,8 +35,12 @@ export function useAccountSync(): void {
       // locking a paying user out until the network comes back.
       const known = owner === userId ? profile.profile.lastPlan : undefined;
       const plan = account?.plan ?? known ?? 'free';
+      // Offline (account not read): the username this device already knows for it, rather
+      // than asking to pick one again. Only a read account with no username asks.
+      const knownName = owner === userId ? profile.profile.name.trim() || null : null;
+      const username = account ? account.username : knownName;
       profile.update({ accountId: userId, ...(account ? { lastPlan: account.plan } : {}), ...(account?.username ? { name: account.username } : {}) });
-      useAccountStore.getState().set({ userId, username: account?.username ?? null, plan, isAdmin: account?.isAdmin ?? false, aiBonus: account?.aiBonus ?? 0, loaded: true });
+      useAccountStore.getState().set({ userId, username, plan, isAdmin: account?.isAdmin ?? false, aiBonus: account?.aiBonus ?? 0, loaded: true });
     })();
     return () => {
       alive = false;

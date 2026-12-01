@@ -29,7 +29,7 @@ export default function Goals(): React.ReactElement {
     : [colors.primaryStrong, '#B054C9', 'rgba(20,18,26,0.9)'];
 
   return (
-    <Screen
+    <Screen wide
       back
       navTitle={t('goals.title')}
       testID="screen-goals"

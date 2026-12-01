@@ -1,8 +1,8 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createJSONStorage } from 'zustand/middleware';
+import { kv } from './kv';
 
-/** Single persistence adapter for every store (device-local only). */
-export const persistStorage = createJSONStorage(() => AsyncStorage);
+/** Single persistence adapter for every store (device-local; see kv.ts). */
+export const persistStorage = createJSONStorage(() => kv);
 
 export const STORE_KEYS = {
   profile: 'fil.profile.v2',

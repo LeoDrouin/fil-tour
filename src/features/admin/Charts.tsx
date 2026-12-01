@@ -87,7 +87,9 @@ export function DailyColumns({
       <Pressable
         depth="none"
         onPress={(e) => {
-          const i = slotAt(e.nativeEvent.locationX, width, data.length);
+          // Browsers give the click's position as offsetX (react-native-web has no locationX for a click).
+          const native = e.nativeEvent as typeof e.nativeEvent & { offsetX?: number };
+          const i = slotAt(native.locationX ?? native.offsetX ?? -1, width, data.length);
           setSelected((cur) => (i < 0 || cur === i ? null : i));
         }}
         accessibilityRole="image"

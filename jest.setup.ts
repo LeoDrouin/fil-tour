@@ -39,3 +39,18 @@ jest.mock('expo-font', () => ({
   isLoaded: jest.fn(() => true),
   loadAsync: jest.fn(() => Promise.resolve()),
 }));
+// The phone's keychain, kept in memory (jest-expo's stand-in forgets what it's given).
+jest.mock('expo-secure-store', () => {
+  const items = new Map<string, string>();
+  return {
+    getItemAsync: jest.fn((k: string) => Promise.resolve(items.get(k) ?? null)),
+    setItemAsync: jest.fn((k: string, v: string) => {
+      items.set(k, v);
+      return Promise.resolve();
+    }),
+    deleteItemAsync: jest.fn((k: string) => {
+      items.delete(k);
+      return Promise.resolve();
+    }),
+  };
+});

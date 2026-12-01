@@ -9,7 +9,6 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { Directory, File, Paths } from 'expo-file-system';
 import type { ImageInput } from './ai/schemas';
 import { planAIImage } from './imagePlan';
-import { makeId } from '@/utils/id';
 import { t } from '@/i18n';
 
 export interface PickedImage {
@@ -98,10 +97,48 @@ function original(asset: ImagePicker.ImagePickerAsset): PickedImage | null {
 }
 
 /**
+ * Computer: the browser's file chooser. (expo-image-picker's web version
+ * crashes in Firefox, which reports the choice twice.) Resolves the chosen
+ * files, or null when the chooser is closed without choosing.
+ */
+// Blob, not File: this module's File is expo-file-system's.
+export function chooseFiles(accept: string, multiple: boolean): Promise<Blob[] | null> {
+  return new Promise((resolve) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = accept;
+    input.multiple = multiple;
+    input.style.display = 'none';
+    document.body.appendChild(input);
+    let done = false;
+    const finish = (files: Blob[] | null) => {
+      if (done) return;
+      done = true;
+      input.remove();
+      window.removeEventListener('focus', onFocus);
+      resolve(files);
+    };
+    input.addEventListener('change', () => finish(input.files?.length ? Array.from(input.files) : null));
+    // Firefox can report "cancel" right before the choice itself: a moment's wait settles it.
+    input.addEventListener('cancel', () => setTimeout(() => finish(input.files?.length ? Array.from(input.files) : null), 400));
+    // Browsers without the "cancel" event: the window gets the focus back when the chooser closes.
+    const onFocus = () => setTimeout(() => finish(input.files?.length ? Array.from(input.files) : null), 1000);
+    window.addEventListener('focus', onFocus);
+    input.click();
+  });
+}
+
+/**
  * `onPicked` runs as soon as the picker closes, with the number of images
  * chosen, so the screen can show them as "preparing" while they're read.
  */
 export async function pickImages(max: number, onPicked?: (count: number) => void): Promise<PickResult> {
+  if (Platform.OS === 'web') {
+    const files = await chooseFiles('image/*', max > 1);
+    if (!files?.length) return { ok: false, reason: 'cancelled', message: t('images.none') };
+    onPicked?.(Math.min(files.length, max));
+    return imagesFromBrowserFiles(files, max);
+  }
   let result: ImagePicker.ImagePickerResult;
   try {
     result = await ImagePicker.launchImageLibraryAsync({
@@ -133,6 +170,30 @@ export async function pickImages(max: number, onPicked?: (count: number) => void
   return checked(images, max);
 }
 
+/**
+ * Computer: images dropped onto Fil or pasted (Ctrl+V), prepared the same way
+ * as picked ones. Files that aren't images are skipped.
+ */
+export async function imagesFromBrowserFiles(files: readonly Blob[], max: number): Promise<PickResult> {
+  const pictures = files.filter((f) => f.type.startsWith('image/')).slice(0, max);
+  if (pictures.length === 0) return { ok: false, reason: 'unsupported', message: t('images.notImage') };
+  const urls: string[] = [];
+  try {
+    const images: PickedImage[] = [];
+    for (const file of pictures) {
+      const url = URL.createObjectURL(file);
+      urls.push(url);
+      images.push(...(await withTimeout(prepareForAI(url, 0, 0), PREPARE_TIMEOUT_MS)));
+    }
+    return checked(images, max);
+  } catch {
+    return { ok: false, reason: 'error', message: t('images.unreadable') };
+  } finally {
+    // The prepared copies are data of their own: the files' addresses can go.
+    setTimeout(() => urls.forEach((u) => URL.revokeObjectURL(u)), 30_000);
+  }
+}
+
 /** Pieces must fit in the slots left, and each must stay under the size limit. */
 function checked(images: PickedImage[], max: number): PickResult {
   if (images.length > max) return { ok: false, reason: 'too_large', message: t('images.tooLong') };
@@ -158,19 +219,57 @@ function avatarDir(): Directory {
   return new Directory(Paths.document, 'avatars');
 }
 
-/** Lets the user choose a square profile photo, stored privately on device. */
+/** Side of a stored profile photo: sharp on a large avatar, ~15-25 KB. */
+export const AVATAR_PX = 320;
+
 /**
- * Lets the user pick a square photo and keeps a private copy. Resolves null
- * when they cancel; throws a readable message when the photos can't be opened.
+ * A profile photo as a small JPEG kept inside the person's record (data URI),
+ * so it travels with the encrypted sync to the user's other devices.
+ * Off-centre pictures are cut to their middle square first.
+ */
+export async function avatarThumbnail(uri: string, width = 0, height = 0): Promise<string> {
+  if (!(width > 0 && height > 0)) {
+    const probe = await ImageManipulator.manipulate(uri).renderAsync();
+    width = probe.width;
+    height = probe.height;
+  }
+  const side = Math.min(width, height);
+  const context = ImageManipulator.manipulate(uri);
+  if (width !== height) context.crop({ originX: Math.floor((width - side) / 2), originY: Math.floor((height - side) / 2), width: side, height: side });
+  if (side > AVATAR_PX) context.resize({ width: AVATAR_PX, height: AVATAR_PX });
+  const rendered = await context.renderAsync();
+  const out = await rendered.saveAsync({ format: SaveFormat.JPEG, compress: 0.72, base64: true });
+  const data = out.base64?.replace(/^data:[^;]+;base64,/, '');
+  if (!data) throw new Error('photo not rendered');
+  return `data:image/jpeg;base64,${data}`;
+}
+
+/**
+ * Lets the user pick a photo and returns it as a small stored thumbnail.
+ * Resolves null when they cancel; throws a readable message when the photos
+ * can't be opened or the picture can't be read.
  */
 export async function pickAvatar(): Promise<string | null> {
+  if (Platform.OS === 'web') {
+    const file = (await chooseFiles('image/*', false))?.[0];
+    if (!file) return null;
+    if (!file.type.startsWith('image/')) throw new Error(t('images.notImage'));
+    const url = URL.createObjectURL(file);
+    try {
+      return await withTimeout(avatarThumbnail(url), PREPARE_TIMEOUT_MS);
+    } catch {
+      throw new Error(t('images.unreadable'));
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
   let result: ImagePicker.ImagePickerResult;
   try {
     result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
       allowsEditing: true,
       aspect: [1, 1],
-      quality: 0.7,
+      quality: 0.9,
       exif: false,
     });
   } catch {
@@ -178,18 +277,33 @@ export async function pickAvatar(): Promise<string | null> {
   }
   const asset = result.canceled ? undefined : result.assets[0];
   if (!asset) return null;
-  if (Platform.OS === 'web') return asset.uri;
   try {
-    const dir = avatarDir();
-    if (!dir.exists) dir.create({ intermediates: true });
-    const dest = new File(dir, `${makeId('a')}.jpg`);
-    new File(asset.uri).copy(dest);
-    return dest.uri;
+    return await withTimeout(avatarThumbnail(asset.uri, asset.width, asset.height), PREPARE_TIMEOUT_MS);
   } catch {
-    return asset.uri;
+    throw new Error(t('images.unreadable'));
   }
 }
 
+/**
+ * Photos chosen before version 2.1 were files in the app's folder: they are
+ * turned into thumbnails once (so they sync too) and the files removed.
+ * Returns the new value for each photo it could convert.
+ */
+export async function convertLegacyPhotos(uris: readonly string[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  if (Platform.OS === 'web') return out;
+  for (const uri of uris) {
+    if (uri.startsWith('data:')) continue;
+    try {
+      out.set(uri, await withTimeout(avatarThumbnail(uri), PREPARE_TIMEOUT_MS));
+    } catch {
+      // Unreadable (file gone): left as is; the avatar shows initials instead.
+    }
+  }
+  return out;
+}
+
+/** Removes a photo file left by an earlier version (thumbnails need no cleanup). */
 export function deleteStoredPhoto(uri: string): void {
   if (Platform.OS === 'web' || !uri.includes('/avatars/')) return;
   try {

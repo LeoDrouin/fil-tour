@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { useDesktop } from '@/design/responsive';
 import { ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { colors } from '@/design/colors';
@@ -48,7 +49,9 @@ export function Chip({ label, selected = false, onPress, icon, accent = colors.p
 }
 
 export function ChipRow({ children, style, scroll = true }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; scroll?: boolean }): React.ReactElement {
-  if (!scroll) return <View style={[styles.wrap, style]}>{children}</View>;
+  // A computer has room, and a mouse can't swipe sideways: the chips wrap onto lines.
+  const desktop = useDesktop();
+  if (!scroll || desktop) return <View style={[styles.wrap, style]}>{children}</View>;
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.row, style]} keyboardShouldPersistTaps="handled">
       {children}

@@ -2,14 +2,15 @@
  * Cross-store actions and AI context builders. Screens call these instead of
  * reaching into several stores, so deletion stays complete and consistent.
  */
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { kv } from './kv';
 import type { Person, StageId, UserProfile } from '@/domain/types';
 import { APP_LABEL } from '@/domain/types';
 import { STAGE_LABEL } from '@/domain/stage';
 import { isUpcomingDate } from '@/domain/dateWindow';
 import { replyOutcomes, worksBest } from '@/domain/outcomes';
 import type { PersonContext, StyleContext, Turn } from '@/services/ai/schemas';
-import { deleteBackup, forgetCode } from '@/services/backup';
+import { forgetCode } from '@/services/backup';
+import { deleteCloudCopy, forgetSyncState } from '@/services/sync/sync';
 import { deleteStoredPhoto, deleteAllStoredPhotos } from '@/services/images';
 import { signOut } from '@/services/supabase';
 import { usePeopleStore } from './peopleStore';
@@ -54,15 +55,20 @@ export function resetLocalData({ keepIntro = false }: { keepIntro?: boolean } = 
   if (!keepIntro) useIntroStore.getState().reset();
   deleteAllStoredPhotos();
   void forgetCode().catch(() => undefined);
+  void forgetSyncState().catch(() => undefined);
 }
 
-/** Wipes everything Fil stores on this device, the cloud backup included, and signs out. */
+/**
+ * Wipes everything Fil stores on this device and the cloud copy, and signs
+ * out. The user's other devices see the cloud copy gone and wipe theirs too
+ * (services/sync).
+ */
 export async function deleteAllData(): Promise<void> {
-  await deleteBackup().catch(() => undefined);
+  await deleteCloudCopy().catch(() => undefined);
   await forgetCode().catch(() => undefined);
   await signOut().catch(() => undefined);
   resetLocalData();
-  await AsyncStorage.clear();
+  await kv.clear();
 }
 
 export function styleContext(profile: UserProfile): StyleContext {

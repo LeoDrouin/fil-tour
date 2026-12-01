@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { colors } from '@/design/colors';
 import { radius, space } from '@/design/layout';
+import { useDesktop } from '@/design/responsive';
 import { PAID_PLANS, PLAN_INFO } from '@/domain/plans';
 import { PLAN_STYLE, PlanBadge } from '@/features/plans/PlanBadge';
 import { planBenefits, planPrice } from '@/features/plans/planInfo';
@@ -15,6 +16,7 @@ import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 
 export default function Plans(): React.ReactElement {
+  const desktop = useDesktop();
   const session = useSession();
   const current = usePlan();
   // The plan shown as "yours" is read again on every visit: it may have just changed.
@@ -25,7 +27,7 @@ export default function Plans(): React.ReactElement {
   );
 
   return (
-    <Screen back title={t('plans.title')} subtitle={t('plans.subtitle')} testID="screen-plans">
+    <Screen wide back title={t('plans.title')} subtitle={t('plans.subtitle')} testID="screen-plans">
       {!session ? (
         <View style={styles.signedOut}>
           <Text variant="small" color="textSecondary">
@@ -44,11 +46,13 @@ export default function Plans(): React.ReactElement {
         </View>
       ) : null}
 
+      {/* A computer shows the three plans side by side, to compare at a glance. */}
+      <View style={desktop ? styles.row : styles.column}>
       {PAID_PLANS.map((plan) => {
         const isCurrent = !!session && plan === current;
         const accent = PLAN_STYLE[plan].fg;
         return (
-          <View key={plan} style={[styles.card, isCurrent && { borderColor: accent }]} testID={`plan-${plan}`}>
+          <View key={plan} style={[styles.card, desktop && styles.cardDesktop, isCurrent && { borderColor: accent }]} testID={`plan-${plan}`}>
             <View style={styles.head}>
               <PlanBadge plan={plan} size="md" />
               {isCurrent ? (
@@ -72,10 +76,12 @@ export default function Plans(): React.ReactElement {
                 </View>
               ))}
             </View>
+            {desktop ? <View style={styles.flex} /> : null}
             {!isCurrent ? <Button label={t('plans.soon')} variant="secondary" full disabled onPress={() => undefined} /> : null}
           </View>
         );
       })}
+      </View>
     </Screen>
   );
 }
@@ -89,4 +95,7 @@ const styles = StyleSheet.create({
   currentFree: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.md, backgroundColor: colors.surface },
   benefit: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   flex: { flex: 1 },
+  column: { gap: space.xxl },
+  row: { flexDirection: 'row', alignItems: 'stretch', gap: space.lg },
+  cardDesktop: { flex: 1, minWidth: 0 },
 });

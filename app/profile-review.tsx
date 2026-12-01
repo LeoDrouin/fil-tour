@@ -40,7 +40,7 @@ export default function ProfileReview(): React.ReactElement {
   const task = useAITask('profileReview');
   const data = task.data;
 
-  const { add, preparing } = useScreenshotPick(6, images.length, setImages);
+  const { add, preparing, dragging } = useScreenshotPick(6, images.length, setImages);
 
   const run = async () => {
     const out = await task.run({ task: 'profileReview', images: images.map((i) => i.input), bio: bio.trim(), prompts: prompts.trim(), style: styleContext(profile) });
@@ -61,7 +61,7 @@ export default function ProfileReview(): React.ReactElement {
 
   return (
     <Screen back keyboard title={t('review.title')} subtitle={t('review.subtitle')} testID="screen-profile-review">
-      <ScreenshotPicker max={6} title={t('review.yourProfile')} hint={t('review.hint')} images={images} onAdd={add} preparing={preparing} onRemove={(i) => setImages((p) => p.filter((_, idx) => idx !== i))} />
+      <ScreenshotPicker max={6} title={t('review.yourProfile')} hint={t('review.hint')} images={images} onAdd={add} preparing={preparing} dragging={dragging} onRemove={(i) => setImages((p) => p.filter((_, idx) => idx !== i))} />
       <TextField label={t('review.bio')} placeholder={t('review.bioPlaceholder')} value={bio} onChangeText={setBio} multiline minHeight={80} maxLength={2000} />
       <TextField label={t('review.prompts')} placeholder={t('review.promptsPlaceholder')} value={prompts} onChangeText={setPrompts} multiline minHeight={80} maxLength={3000} />
       <Button testID="review-run" label={data ? t('review.again') : t('review.run')} icon="zap" size="lg" full disabled={!canRun} loading={task.status === 'loading'} onPress={run} />

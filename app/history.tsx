@@ -25,7 +25,7 @@ export default function History(): React.ReactElement {
   const [tab, setTab] = useState<'favorites' | 'history'>(favorites.length ? 'favorites' : 'history');
 
   return (
-    <Screen back title={t('history.title')} subtitle={t('history.subtitle')} testID="screen-history">
+    <Screen wide back title={t('history.title')} subtitle={t('history.subtitle')} testID="screen-history">
       <Segmented accessibilityLabel={t('history.show')} value={tab} onChange={setTab} options={[{ value: 'favorites', label: t('history.favorites', { count: favorites.length }) }, { value: 'history', label: t('history.all', { count: entries.length }) }]} />
       {tab === 'favorites' ? (
         favorites.length === 0 ? (

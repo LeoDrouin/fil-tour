@@ -57,7 +57,7 @@ export default function AdminDashboard(): React.ReactElement {
   const { data, error, loading, refreshing, updatedAt, reload } = useAdminLoad<AdminOverview>(load, REFRESH_MS);
 
   return (
-    <Screen
+    <Screen wide
       back
       title={t('admin.title')}
       subtitle={t('admin.subtitle')}

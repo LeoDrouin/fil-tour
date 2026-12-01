@@ -106,6 +106,7 @@ export const en = {
   'bubble.you': 'You',
   'bubble.at': ', at {time}',
   'bubble.hint': 'Long-press for options',
+  'bubble.hint@web': 'Right-click for options',
 
   'reading.nav': 'Reading',
   'reading.title': 'Reading {name}',
@@ -120,7 +121,7 @@ export const en = {
   'reading.signals': 'Signals',
   'reading.howShow': 'How it’s calculated',
   'reading.howHide': 'Hide details',
-  'reading.howIntro': 'Every score is 0–100 and computed on your phone from the messages you added: length, questions, laughs and emoji, and reply times. They describe effort and rhythm, not feelings or a probability. “—” means there isn’t enough to read yet.',
+  'reading.howIntro': 'Every score is 0–100 and computed on your device from the messages you added: length, questions, laughs and emoji, and reply times. They describe effort and rhythm, not feelings or a probability. “—” means there isn’t enough to read yet.',
   'reading.metricA11y': '{label}: {value}. {note}',
   'reading.noData': 'not enough data',
   'reading.outOf': '{value} out of 100',
@@ -138,6 +139,7 @@ export const en = {
   'reading.recently': 'Recently',
 
   'memories.subtitle': 'What Fil knows about {name}. Tap to edit, star what matters.',
+  'memories.subtitle@web': 'What Fil knows about {name}. Click to edit, star what matters.',
   'memories.empty.title': 'Nothing remembered yet',
   'memories.empty.body': 'Add details you don’t want to forget. Fil also picks them up from screenshots.',
   'memories.important': 'Important',
@@ -166,6 +168,7 @@ export const en = {
 
   'story.title': 'Your story',
   'story.subtitle': 'Everything that happened with {name}. Long-press a moment you added to remove it.',
+  'story.subtitle@web': 'Everything that happened with {name}. Right-click a moment you added to remove it.',
   'story.add': 'Add a moment',
   'story.added': 'Added to the timeline',
   'story.removeTitle': 'Remove this moment?',
@@ -189,7 +192,7 @@ export const en = {
   'menu.clear': 'Clear conversation',
   'menu.clearHint': 'Keeps the person and memories',
   'menu.clearTitle': 'Clear the conversation?',
-  'menu.clearMessage': 'All messages with {name} will be removed from this device.',
+  'menu.clearMessage': 'All messages with {name} will be removed, on all your synced devices.',
   'menu.clearConfirm': 'Clear messages',
   'menu.cleared': 'Conversation cleared',
   'menu.delete': 'Delete {name}',
@@ -200,7 +203,7 @@ export const en = {
   'menu.back': '{name} is back',
   'menu.undo': 'Undo',
   'menu.deleteTitle': 'Delete {name}?',
-  'menu.deleteMessage': 'This permanently removes their conversation, memories, dates, timeline and any AI history about them from this device.',
+  'menu.deleteMessage': 'This permanently removes their conversation, memories, dates, timeline and any AI history about them, on all your synced devices.',
   'menu.deleteConfirm': 'Delete permanently',
   'menu.deleted': '{name} deleted',
 } as const;
@@ -312,6 +315,7 @@ export const fr: Record<keyof typeof en, string> = {
   'bubble.you': 'Toi',
   'bubble.at': ', à {time}',
   'bubble.hint': 'Appui long pour les options',
+  'bubble.hint@web': 'Clic droit pour les options',
 
   'reading.nav': 'Lecture',
   'reading.title': 'Lecture : {name}',
@@ -326,7 +330,7 @@ export const fr: Record<keyof typeof en, string> = {
   'reading.signals': 'Signaux',
   'reading.howShow': 'Comment c’est calculé',
   'reading.howHide': 'Masquer les détails',
-  'reading.howIntro': 'Chaque score va de 0 à 100 et est calculé sur ton téléphone à partir des messages ajoutés : longueur, questions, rires et emojis, temps de réponse. Ils décrivent l’effort et le rythme, pas des sentiments ni une probabilité. « — » veut dire qu’il n’y a pas encore assez à lire.',
+  'reading.howIntro': 'Chaque score va de 0 à 100 et est calculé sur ton appareil à partir des messages ajoutés : longueur, questions, rires et emojis, temps de réponse. Ils décrivent l’effort et le rythme, pas des sentiments ni une probabilité. « — » veut dire qu’il n’y a pas encore assez à lire.',
   'reading.metricA11y': '{label} : {value}. {note}',
   'reading.noData': 'pas assez de données',
   'reading.outOf': '{value} sur 100',
@@ -344,6 +348,7 @@ export const fr: Record<keyof typeof en, string> = {
   'reading.recently': 'Récemment',
 
   'memories.subtitle': 'Ce que Fil sait de {name}. Touche pour modifier, mets une étoile à ce qui compte.',
+  'memories.subtitle@web': 'Ce que Fil sait de {name}. Clique pour modifier, mets une étoile à ce qui compte.',
   'memories.empty.title': 'Rien de retenu pour l’instant',
   'memories.empty.body': 'Ajoute les détails que tu ne veux pas oublier. Fil les repère aussi dans les captures.',
   'memories.important': 'Important',
@@ -372,6 +377,7 @@ export const fr: Record<keyof typeof en, string> = {
 
   'story.title': 'Votre histoire',
   'story.subtitle': 'Tout ce qui s’est passé avec {name}. Appui long sur un moment que tu as ajouté pour le supprimer.',
+  'story.subtitle@web': 'Tout ce qui s’est passé avec {name}. Clic droit sur un moment que tu as ajouté pour le supprimer.',
   'story.add': 'Ajouter un moment',
   'story.added': 'Ajouté à la chronologie',
   'story.removeTitle': 'Supprimer ce moment ?',
@@ -395,7 +401,7 @@ export const fr: Record<keyof typeof en, string> = {
   'menu.clear': 'Effacer la conversation',
   'menu.clearHint': 'Garde la personne et les souvenirs',
   'menu.clearTitle': 'Effacer la conversation ?',
-  'menu.clearMessage': 'Tous les messages avec {name} seront supprimés de ce téléphone.',
+  'menu.clearMessage': 'Tous les messages avec {name} seront supprimés, sur tous tes appareils synchronisés.',
   'menu.clearConfirm': 'Effacer les messages',
   'menu.cleared': 'Conversation effacée',
   'menu.delete': 'Supprimer {name}',
@@ -406,7 +412,7 @@ export const fr: Record<keyof typeof en, string> = {
   'menu.back': '{name} est de retour',
   'menu.undo': 'Annuler',
   'menu.deleteTitle': 'Supprimer {name} ?',
-  'menu.deleteMessage': 'Cela supprime définitivement sa conversation, ses souvenirs, vos dates, la chronologie et tout l’historique IA la concernant de ce téléphone.',
+  'menu.deleteMessage': 'Cela supprime définitivement sa conversation, ses souvenirs, vos dates, la chronologie et tout l’historique IA la concernant, sur tous tes appareils synchronisés.',
   'menu.deleteConfirm': 'Supprimer définitivement',
   'menu.deleted': 'Fiche de {name} supprimée',
 };

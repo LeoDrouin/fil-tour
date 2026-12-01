@@ -10,6 +10,7 @@ import { MessageBubble } from '@/features/conversation/MessageBubble';
 import { copyText } from '@/services/clipboard';
 import { haptics } from '@/services/haptics';
 import { usePeopleStore, usePerson } from '@/state/peopleStore';
+import { enterToSend } from '@/ui/enterToSend';
 import { toast } from '@/state/toastStore';
 import { makeId } from '@/utils/id';
 import { isSameDay, longDate } from '@/utils/time';
@@ -113,6 +114,7 @@ export default function ConversationScreen(): React.ReactElement {
           maxFontSizeMultiplier={maxFontScale}
           accessibilityLabel={t('chat.inputA11y')}
           inputAccessoryViewID={doneBar.id}
+          {...enterToSend(log)}
           style={styles.input}
         />
         {doneBar.bar}

@@ -16,7 +16,8 @@ import { HELP_ICON, HELP_LABEL, OBJECTIVE_OPTIONS } from '@/features/onboarding/
 import { haptics } from '@/services/haptics';
 import { useHardwareBack } from '@/hooks/useHardwareBack';
 import { requestNotificationPermission } from '@/services/notifications';
-import { backupInfo, savedCode } from '@/services/backup';
+import { savedCode } from '@/services/backup';
+import { cloudInfo } from '@/services/sync/sync';
 import { shortDate } from '@/utils/time';
 import { addSamplePerson } from '@/state/actions';
 import { useProfileStore } from '@/state/profileStore';
@@ -72,11 +73,11 @@ export default function Onboarding(): React.ReactElement {
   const [step, setStep] = useState(0);
   const keyboardOpen = useKeyboardOpen();
   const scroller = useRef<ScrollView>(null);
-  // Signed in on a new phone with a cloud backup: offer it before starting from scratch.
+  // Signed in on a new device of an account that already syncs: offer its data before starting from scratch.
   const [backupAt, setBackupAt] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
-    void Promise.all([backupInfo().catch(() => null), savedCode().catch(() => null)]).then(([info, code]) => {
+    void Promise.all([cloudInfo().catch(() => null), savedCode().catch(() => null)]).then(([info, code]) => {
       if (alive && info && !code) setBackupAt(info.at);
     });
     return () => {

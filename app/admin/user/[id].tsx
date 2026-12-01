@@ -89,7 +89,7 @@ export default function AdminUser(): React.ReactElement {
 
   if (!user) {
     return (
-      <Screen back title={t('admin.user.title')} testID="screen-admin-user">
+      <Screen wide back title={t('admin.user.title')} testID="screen-admin-user">
         {error ? <AdminError reason={error} onRetry={() => void reload()} /> : <AdminSkeleton testID="admin-user-loading" />}
       </Screen>
     );
@@ -158,7 +158,7 @@ export default function AdminUser(): React.ReactElement {
   addStat('notifications', typeof s.notifications === 'boolean' ? (s.notifications ? t('admin.stat.on') : t('admin.stat.off')) : null);
 
   return (
-    <Screen
+    <Screen wide
       back
       keyboard
       title={name}

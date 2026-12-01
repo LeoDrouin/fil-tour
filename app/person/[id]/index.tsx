@@ -75,7 +75,7 @@ export default function PersonScreen(): React.ReactElement {
 
   if (!reading) {
     return (
-      <Screen back>
+      <Screen wide back>
         <EmptyState mood="worried" title={t('common.personNotFound')} body={t('common.maybeDeleted')} action={{ label: t('common.backToPeople'), onPress: () => router.replace('/(tabs)/people') }} />
       </Screen>
     );
@@ -113,7 +113,7 @@ export default function PersonScreen(): React.ReactElement {
   const met = person.channel !== person.source ? t('person.metNow', { app: APP_LABEL[person.source], channel: APP_LABEL[person.channel] }) : t('person.met', { app: APP_LABEL[person.source] });
 
   return (
-    <Screen
+    <Screen wide
       back
       navTitle={person.name}
       testID="screen-person"

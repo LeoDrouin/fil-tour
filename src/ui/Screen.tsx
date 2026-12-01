@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNetInfo } from '@react-native-community/netinfo';
 import { colors } from '@/design/colors';
 import { size, space } from '@/design/layout';
+import { DESKTOP_CONTENT_MAX, DESKTOP_READING_MAX, useDesktop } from '@/design/responsive';
 import { FIL_OVERHANG } from '@/features/shell/TabBar';
 import { IconButton } from './IconButton';
 import { ToastHost } from './ToastHost';
@@ -73,6 +74,8 @@ interface ScreenProps {
   children: React.ReactNode;
   contentStyle?: StyleProp<ViewStyle>;
   refreshControl?: React.ReactElement<RefreshControlProps>;
+  /** On a computer: a wide page (dashboards, lists in columns) instead of a reading-width one. */
+  wide?: boolean;
   testID?: string;
 }
 
@@ -127,7 +130,9 @@ function useIosKeyboardRoom(enabled: boolean, inSheet: boolean, root: React.RefO
  * above it, so tab screens keep that overhang clear plus breathing room.
  */
 export function useTabBarInset(): number {
-  return FIL_OVERHANG + space.xl;
+  const desktop = useDesktop();
+  // A computer has no tab bar (the sidebar is on the side).
+  return desktop ? space.x3 : FIL_OVERHANG + space.xl;
 }
 
 export function Screen({
@@ -148,8 +153,13 @@ export function Screen({
   children,
   contentStyle,
   refreshControl,
+  wide,
   testID,
 }: ScreenProps): React.ReactElement {
+  const desktop = useDesktop();
+  // On a computer the column is wider and the top bar lines up with it.
+  const columnMax = desktop ? ((wide ?? tab) ? DESKTOP_CONTENT_MAX : DESKTOP_READING_MAX) : size.contentMax;
+  const column = desktop ? { maxWidth: columnMax } : null;
   const safeInsets = useSafeAreaInsets();
   // An iPhone card already starts below the status bar: no room to leave for it.
   const inSheet = useInSheet();
@@ -169,7 +179,8 @@ export function Screen({
   // the bar), and only by what it takes: a field already in view never moves.
   const reveal = useCallback(
     (field: Measurable | null, again = Platform.OS === 'android') => {
-      if (!field || !scroll) return;
+      // Browsers bring a focused field into view themselves (and have no keyboard metrics to read).
+      if (!field || !scroll || Platform.OS === 'web') return;
       try {
         // Everything is measured against the scroll area itself, in the same
         // coordinates as the field: on Android, window coordinates leave out the
@@ -234,6 +245,38 @@ export function Screen({
     });
   }, [navigation, scroll, scrollRef, y]);
 
+  // Computer: the window's title follows the page; Escape goes back (or closes),
+  // like the back / x button. A first Escape in a text field only leaves the field.
+  const pageTitle = navTitle ?? title;
+  const canLeave = !!(back || close);
+  const leaveRef = useRef<() => void>(() => undefined);
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined' || !navigation) return;
+    // After the root layout's own "Fil" for the new address (app/_layout.tsx), hence the timeout.
+    const name = () => {
+      if (navigation.isFocused()) setTimeout(() => (document.title = pageTitle ? `${pageTitle} · Fil` : 'Fil'), 0);
+    };
+    name();
+    const unsub = navigation.addListener('focus', name);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || !canLeave || !navigation.isFocused()) return;
+      // A dialog or menu is open: Escape is for it.
+      if (document.querySelector('[aria-modal="true"]')) return;
+      const el = document.activeElement as HTMLElement | null;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) {
+        el.blur();
+        return;
+      }
+      e.preventDefault();
+      leaveRef.current();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      unsub();
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [navigation, pageTitle, canLeave]);
+
   const onScroll = useAnimatedScrollHandler((e) => {
     y.value = e.contentOffset.y;
   });
@@ -258,6 +301,7 @@ export function Screen({
     if (onBack) onBack();
     else goBack('/');
   };
+  leaveRef.current = handleBack;
 
   const header = title ? (
     <View style={styles.titleBlock}>
@@ -284,18 +328,18 @@ export function Screen({
       scrollEventThrottle={16}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="interactive"
-      showsVerticalScrollIndicator={false}
+      showsVerticalScrollIndicator={desktop}
       refreshControl={refreshControl}
-      contentContainerStyle={[styles.content, { paddingTop: topPad, paddingBottom: bottomPad }]}
+      contentContainerStyle={[styles.content, desktop && styles.contentDesktop, { paddingTop: topPad, paddingBottom: bottomPad }]}
     >
-      <View style={[styles.column, contentStyle]}>
+      <View style={[styles.column, column, contentStyle]}>
         {header}
         {children}
       </View>
     </Animated.ScrollView>
   ) : (
-    <View style={[styles.fill, styles.fixed, { paddingTop: topPad }]}>
-      <View style={[styles.column, styles.fill, contentStyle]}>
+    <View style={[styles.fill, styles.fixed, desktop && styles.contentDesktop, { paddingTop: topPad }]}>
+      <View style={[styles.column, column, styles.fill, contentStyle]}>
         {header}
         {children}
       </View>
@@ -312,7 +356,7 @@ export function Screen({
       {footer && !(keyboardOpen && footerOnKeyboard === 'hide') ? (
         // Above an open keyboard the home-indicator inset would only leave a gap.
         <View ref={footerRef} style={[styles.footer, { paddingBottom: tab ? tabInset : keyboardOpen ? space.sm : Math.max(insets.bottom, space.md) }]}>
-          <View style={styles.column}>{footer}</View>
+          <View style={[styles.column, column]}>{footer}</View>
         </View>
       ) : null}
     </>
@@ -342,7 +386,7 @@ export function Screen({
             {Platform.OS === 'ios' ? <BlurView intensity={40} tint="dark" style={StyleSheet.absoluteFill} /> : null}
             <View style={[StyleSheet.absoluteFill, styles.barTint, Platform.OS !== 'ios' && styles.barSolid]} />
           </Animated.View>
-          <View style={styles.barRow} pointerEvents="box-none">
+          <View style={[styles.barRow, desktop && [styles.barRowDesktop, { maxWidth: columnMax + 2 * space.xxl }]]} pointerEvents="box-none">
             <View style={styles.barSide}>
               {back || close ? (
                 <IconButton icon={close ? 'x' : 'chevron-left'} label={close ? t('common.close') : t('common.back')} variant="filled" onPress={handleBack} testID="nav-back" />
@@ -374,6 +418,7 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   fixed: { paddingHorizontal: space.xl },
   content: { paddingHorizontal: space.xl, flexGrow: 1 },
+  contentDesktop: { paddingHorizontal: space.x3 },
   column: { width: '100%', maxWidth: size.contentMax, alignSelf: 'center', gap: space.xxl },
   titleBlock: { gap: space.xs, paddingTop: space.sm },
   footer: {
@@ -388,6 +433,7 @@ const styles = StyleSheet.create({
   barTint: { backgroundColor: 'rgba(11,10,15,0.72)', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   barSolid: { backgroundColor: colors.bg },
   barRow: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.md },
+  barRowDesktop: { width: '100%', alignSelf: 'center', paddingHorizontal: space.lg },
   barSide: { minWidth: 88, flexDirection: 'row', alignItems: 'center' },
   barRight: { justifyContent: 'flex-end', gap: space.xs },
   barTitle: { flex: 1, alignItems: 'center' },

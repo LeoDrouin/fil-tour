@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { colors } from '@/design/colors';
 import { radius, space } from '@/design/layout';
+import { useDesktop } from '@/design/responsive';
 import { stagger } from '@/design/motion';
 import { daysLeftInMonth } from '@/domain/badges';
 import { BADGE_META, BadgeIcon, CHALLENGE_META, badgeHint, badgeName } from '@/features/goals/BadgeIcon';
@@ -16,12 +17,13 @@ import { Text } from '@/ui/Text';
 import { monthName } from '@/utils/time';
 
 export default function Badges(): React.ReactElement {
+  const desktop = useDesktop();
   const { badges, challenges, now } = useBadges();
   const earned = badges.filter((b) => b.earned).length;
   const month = monthName(now.getMonth(), true);
 
   return (
-    <Screen back title={t('badges.title')} subtitle={t('badges.subtitle')} testID="screen-badges">
+    <Screen wide back title={t('badges.title')} subtitle={t('badges.subtitle')} testID="screen-badges">
       <Section title={`${t('badges.challenges')} · ${month}`}>
         <View style={styles.monthPill}>
           <Icon name="clock" size={12} color="textSecondary" />
@@ -56,7 +58,7 @@ export default function Badges(): React.ReactElement {
       <Section title={`${t('badges.collection')} · ${t('badges.count', { earned, total: badges.length })}`}>
         <View style={styles.grid}>
           {badges.map((b, i) => (
-            <Animated.View key={b.id} entering={FadeInDown.delay(i * 30).duration(280)} style={[styles.badge, b.earned && { borderColor: `${BADGE_META[b.id].color}55` }]} testID={`badge-${b.id}`}>
+            <Animated.View key={b.id} entering={FadeInDown.delay(i * 30).duration(280)} style={[styles.badge, desktop && styles.badgeDesktop, b.earned && { borderColor: `${BADGE_META[b.id].color}55` }]} testID={`badge-${b.id}`}>
               <BadgeIcon id={b.id} earned={b.earned} size={56} />
               <Text variant="label" align="center" numberOfLines={2} color={b.earned ? 'textPrimary' : 'textSecondary'}>
                 {badgeName(b.id, b.secret)}
@@ -88,4 +90,6 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   badge: { flexBasis: '31%', alignItems: 'center', gap: 6, padding: space.md, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   badgeBar: { width: '80%', marginTop: 2 },
+  // Five to a line on a computer: the ten badges in two even rows.
+  badgeDesktop: { flexBasis: '19%', flexGrow: 1 },
 });

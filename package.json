@@ -21,7 +21,9 @@
     "test:plans-live": "jest --testPathIgnorePatterns /node_modules/ /dist/ --runTestsByPath tests/live/plans.live.test.ts",
     "test:admin-live": "jest --testPathIgnorePatterns /node_modules/ /dist/ --runTestsByPath tests/live/admin.live.test.ts",
     "test:gold-live": "jest --testPathIgnorePatterns /node_modules/ /dist/ --runTestsByPath tests/live/goldFeatures.live.test.ts",
-    "test:android": "jest --config jest.android.config.js"
+    "test:android": "jest --config jest.android.config.js",
+    "test:desktop": "playwright test --project=chrome",
+    "test:sync-live": "jest --testPathIgnorePatterns /node_modules/ /dist/ --runTestsByPath tests/live/sync.live.test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.129.0",
@@ -71,6 +73,7 @@
     "zustand": "^5.0.14"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@testing-library/react-native": "^13.3.3",
     "@types/jest": "^29.5.14",
     "@types/react": "~19.1.10",
@@ -90,7 +93,8 @@
     "testPathIgnorePatterns": [
       "/node_modules/",
       "/dist/",
-      "/tests/live/"
+      "/tests/live/",
+      "/tests/desktop/"
     ],
     "transformIgnorePatterns": [
       "node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|react-native-svg|zustand)"
