@@ -11,18 +11,19 @@
  * The stand-in server only ever holds sealed data (checked).
  */
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { ACCOUNTS, MOCK, closeCelebration, expectNoErrors, id, inDialog, onboard, resetMock, setPlan, shot, signIn, tap, txt, watchErrors } from './helpers';
+import { ACCOUNTS, closeCelebration, expectNoErrors, go, id, inDialog, MOCK, onboard, openAccount, resetMock, setPlan, shot, signIn, tap, txt, watchErrors } from './helpers';
 
-async function device(browser: Browser, width: number, height: number): Promise<Page> {
+type DeviceOptions = Parameters<Browser['newContext']>[0];
+async function device(browser: Browser, width: number, height: number, extra: DeviceOptions = {}): Promise<Page> {
   // Clipboard permissions exist only in Chromium browsers.
   const chromium = browser.browserType().name() === 'chromium';
-  const context = await browser.newContext({ viewport: { width, height }, locale: 'fr-FR', timezoneId: 'Europe/Paris', reducedMotion: 'reduce', permissions: chromium ? ['clipboard-read', 'clipboard-write'] : [] });
+  const context = await browser.newContext({ viewport: { width, height }, locale: 'fr-FR', timezoneId: 'Europe/Paris', reducedMotion: 'reduce', permissions: chromium ? ['clipboard-read', 'clipboard-write'] : [], ...extra });
   return context.newPage();
 }
 
 /** Opens the account page and syncs now (instead of waiting for the next automatic check). */
 async function syncNow(page: Page): Promise<void> {
-  await tap(page, 'sidebar-account');
+  await openAccount(page);
   await expect(id(page, 'screen-account')).toBeVisible();
   await tap(page, 'backup-now');
   await expect(txt(page, /Synchronisé/)).toBeVisible({ timeout: 20_000 });
@@ -43,11 +44,15 @@ test('two devices, one account, in sync', async ({ browser }, info) => {
   await setPlan('membre@fil.test', 'gold');
 
   // ---- The phone: data, then sync turned on ----
-  const phone = await device(browser, 1280, 860);
+  // In the phone-browser runs, "the phone" is that phone's browser; otherwise a laptop.
+  const use = info.project.use;
+  const phone = use.isMobile
+    ? await device(browser, use.viewport!.width, use.viewport!.height, { isMobile: true, hasTouch: true, userAgent: use.userAgent, deviceScaleFactor: use.deviceScaleFactor })
+    : await device(browser, 1280, 860);
   const phoneErrors = watchErrors(phone);
   await signIn(phone, 'member');
   await onboard(phone, 'example');
-  await tap(phone, 'sidebar-account');
+  await openAccount(phone);
   await expect(txt(phone, 'Synchro désactivée')).toBeVisible();
   await tap(phone, 'backup-create');
   await expect(txt(phone, 'Ton code de récupération')).toBeVisible();
@@ -80,7 +85,7 @@ test('two devices, one account, in sync', async ({ browser }, info) => {
   await expect(txt(computer, 'Cet appareil est synchronisé')).toBeVisible({ timeout: 20_000 });
   // Straight into the app (the onboarding was done on the phone), with Maya.
   await expect(id(computer, 'screen-home')).toBeVisible({ timeout: 20_000 });
-  await tap(computer, 'side-people');
+  await go(computer, 'people');
   await expect(id(computer, 'person-row-Maya')).toBeVisible();
   await shot(computer, info, 'computer-joined');
 
@@ -93,7 +98,7 @@ test('two devices, one account, in sync', async ({ browser }, info) => {
   await tap(computer, 'nav-back');
   await syncNow(computer);
   await syncNow(phone);
-  await tap(phone, 'side-people');
+  await go(phone, 'people');
   await tap(phone, 'person-row-Maya');
   await tap(phone, 'qa-conversation');
   await expect(txt(phone, 'Écrit sur l’ordinateur')).toBeVisible();
@@ -106,7 +111,7 @@ test('two devices, one account, in sync', async ({ browser }, info) => {
   await tap(phone, 'person-submit');
   await expect(txt(phone, 'Inès est dans ta liste')).toBeVisible();
   await closeCelebration(phone);
-  await tap(computer, 'side-people');
+  await go(computer, 'people');
   await expect(id(computer, 'person-row-Inès')).toBeVisible({ timeout: 45_000 });
 
   // ---- Both change while the computer is offline: everything is kept ----
@@ -117,7 +122,7 @@ test('two devices, one account, in sync', async ({ browser }, info) => {
   await computer.keyboard.type('Vue au concert');
   await tap(computer, 'person-submit');
   await tap(computer, 'nav-back');
-  await tap(phone, 'side-people');
+  await go(phone, 'people');
   await tap(phone, 'people-add');
   await id(phone, 'person-name').fill('Tom');
   await tap(phone, 'person-submit');
@@ -125,11 +130,11 @@ test('two devices, one account, in sync', async ({ browser }, info) => {
   await syncNow(phone);
   await computer.context().setOffline(false);
   // Back online: it syncs on its own.
-  await tap(computer, 'side-people');
+  await go(computer, 'people');
   await expect(id(computer, 'person-row-Tom')).toBeVisible({ timeout: 45_000 });
   await syncNow(computer);
   await syncNow(phone);
-  await tap(phone, 'side-people');
+  await go(phone, 'people');
   await tap(phone, 'person-row-Inès');
   await tap(phone, 'person-edit');
   await expect(id(phone, 'screen-edit-person')).toBeVisible();
@@ -144,13 +149,13 @@ test('two devices, one account, in sync', async ({ browser }, info) => {
   await inDialog(computer, 'Supprimer définitivement').click();
   await syncNow(computer);
   await syncNow(phone);
-  await tap(phone, 'side-people');
+  await go(phone, 'people');
   await expect(id(phone, 'person-row-Tom')).toHaveCount(0);
   await expect(id(phone, 'person-row-Inès')).toBeVisible();
   expect(await cloudCopy()).not.toMatch(/Inès|Vue au concert|Écrit sur/);
 
   // ---- A new code made on the phone: the computer asks for it ----
-  await tap(phone, 'sidebar-account');
+  await openAccount(phone);
   await tap(phone, 'backup-show-code');
   await expect(txt(phone, code)).toBeVisible();
   await tap(phone, 'nav-back');
@@ -168,7 +173,7 @@ test('two devices, one account, in sync', async ({ browser }, info) => {
       }),
   );
   await phone.reload();
-  await tap(phone, 'sidebar-account');
+  await openAccount(phone);
   await expect(id(phone, 'backup-join')).toBeVisible({ timeout: 20_000 });
   await tap(phone, 'backup-new-code');
   await expect(inDialog(phone, 'Créer un nouveau code ?')).toBeVisible();
@@ -177,7 +182,7 @@ test('two devices, one account, in sync', async ({ browser }, info) => {
   expect(code2).not.toBe(code);
   await tap(phone, 'backup-code-saved');
   await expect(txt(phone, /^Synchronisé/)).toBeVisible({ timeout: 20_000 });
-  await tap(computer, 'sidebar-account');
+  await openAccount(computer);
   await tap(computer, 'backup-now');
   await expect(txt(computer, 'Ton code a changé')).toBeVisible({ timeout: 20_000 });
   await shot(computer, info, 'code-changed');
@@ -187,7 +192,7 @@ test('two devices, one account, in sync', async ({ browser }, info) => {
 
   // ---- Everything deleted on the phone: the computer empties too ----
   await tap(phone, 'nav-back');
-  await tap(phone, 'side-you');
+  await go(phone, 'you');
   await tap(phone, 'settings-privacy');
   await tap(phone, 'delete-everything');
   await tap(phone, 'confirm-accept');
@@ -208,7 +213,7 @@ test('two devices, one account, in sync', async ({ browser }, info) => {
   expect(left).not.toMatch(/Maya|Inès/);
   // Starting over there, it's still this account's device; sync is off until turned on again.
   await onboard(computer, 'example');
-  await tap(computer, 'sidebar-account');
+  await openAccount(computer);
   await expect(txt(computer, 'Synchro désactivée')).toBeVisible();
   await tap(computer, 'backup-create');
   await tap(computer, 'backup-code-saved');

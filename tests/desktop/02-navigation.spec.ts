@@ -7,7 +7,7 @@
  * wider than the window.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { closeCelebration, expectNoErrors, pauseAutoClose, expectNoHorizontalOverflow, id, onboard, resetMock, setPlan, shot, signIn, tap, watchErrors } from './helpers';
+import { closeCelebration, expectNoErrors, expectNoHorizontalOverflow, go, id, isPhone, onboard, pauseAutoClose, resetMock, setPlan, shot, signIn, tap, watchErrors } from './helpers';
 
 type Way = 'button' | 'escape' | 'browser';
 const WAYS: Way[] = ['button', 'escape', 'browser'];
@@ -21,7 +21,10 @@ async function visit(page: Page, trigger: string | (() => Promise<void>), screen
   await expectNoHorizontalOverflow(page);
   const way = WAYS[turn++ % WAYS.length]!;
   if (way === 'button') await tap(page, 'nav-back');
-  else if (way === 'escape') {
+  else if (way === 'escape' && isPhone(page)) {
+    // A phone has no Escape key: its back / x button.
+    await tap(page, 'nav-back');
+  } else if (way === 'escape') {
     // Out of any text field first (a first Escape there only leaves the field).
     await page.locator('body').click({ position: { x: 5, y: 5 } }).catch(() => undefined);
     await page.keyboard.press('Escape');
@@ -46,11 +49,11 @@ test('sidebar, every main button, three ways back', async ({ page }, info) => {
   await page.getByText('Découvrir avec un exemple').filter({ visible: true }).click();
   await expect(id(page, 'screen-person')).toBeVisible();
   // Deeper in "people": the sidebar says so.
-  await expect(id(page, 'side-people')).toHaveAttribute('aria-current', 'page');
+  if (!isPhone(page)) await expect(id(page, 'side-people')).toHaveAttribute('aria-current', 'page');
   await expect(page).toHaveTitle(/Fil/);
-  await tap(page, 'side-home');
+  await go(page, 'home');
   await expect(id(page, 'screen-home')).toBeVisible();
-  await expect(id(page, 'side-home')).toHaveAttribute('aria-current', 'page');
+  if (!isPhone(page)) await expect(id(page, 'side-home')).toHaveAttribute('aria-current', 'page');
   await expect(page).toHaveTitle('Accueil · Fil');
   await shot(page, info, 'home');
 
@@ -73,10 +76,10 @@ test('sidebar, every main button, three ways back', async ({ page }, info) => {
     await visit(page, tool, screen, 'screen-home');
   }
   // The sidebar's own "analyze" button.
-  await visit(page, 'sidebar-analyze', 'screen-import', 'screen-home');
+  if (!isPhone(page)) await visit(page, 'sidebar-analyze', 'screen-import', 'screen-home');
 
   // ---- Fil ----
-  await tap(page, 'side-fil');
+  await go(page, 'fil');
   await expect(id(page, 'screen-fil')).toBeVisible();
   await expect(page).toHaveTitle(/Fil/);
   await shot(page, info, 'fil');
@@ -91,7 +94,8 @@ test('sidebar, every main button, three ways back', async ({ page }, info) => {
   await expect(id(page, 'screen-fil')).toBeVisible();
   // First question of the day: "Bien joué !", closed with the keyboard.
   await expect(id(page, 'celebration')).toBeVisible();
-  await page.keyboard.press('Escape');
+  if (isPhone(page)) await tap(page, 'celebration-continue');
+  else await page.keyboard.press('Escape');
   await expect(id(page, 'celebration')).toHaveCount(0);
   await closeCelebration(page);
   resume();
@@ -106,7 +110,7 @@ test('sidebar, every main button, three ways back', async ({ page }, info) => {
   }
 
   // ---- People ----
-  await tap(page, 'side-people');
+  await go(page, 'people');
   await expect(id(page, 'screen-people')).toBeVisible();
   await expect(page).toHaveTitle('Personnes · Fil');
   await shot(page, info, 'people');
@@ -124,7 +128,7 @@ test('sidebar, every main button, three ways back', async ({ page }, info) => {
   await visit(page, 'people-add', 'screen-new-person', 'screen-people');
 
   // ---- Dates ----
-  await tap(page, 'side-dates');
+  await go(page, 'dates');
   await expect(id(page, 'screen-dates')).toBeVisible();
   await shot(page, info, 'dates');
   await visit(page, () => page.getByText('Proposer un date').filter({ visible: true }).first().click(), 'screen-reply', 'screen-dates');
@@ -135,7 +139,7 @@ test('sidebar, every main button, three ways back', async ({ page }, info) => {
   await visit(page, 'dates-add', 'screen-plan-date', 'screen-dates');
 
   // ---- You ----
-  await tap(page, 'side-you');
+  await go(page, 'you');
   await expect(id(page, 'screen-you')).toBeVisible();
   await shot(page, info, 'you');
   for (const [button, screen] of [
@@ -152,10 +156,10 @@ test('sidebar, every main button, three ways back', async ({ page }, info) => {
   await visit(page, () => page.getByText('Avis sur mon profil de dating').filter({ visible: true }).click(), 'screen-profile-review', 'screen-you');
   await visit(page, () => page.getByText('Historique & favoris').filter({ visible: true }).click(), 'screen-history', 'screen-you');
   // The account button at the bottom of the sidebar.
-  await visit(page, 'sidebar-account', 'screen-account', 'screen-you');
+  if (!isPhone(page)) await visit(page, 'sidebar-account', 'screen-account', 'screen-you');
 
   // ---- Browser forward, and a reload deep in the app ----
-  await tap(page, 'side-people');
+  await go(page, 'people');
   await tap(page, 'person-row-Maya');
   await expect(id(page, 'screen-person')).toBeVisible();
   await page.goBack();
@@ -166,14 +170,20 @@ test('sidebar, every main button, three ways back', async ({ page }, info) => {
   await page.reload();
   await expect(id(page, 'screen-person')).toBeVisible({ timeout: 30_000 });
   expect(page.url()).toBe(deep);
-  await expect(id(page, 'sidebar')).toBeVisible();
-  await expect(id(page, 'side-people')).toHaveAttribute('aria-current', 'page');
+  if (!isPhone(page)) {
+    await expect(id(page, 'sidebar')).toBeVisible();
+    await expect(id(page, 'side-people')).toHaveAttribute('aria-current', 'page');
+  }
   // Back from a page opened by reload (no history in the app): its back button still leads somewhere sensible.
   await tap(page, 'nav-back');
-  await expect(id(page, 'sidebar')).toBeVisible();
+  await expect(id(page, isPhone(page) ? 'tab-home' : 'sidebar')).toBeVisible();
   await expect(id(page, 'screen-person')).toHaveCount(0);
 
-  // ---- A smaller window: icons-only sidebar, then the phone layout, then back ----
+  // ---- A smaller window: icons-only sidebar, then the phone layout, then back (computers) ----
+  if (isPhone(page)) {
+    expectNoErrors(errors);
+    return;
+  }
   await page.setViewportSize({ width: 1024, height: 760 });
   await expect(id(page, 'sidebar')).toBeVisible();
   // Icons only, each still named for screen readers.

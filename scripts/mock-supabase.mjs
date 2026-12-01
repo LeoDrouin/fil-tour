@@ -35,6 +35,7 @@ const utcDay = (ms) => new Date(ms).toISOString().slice(0, 10);
 const today = () => utcDay(Date.now());
 
 const accounts = new Map();
+let note = '';
 function addAccount(a) {
   accounts.set(a.id, {
     plan: 'free',
@@ -487,6 +488,11 @@ export function handleSupabase(req, res, raw) {
   console.log(new Date().toISOString(), req.method, p, me?.email ?? '-');
 
   // The tour can start from the same accounts every time.
+  // Cross-device tour: the phone leaves a note (its recovery code) for the computer to pick up.
+  if (p === '/__mock/note') {
+    if (req.method === 'POST') note = String(body.text ?? '');
+    return send(res, 200, { text: note }), true;
+  }
   // The computer tour sets an account's plan the way the server would (a paid plan, given by the admin).
   if (p === '/__mock/set') {
     const a = [...accounts.values()].find((x) => x.email === String(body.email ?? '').toLowerCase());

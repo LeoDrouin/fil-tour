@@ -106,7 +106,7 @@ export const en = {
   'bubble.you': 'You',
   'bubble.at': ', at {time}',
   'bubble.hint': 'Long-press for options',
-  'bubble.hint@web': 'Right-click for options',
+  'bubble.hint@mouse': 'Right-click for options',
 
   'reading.nav': 'Reading',
   'reading.title': 'Reading {name}',
@@ -139,7 +139,7 @@ export const en = {
   'reading.recently': 'Recently',
 
   'memories.subtitle': 'What Fil knows about {name}. Tap to edit, star what matters.',
-  'memories.subtitle@web': 'What Fil knows about {name}. Click to edit, star what matters.',
+  'memories.subtitle@mouse': 'What Fil knows about {name}. Click to edit, star what matters.',
   'memories.empty.title': 'Nothing remembered yet',
   'memories.empty.body': 'Add details you don’t want to forget. Fil also picks them up from screenshots.',
   'memories.important': 'Important',
@@ -168,7 +168,7 @@ export const en = {
 
   'story.title': 'Your story',
   'story.subtitle': 'Everything that happened with {name}. Long-press a moment you added to remove it.',
-  'story.subtitle@web': 'Everything that happened with {name}. Right-click a moment you added to remove it.',
+  'story.subtitle@mouse': 'Everything that happened with {name}. Right-click a moment you added to remove it.',
   'story.add': 'Add a moment',
   'story.added': 'Added to the timeline',
   'story.removeTitle': 'Remove this moment?',
@@ -315,7 +315,7 @@ export const fr: Record<keyof typeof en, string> = {
   'bubble.you': 'Toi',
   'bubble.at': ', à {time}',
   'bubble.hint': 'Appui long pour les options',
-  'bubble.hint@web': 'Clic droit pour les options',
+  'bubble.hint@mouse': 'Clic droit pour les options',
 
   'reading.nav': 'Lecture',
   'reading.title': 'Lecture : {name}',
@@ -348,7 +348,7 @@ export const fr: Record<keyof typeof en, string> = {
   'reading.recently': 'Récemment',
 
   'memories.subtitle': 'Ce que Fil sait de {name}. Touche pour modifier, mets une étoile à ce qui compte.',
-  'memories.subtitle@web': 'Ce que Fil sait de {name}. Clique pour modifier, mets une étoile à ce qui compte.',
+  'memories.subtitle@mouse': 'Ce que Fil sait de {name}. Clique pour modifier, mets une étoile à ce qui compte.',
   'memories.empty.title': 'Rien de retenu pour l’instant',
   'memories.empty.body': 'Ajoute les détails que tu ne veux pas oublier. Fil les repère aussi dans les captures.',
   'memories.important': 'Important',
@@ -377,7 +377,7 @@ export const fr: Record<keyof typeof en, string> = {
 
   'story.title': 'Votre histoire',
   'story.subtitle': 'Tout ce qui s’est passé avec {name}. Appui long sur un moment que tu as ajouté pour le supprimer.',
-  'story.subtitle@web': 'Tout ce qui s’est passé avec {name}. Clic droit sur un moment que tu as ajouté pour le supprimer.',
+  'story.subtitle@mouse': 'Tout ce qui s’est passé avec {name}. Clic droit sur un moment que tu as ajouté pour le supprimer.',
   'story.add': 'Ajouter un moment',
   'story.added': 'Ajouté à la chronologie',
   'story.removeTitle': 'Supprimer ce moment ?',

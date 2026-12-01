@@ -7,7 +7,7 @@
  */
 import { expect, test } from '@playwright/test';
 import path from 'node:path';
-import { closeCelebration, expectNoErrors, expectNoHorizontalOverflow, id, onboard, resetMock, setPlan, shot, signIn, tap, watchErrors } from './helpers';
+import { closeCelebration, dismiss, longPress, expectNoErrors, expectNoHorizontalOverflow, go, id, onboard, resetMock, setPlan, shot, signIn, tap, watchErrors } from './helpers';
 import { clipboard } from './helpers';
 
 const PHOTO = path.resolve('.maestro/media/profile.png');
@@ -81,26 +81,26 @@ test('person page, button by button', async ({ page }, info) => {
   await id(page, 'composer-input').fill('');
   await shot(page, info, 'conversation');
 
-  await text('Avec plaisir').click({ button: 'right' });
+  await longPress(page, text('Avec plaisir'));
   await expect(text('Marquer comme moment marquant')).toBeVisible();
   await text('Marquer comme moment marquant').click();
-  await text('Avec plaisir').click({ button: 'right' });
+  await longPress(page, text('Avec plaisir'));
   await expect(text('Retirer de la chronologie')).toBeVisible();
   await text(/Envoyé par .* en fait/).click();
-  await text('Avec plaisir').click({ button: 'right' });
+  await longPress(page, text('Avec plaisir'));
   await text('Modifier le texte').click();
   await page.keyboard.press('Control+A');
   await page.keyboard.type('Avec grand plaisir');
   await text('Enregistrer').click();
   await expect(text('Avec grand plaisir')).toBeVisible();
-  await text('Avec grand plaisir').click({ button: 'right' });
+  await longPress(page, text('Avec grand plaisir'));
   await text('Copier').click();
   await expect(text('Copié')).toBeVisible();
   {
     const copied = await clipboard(page);
     if (copied !== null) expect(copied).toBe('Avec grand plaisir');
   }
-  await text('Avec grand plaisir').click({ button: 'right' });
+  await longPress(page, text('Avec grand plaisir'));
   await text('Supprimer le message').click();
   await expect(page.getByText('Avec grand plaisir').filter({ visible: true })).toHaveCount(0);
   await text('Annuler').click();
@@ -125,7 +125,7 @@ test('person page, button by button', async ({ page }, info) => {
   await tap(page, 'memory-save');
   await expect(text('Fil s’en souvient déjà')).toBeVisible();
   // The dialog stays open on a duplicate: close it with Escape.
-  if (await id(page, 'memory-text').isVisible()) await page.keyboard.press('Escape');
+  if (await id(page, 'memory-text').isVisible()) await dismiss(page);
   await text(/Milo/).click();
   await expect(text('Modifier le souvenir')).toBeVisible();
   await id(page, 'memory-text').press('End');
@@ -150,7 +150,7 @@ test('person page, button by button', async ({ page }, info) => {
   await expect(id(page, 'screen-memories')).toBeVisible();
   await tap(page, 'memories-add');
   await expect(text('Ajouter un souvenir')).toBeVisible();
-  await page.keyboard.press('Escape');
+  await dismiss(page);
   await expect(id(page, 'memory-text')).toHaveCount(0);
   await tap(page, 'nav-back');
 
@@ -165,7 +165,7 @@ test('person page, button by button', async ({ page }, info) => {
   await page.keyboard.type("Elle m'a donné son numéro");
   await tap(page, 'timeline-save');
   await expect(text('Ajouté à la chronologie')).toBeVisible();
-  await text(/Numéros échangés/).click({ button: 'right' });
+  await longPress(page, text(/Numéros échangés/));
   await expect(text('Supprimer ce moment ?')).toBeVisible();
   await text('Supprimer').click();
   await expect(page.getByText(/Elle m.a donné son numéro/).filter({ visible: true })).toHaveCount(0);
@@ -197,8 +197,8 @@ test('person page, button by button', async ({ page }, info) => {
   await text('Choisir l’étape manuellement').click();
   await text('Automatique').click();
   await tap(page, 'person-menu');
-  // Escape closes the menu without doing anything.
-  await page.keyboard.press('Escape');
+  // Escape (a tap beside it on a phone) closes the menu without doing anything.
+  await dismiss(page);
   await expect(text('Conversation déplacée')).toHaveCount(0);
   await expect(id(page, 'screen-person')).toBeVisible();
   await tap(page, 'person-menu');
@@ -231,7 +231,7 @@ test('person page, button by button', async ({ page }, info) => {
   await expect(text('Supprimer Maya ?')).toBeVisible();
   await text('Supprimer définitivement').click();
   await expect(text('Fiche de Maya supprimée')).toBeVisible();
-  await tap(page, 'side-people');
+  await go(page, 'people');
   await expect(id(page, 'person-row-Maya')).toHaveCount(0);
   expectNoErrors(errors);
 });

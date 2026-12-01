@@ -1,6 +1,5 @@
 import React from 'react';
 import { ActivityIndicator, Image, Platform, StyleSheet, View } from 'react-native';
-import { useDesktop } from '@/design/responsive';
 import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { colors } from '@/design/colors';
 import { radius, space } from '@/design/layout';
@@ -8,7 +7,7 @@ import type { PickedImage } from '@/services/images';
 import { Icon } from '@/ui/Icon';
 import { Pressable } from '@/ui/Pressable';
 import { Text } from '@/ui/Text';
-import { t } from '@/i18n';
+import { hasMouse, t } from '@/i18n';
 
 export const MAX_SCREENSHOTS = 6;
 
@@ -27,7 +26,6 @@ interface ScreenshotPickerProps {
 
 /** Thumbnails of the chosen screenshots, in order, plus an add tile. */
 export function ScreenshotPicker({ images, onAdd, onRemove, max = MAX_SCREENSHOTS, title = t('shots.choose'), hint, preparing = 0, dragging = false }: ScreenshotPickerProps): React.ReactElement {
-  const desktop = useDesktop();
   if (dragging) {
     return (
       <View testID="shots-drop-zone" style={[styles.drop, styles.dropActive]}>
@@ -54,7 +52,7 @@ export function ScreenshotPicker({ images, onAdd, onRemove, max = MAX_SCREENSHOT
         </Text>
         {Platform.OS === 'web' ? (
           <Text variant="caption" color="textTertiary" align="center">
-            {desktop ? t('shots.dropHint') : null}
+            {hasMouse() ? t('shots.dropHint') : null}
           </Text>
         ) : null}
       </Pressable>

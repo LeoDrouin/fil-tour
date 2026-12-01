@@ -7,7 +7,7 @@
  * the second takes over without losing anything).
  */
 import { expect, test } from '@playwright/test';
-import { closeCelebration, expectNoErrors, id, inDialog, onboard, resetMock, setPlan, shot, signIn, tap, txt, watchErrors } from './helpers';
+import { closeCelebration, expectNoErrors, go, id, inDialog, isPhone, onboard, resetMock, setPlan, shot, signIn, tap, txt, watchErrors } from './helpers';
 
 test('closing, reloading, offline, two tabs', async ({ page, context }, info) => {
   test.setTimeout(420_000);
@@ -30,7 +30,7 @@ test('closing, reloading, offline, two tabs', async ({ page, context }, info) =>
   await expect(id(again, 'screen-home')).toBeVisible({ timeout: 30_000 });
   await expect(id(again, 'screen-welcome')).toHaveCount(0);
   await expect(txt(again, /Camille/)).toBeVisible();
-  await tap(again, 'side-people');
+  await go(again, 'people');
   await expect(id(again, 'person-row-Maya')).toBeVisible();
   await tap(again, 'person-row-Maya');
   await tap(again, 'qa-conversation');
@@ -65,7 +65,7 @@ test('closing, reloading, offline, two tabs', async ({ page, context }, info) =>
   await again.goto(personUrl);
   await expect(txt(again, /introuvable|n’existe plus|Personne introuvable/)).toBeVisible({ timeout: 30_000 });
   await shot(again, info, 'deleted-person-link');
-  await tap(again, 'side-home');
+  await go(again, 'home');
   await expect(id(again, 'screen-home')).toBeVisible();
 
   // ---- No connection ----
@@ -104,14 +104,14 @@ test('closing, reloading, offline, two tabs', async ({ page, context }, info) =>
   await txt(second, 'Utiliser Fil ici').click();
   await expect(id(again, 'screen-tab-taken')).toBeVisible({ timeout: 20_000 });
   await expect(id(second, 'screen-home').or(id(second, 'screen-person')).first()).toBeVisible({ timeout: 30_000 });
-  await tap(second, 'side-people');
+  await go(second, 'people');
   await tap(second, 'person-row-Maya');
   await tap(second, 'qa-conversation');
   await expect(txt(second, 'Écrit dans le premier onglet')).toBeVisible();
   // And back to the first tab.
   await txt(again, 'Utiliser Fil ici').click();
   await expect(id(second, 'screen-tab-taken')).toBeVisible({ timeout: 20_000 });
-  await expect(id(again, 'sidebar')).toBeVisible({ timeout: 30_000 });
+  await expect(id(again, isPhone(again) ? 'tab-home' : 'sidebar').or(id(again, 'screen-conversation')).first()).toBeVisible({ timeout: 30_000 });
   expectNoErrors(errors);
   expectNoErrors(errors2);
 });

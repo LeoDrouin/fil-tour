@@ -1,5 +1,5 @@
 import { AppState, Platform, Share } from 'react-native';
-import { t } from '@/i18n';
+import { hasMouse, t } from '@/i18n';
 import { choose, confirm } from '@/ui/Confirm';
 import { copyText } from './clipboard';
 
@@ -53,6 +53,16 @@ export async function shareText(message: string, { ask = true }: { ask?: boolean
  * picking a way to send counts as sent.
  */
 async function shareOnComputer(message: string): Promise<boolean> {
+  // A phone's browser (touch screen) has the phone's own share menu: that one.
+  if (!hasMouse() && typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ text: message });
+      return true;
+    } catch (e) {
+      // Closed without sharing: nothing sent. Any other refusal: the choices below.
+      if (e instanceof Error && e.name === 'AbortError') return false;
+    }
+  }
   const pick = await choose({
     title: t('share.webTitle'),
     message: t('share.webBody'),

@@ -50,6 +50,16 @@ export default defineConfig({
     { name: 'edge', use: { ...devices['Desktop Edge'], channel: 'msedge', viewport: { width: 1440, height: 900 } } },
     { name: 'firefox', use: { ...devices['Desktop Firefox'], viewport: { width: 1440, height: 900 }, permissions: [] } },
     { name: 'webkit', use: { ...devices['Desktop Safari'], viewport: { width: 1440, height: 900 }, permissions: [] } },
+    // Phones' browsers: Safari on iPhone, Chrome on Android (touch, small screen: the phone layout).
+    { name: 'iphone', use: { ...devices['iPhone 15'], permissions: [] } },
+    { name: 'android', use: { ...devices['Pixel 7'], channel: 'chrome' } },
+    // A tablet sideways: the computer layout, with touch.
+    { name: 'ipad', use: { ...devices['iPad Pro 11 landscape'], permissions: [] } },
+    // Every kind of computer: small laptop, common office screen, Mac Retina, very large screen.
+    { name: 'laptop-1280', use: { ...devices['Desktop Chrome'], channel: 'chrome', viewport: { width: 1280, height: 720 } } },
+    { name: 'office-1366', use: { ...devices['Desktop Edge'], channel: 'msedge', viewport: { width: 1366, height: 768 } } },
+    { name: 'mac-retina', use: { ...devices['Desktop Safari'], viewport: { width: 1512, height: 982 }, deviceScaleFactor: 2, permissions: [] } },
+    { name: 'large-2560', use: { ...devices['Desktop Chrome'], channel: 'chrome', viewport: { width: 2560, height: 1440 } } },
   ],
   webServer: [
     {

@@ -7,7 +7,7 @@
  * reactivate).
  */
 import { expect, test } from '@playwright/test';
-import { expectNoErrors, expectNoHorizontalOverflow, id, inDialog, onboard, resetMock, shot, signIn, tap, txt, watchErrors } from './helpers';
+import { expectNoErrors, expectNoHorizontalOverflow, go, id, inDialog, isPhone, onboard, resetMock, shot, signIn, tap, txt, watchErrors } from './helpers';
 
 test('admin space', async ({ page, browser }, info) => {
   test.setTimeout(420_000);
@@ -17,7 +17,7 @@ test('admin space', async ({ page, browser }, info) => {
   const member = await (await browser.newContext({ locale: 'fr-FR', reducedMotion: 'reduce', viewport: { width: 1440, height: 900 } })).newPage();
   await signIn(member, 'member');
   await onboard(member, 'home');
-  await tap(member, 'side-you');
+  await go(member, 'you');
   await expect(id(member, 'you-admin')).toHaveCount(0);
   await member.goto('/admin');
   await expect(txt(member, /Cet espace est réservé au compte admin/)).toBeVisible({ timeout: 45_000 });
@@ -27,9 +27,9 @@ test('admin space', async ({ page, browser }, info) => {
   const errors = watchErrors(page);
   await signIn(page, 'admin');
   await onboard(page, 'home');
-  await tap(page, 'side-you');
+  await go(page, 'you');
   await expect(txt(page, /Leo/)).toBeVisible();
-  await expect(id(page, 'sidebar')).toContainText('Admin');
+  if (!isPhone(page)) await expect(id(page, 'sidebar')).toContainText('Admin');
   await tap(page, 'you-admin');
   await expect(id(page, 'kpi-users')).toBeVisible({ timeout: 20_000 });
   for (const s of [/Utilisateurs/, /En ligne/, /Revenu mensuel/]) await expect(txt(page, s)).toBeVisible();

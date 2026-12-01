@@ -6,7 +6,7 @@
  * example), and deleting everything.
  */
 import { expect, test } from '@playwright/test';
-import { closeCelebration, expectNoErrors, id, inDialog, onboard, resetMock, shot, signIn, tap, txt, watchErrors } from './helpers';
+import { closeCelebration, expectNoErrors, go, id, inDialog, isPhone, onboard, resetMock, shot, signIn, tap, txt, watchErrors } from './helpers';
 
 test('you and every setting', async ({ page }, info) => {
   test.setTimeout(420_000);
@@ -17,7 +17,7 @@ test('you and every setting', async ({ page }, info) => {
   await tap(page, 'nav-back');
   await closeCelebration(page);
 
-  await tap(page, 'side-you');
+  await go(page, 'you');
   await expect(id(page, 'screen-you')).toBeVisible();
   await expect(page.getByText('Fil ne peut pas écrire de messages pour l’instant').filter({ visible: true })).toHaveCount(0);
 
@@ -45,7 +45,7 @@ test('you and every setting', async ({ page }, info) => {
   await closeCelebration(page);
   await expect(txt(page, 'Sans emoji')).toBeVisible();
   await expect(txt(page, /Joueur/)).toBeVisible();
-  await tap(page, 'side-home');
+  await go(page, 'home');
   await expect(txt(page, /Leon/)).toBeVisible();
 
   // ---- Notifications: the browser asks, the user allows ----
@@ -56,11 +56,18 @@ test('you and every setting', async ({ page }, info) => {
       Object.defineProperty(Notification, 'permission', { get: () => a, configurable: true });
       Notification.requestPermission = () => Promise.resolve(a as NotificationPermission);
     }, answer);
-  await allow('granted');
-  await tap(page, 'side-you');
+  // Safari on iPhone has no notifications in a tab (only once added to the Home Screen).
+  const notifications = await page.evaluate(() => 'Notification' in window);
+  if (notifications) await allow('granted');
+  await go(page, 'you');
   await tap(page, 'settings-notifications');
   await expect(txt(page, 'Les rappels sont désactivés')).toBeVisible();
-  await expect(txt(page, /Sur ordinateur, Fil te prévient tant qu’il est ouvert/)).toBeVisible();
+  await expect(txt(page, /Dans un navigateur, Fil te prévient tant qu’il est ouvert/)).toBeVisible();
+  if (!notifications) {
+    await tap(page, 'notif-master');
+    await expect(txt(page, /Sur iPhone : touche Partager › Sur l’écran d’accueil/)).toBeVisible();
+    await expect(txt(page, 'Les rappels sont désactivés')).toBeVisible();
+  } else {
   await tap(page, 'notif-master');
   await expect(txt(page, 'Les rappels sont activés')).toBeVisible();
   for (const b of ['Rappels de date', 'Rappels de date', 'Rappels de réponse', 'Alertes de refroidissement', 'Suggestions de Fil']) await txt(page, b).click();
@@ -76,6 +83,7 @@ test('you and every setting', async ({ page }, info) => {
   await tap(page, 'notif-master');
   await expect(txt(page, /bloquées par ton navigateur/)).toBeVisible();
   await expect(page.getByText('Ouvrir les réglages').filter({ visible: true })).toHaveCount(0);
+  }
   await tap(page, 'nav-back');
   await closeCelebration(page);
 
@@ -84,7 +92,9 @@ test('you and every setting', async ({ page }, info) => {
   // The three plans side by side; "Plus" is this account's.
   const plus = (await id(page, 'plan-plus').boundingBox())!;
   const vip = (await id(page, 'plan-vip').boundingBox())!;
-  expect(Math.abs(plus.y - vip.y)).toBeLessThan(2);
+  // Side by side on a computer, one under the other on a phone.
+  if (isPhone(page)) expect(vip.y).toBeGreaterThan(plus.y);
+  else expect(Math.abs(plus.y - vip.y)).toBeLessThan(2);
   await expect(id(page, 'plan-plus')).toContainText('Ton abonnement');
   await shot(page, info, 'plans');
   await expect(txt(page, /Le paiement arrive bientôt/)).toBeVisible();
@@ -94,12 +104,12 @@ test('you and every setting', async ({ page }, info) => {
   // ---- Language, everywhere at once (sidebar too) ----
   await txt(page, 'English').click();
   await expect(txt(page, 'Edit my style')).toBeVisible();
-  await expect(id(page, 'side-home')).toHaveAccessibleName(/^Home/);
-  await tap(page, 'side-home');
-  await tap(page, 'side-you');
+  await expect(id(page, isPhone(page) ? 'tab-home' : 'side-home')).toHaveAccessibleName(/^Home/);
+  await go(page, 'home');
+  await go(page, 'you');
   await txt(page, 'Français').click();
   await expect(txt(page, 'Modifier mon style')).toBeVisible();
-  await expect(id(page, 'side-home')).toHaveAccessibleName(/^Accueil/);
+  await expect(id(page, isPhone(page) ? 'tab-home' : 'side-home')).toHaveAccessibleName(/^Accueil/);
 
   // ---- Privacy ----
   await tap(page, 'settings-privacy');
@@ -118,11 +128,11 @@ test('you and every setting', async ({ page }, info) => {
   await expect(txt(page, 'Exemple retiré')).toBeVisible();
   await tap(page, 'nav-back');
   await closeCelebration(page);
-  await tap(page, 'side-people');
+  await go(page, 'people');
   await expect(id(page, 'person-row-Maya')).toHaveCount(0);
 
   // ---- Delete everything ----
-  await tap(page, 'side-you');
+  await go(page, 'you');
   await tap(page, 'settings-privacy');
   await tap(page, 'delete-everything');
   await expect(inDialog(page, 'Tout supprimer ?')).toBeVisible();

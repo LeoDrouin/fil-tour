@@ -7,7 +7,7 @@
  * person, and favorites in the history.
  */
 import { expect, test } from '@playwright/test';
-import { closeCelebration, expectNoErrors, id, onboard, resetMock, setPlan, shot, signIn, tap, txt, watchErrors } from './helpers';
+import { closeCelebration, expectNoErrors, go, id, isPhone, longPress, onboard, resetMock, setPlan, shot, signIn, tap, txt, watchErrors } from './helpers';
 import { clipboard } from './helpers';
 
 test('replies and the text lab', async ({ page }, info) => {
@@ -23,7 +23,7 @@ test('replies and the text lab', async ({ page }, info) => {
   await expect(txt(page, /Maya a dit/i)).toBeVisible();
   // Every purpose is on view at once on a computer.
   for (const p of ['question', 'new_topic', 'ask_out', 'reply', 're_engage', 'reply']) {
-    await expect(id(page, `purpose-${p}`)).toBeInViewport();
+    if (!isPhone(page)) await expect(id(page, `purpose-${p}`)).toBeInViewport();
     await tap(page, `purpose-${p}`);
   }
   await expect(id(page, 'purpose-reply')).toHaveAttribute('aria-selected', 'true');
@@ -78,7 +78,7 @@ test('replies and the text lab', async ({ page }, info) => {
   await expect(txt(page, 'Noté : Fil évitera ce genre de message')).toBeVisible();
   await expect(id(page, 'like-1')).toBeDisabled();
   // Right-click on a card says why, like a long press.
-  await id(page, 'suggestion-2').click({ button: 'right' });
+  await longPress(page, id(page, 'suggestion-2'));
   await txt(page, 'Régénérer').click();
   await expect(id(page, 'suggestion-0')).toBeVisible({ timeout: 20_000 });
   await txt(page, 'Ouvrir la conversation avec Maya').click();
@@ -100,7 +100,7 @@ test('replies and the text lab', async ({ page }, info) => {
   await closeCelebration(page);
 
   // ---- A reply from the Fil page, no person ----
-  await tap(page, 'side-fil');
+  await go(page, 'fil');
   await tap(page, 'tool-reply');
   await expect(txt(page, 'Écrire une réponse')).toBeVisible();
   await id(page, 'reply-their-message').fill("Haha t'es drole. Tu fais quoi ce weekend ?");
@@ -112,7 +112,7 @@ test('replies and the text lab', async ({ page }, info) => {
   await closeCelebration(page);
 
   // ---- Improve from home, someone then anyone ----
-  await tap(page, 'side-home');
+  await go(page, 'home');
   await tap(page, 'tool-improve');
   await txt(page, 'N’importe qui').click();
   await txt(page, 'Maya').click();
@@ -121,13 +121,13 @@ test('replies and the text lab', async ({ page }, info) => {
   await txt(page, 'Plus direct').click();
   await tap(page, 'lab-run');
   await expect(id(page, 'lab-version-0')).toBeVisible({ timeout: 20_000 });
-  await tap(page, 'lab-version-0');
+  await id(page, 'lab-version-0').getByRole('button', { name: 'Copier', exact: true }).click();
   await expect(txt(page, /Copié/)).toBeVisible();
   await tap(page, 'nav-back');
   await closeCelebration(page);
 
   // ---- Favorites ----
-  await tap(page, 'side-fil');
+  await go(page, 'fil');
   await page.getByLabel('Historique et favoris').filter({ visible: true }).first().click();
   await expect(id(page, 'screen-history')).toBeVisible();
   await txt(page, /^Favoris · \d+/).click();

@@ -54,6 +54,14 @@ function standInClipboard(page: Page): void {
         },
       );
     clip.readText = () => read().catch(() => w.__clip ?? '');
+    // A phone browser's share menu can't be driven by a test: what it's given is recorded.
+    // (Playwright's WebKit lacks navigator.share; a real iPhone's Safari has it.)
+    if (!matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      navigator.share = (data?: ShareData) => {
+        (window as unknown as { __shared?: string }).__shared = data?.text ?? '';
+        return Promise.resolve();
+      };
+    }
   });
 }
 
@@ -169,4 +177,65 @@ export function inDialog(page: Page, s: string | RegExp) {
 /** What's in the clipboard, or null where the browser won't let a page read it (WebKit, Firefox without permission). */
 export async function clipboard(page: Page): Promise<string | null> {
   return page.evaluate(() => navigator.clipboard.readText().catch(() => (window as unknown as { __clip?: string }).__clip ?? null));
+}
+
+/* ------------------------------------------------ computer or phone browser */
+
+/** The phone layout (a phone's browser, or a narrow window): tab bar, no sidebar. */
+export function isPhone(page: Page): boolean {
+  return (page.viewportSize()?.width ?? 1440) < 900;
+}
+
+type Section = 'home' | 'people' | 'fil' | 'dates' | 'you';
+/** To one of the five sections: the sidebar on a computer, the tab bar on a phone. */
+export async function go(page: Page, section: Section): Promise<void> {
+  if (!isPhone(page)) return tap(page, `side-${section}`);
+  // A page opened on top hides the tab bar: back out first, like a person would.
+  for (let i = 0; i < 6 && !(await id(page, `tab-${section}`).isVisible().catch(() => false)); i++) {
+    const back = id(page, 'nav-back');
+    if (!(await back.isVisible().catch(() => false))) break;
+    await back.click();
+    await page.waitForTimeout(300);
+  }
+  await tap(page, `tab-${section}`);
+}
+
+/** The account page: the sidebar's account button, or "Toi" > account on a phone. */
+export async function openAccount(page: Page): Promise<void> {
+  if (!isPhone(page)) return tap(page, 'sidebar-account');
+  await go(page, 'you');
+  await tap(page, 'settings-account');
+}
+
+/** "Analyze a conversation": the sidebar's button, or home's on a phone. */
+export async function analyze(page: Page): Promise<void> {
+  if (!isPhone(page)) return tap(page, 'sidebar-analyze');
+  await go(page, 'home');
+  await tap(page, 'capture-screenshot');
+}
+
+/** What a long press does on a phone: a right-click on a computer, a press held down on a phone. */
+export async function longPress(page: Page, target: ReturnType<Page['locator']>): Promise<void> {
+  if (!isPhone(page)) return target.click({ button: 'right' });
+  await target.scrollIntoViewIfNeeded();
+  const box = (await target.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(800);
+  await page.mouse.up();
+}
+
+/**
+ * Closes the open menu or question without choosing: Escape on a computer,
+ * a tap on the dimmed screen above the sheet on a phone.
+ */
+export async function dismiss(page: Page): Promise<void> {
+  if (!isPhone(page)) return page.keyboard.press('Escape');
+  await page.mouse.click((page.viewportSize()?.width ?? 400) / 2, 12);
+}
+
+/** Leaves the page: Escape on a computer, the back / x button on a phone (no Escape key there). */
+export async function leave(page: Page): Promise<void> {
+  if (!isPhone(page)) return page.keyboard.press('Escape');
+  await tap(page, 'nav-back');
 }

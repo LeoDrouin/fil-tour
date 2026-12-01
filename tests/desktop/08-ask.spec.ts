@@ -5,7 +5,7 @@
  * chats, clearing one; also the page opened by its address.
  */
 import { expect, test } from '@playwright/test';
-import { closeCelebration, expectNoErrors, id, inDialog, onboard, resetMock, setPlan, shot, signIn, tap, txt, watchErrors } from './helpers';
+import { closeCelebration, expectNoErrors, go, id, inDialog, longPress, onboard, resetMock, setPlan, shot, signIn, tap, txt, watchErrors } from './helpers';
 import { clipboard } from './helpers';
 
 test('ask Fil', async ({ page }, info) => {
@@ -33,7 +33,7 @@ test('ask Fil', async ({ page }, info) => {
   await expect(txt(page, 'Réessayer')).toBeVisible({ timeout: 20_000 });
   await txt(page, 'Réessayer').click();
   await shot(page, info, 'chat');
-  await txt(page, /propose quelque chose de concret/).click({ button: 'right' });
+  await longPress(page, txt(page, /propose quelque chose de concret/));
   await expect(txt(page, /Copié/)).toBeVisible();
   {
     const copied = await clipboard(page);
@@ -67,7 +67,7 @@ test('ask Fil', async ({ page }, info) => {
   await tap(page, 'nav-back');
   await closeCelebration(page);
 
-  await tap(page, 'side-people');
+  await go(page, 'people');
   await tap(page, 'person-row-Maya');
   await tap(page, 'qa-ask');
   await expect(page.getByPlaceholder(/Pose ta question sur Maya/).filter({ visible: true })).toBeVisible();

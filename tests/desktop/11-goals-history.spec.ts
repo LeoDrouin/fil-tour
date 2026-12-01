@@ -5,7 +5,7 @@
  * favorite copied, removed and put back, an entry deleted.
  */
 import { expect, test } from '@playwright/test';
-import { closeCelebration, expectNoErrors, id, inDialog, onboard, resetMock, setPlan, signIn, tap, txt, watchErrors } from './helpers';
+import { closeCelebration, expectNoErrors, go, id, inDialog, leave, onboard, resetMock, setPlan, signIn, tap, txt, watchErrors } from './helpers';
 
 test('goals, stats, brief, history', async ({ page }) => {
   test.setTimeout(420_000);
@@ -18,7 +18,7 @@ test('goals, stats, brief, history', async ({ page }) => {
   await closeCelebration(page);
 
   const toGoals = async () => {
-    await tap(page, 'side-you');
+    await go(page, 'you');
     await tap(page, 'you-tier');
     await expect(id(page, 'screen-goals')).toBeVisible();
   };
@@ -47,7 +47,7 @@ test('goals, stats, brief, history', async ({ page }) => {
   await tap(page, 'nav-back');
 
   // Stats, brief.
-  await tap(page, 'side-home');
+  await go(page, 'home');
   await page.getByLabel('Statistiques').filter({ visible: true }).first().click();
   await expect(id(page, 'screen-insights')).toBeVisible();
   await page.getByRole('button', { name: /Maya/ }).filter({ visible: true }).first().click();
@@ -56,7 +56,7 @@ test('goals, stats, brief, history', async ({ page }) => {
   await tap(page, 'nav-back');
   await txt(page, 'Brief du jour').click();
   await expect(id(page, 'screen-brief')).toBeVisible();
-  await page.keyboard.press('Escape');
+  await leave(page);
   await expect(id(page, 'screen-home')).toBeVisible();
 
   // A favorite: copied, removed, put back; an entry deleted.
@@ -67,7 +67,7 @@ test('goals, stats, brief, history', async ({ page }) => {
   await tap(page, 'fav-0');
   await tap(page, 'nav-back');
   await tap(page, 'nav-back');
-  await tap(page, 'side-fil');
+  await go(page, 'fil');
   await page.getByLabel('Historique et favoris').filter({ visible: true }).first().click();
   await txt(page, /^Favoris · \d+/).click();
   await txt(page, /ça me dit bien/).click();
@@ -77,7 +77,7 @@ test('goals, stats, brief, history', async ({ page }) => {
   await txt(page, 'Annuler').click();
   await expect(txt(page, /ça me dit bien/)).toBeVisible();
   await txt(page, /^Tout · \d+/).click();
-  await page.getByLabel(/Copier|Clique pour copier/).filter({ visible: true }).first().click();
+  await page.getByLabel(/Copier|(Clique|Touche) pour copier/).filter({ visible: true }).first().click();
   await expect(txt(page, /Copié/)).toBeVisible();
   await txt(page, 'Supprimer l’entrée').click();
   await expect(inDialog(page, 'Supprimer cette entrée ?')).toBeVisible();

@@ -4,7 +4,7 @@
  * browser's own back button along the way, then the app with its sidebar.
  */
 import { expect, test } from '@playwright/test';
-import { expectNoErrors, expectNoHorizontalOverflow, id, resetMock, shot, tap, watchErrors } from './helpers';
+import { expectNoErrors, expectNoHorizontalOverflow, id, isPhone, resetMock, shot, tap, watchErrors } from './helpers';
 
 test('welcome, sign up, onboarding', async ({ page }, info) => {
   const errors = watchErrors(page);
@@ -107,16 +107,16 @@ test('welcome, sign up, onboarding', async ({ page }, info) => {
 
   // ---- The app, with its sidebar ----
   await id(page, 'screen-home').waitFor();
-  await expect(id(page, 'sidebar')).toBeVisible();
+  await expect(id(page, isPhone(page) ? 'tab-home' : 'sidebar')).toBeVisible();
   await expect(page.getByText(/Leo/).filter({ visible: true }).first()).toBeVisible();
-  await expect(id(page, 'side-home')).toHaveAttribute('aria-current', 'page');
+  if (!isPhone(page)) await expect(id(page, 'side-home')).toHaveAttribute('aria-current', 'page');
   await expectNoHorizontalOverflow(page);
   await shot(page, info, 'home-first');
 
   // Reload: still signed in, still onboarded, same page.
   await page.reload();
   await id(page, 'screen-home').waitFor({ timeout: 30_000 });
-  await expect(id(page, 'sidebar')).toBeVisible();
+  await expect(id(page, isPhone(page) ? 'tab-home' : 'sidebar')).toBeVisible();
 
   expectNoErrors(errors);
 });

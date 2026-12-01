@@ -355,8 +355,18 @@ name: 09-dates
       visible: Don.t Allow|Ne pas autoriser
     commands:
       - tapOn: Don.t Allow|Ne pas autoriser
-- assertVisible:
-    id: screen-date
+# The iPhone simulator sometimes stays on the Home Screen after Maps: bring Fil back again.
+- runFlow:
+    when:
+      notVisible:
+        id: screen-date
+    commands:
+      - launchApp:
+          stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: screen-date
+    timeout: 15000
 
 # ---- Cancel (keep first), restore, then it happened ----
 - scrollUntilVisible:

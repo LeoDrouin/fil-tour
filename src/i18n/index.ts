@@ -37,13 +37,24 @@ function fill(s: string, params?: Params): string {
  * handles differently). Phones and tests never have a `document`.
  */
 const BROWSER = typeof document !== 'undefined';
+/**
+ * With a mouse (a computer), "tap" becomes "click" and a long press a right-click:
+ * those texts have a "@mouse" version. A phone's or tablet's browser keeps the touch wording.
+ */
+const MOUSE = BROWSER && typeof window.matchMedia === 'function' && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
 /** Translate a key, filling `{placeholders}`. */
 export function t(key: Key, params?: Params): string {
   const dict = current === 'fr' ? fr : en;
+  const mouse = MOUSE ? (`${key}@mouse` as Key) : null;
   const web = BROWSER ? (`${key}@web` as Key) : null;
-  const text = (web && (dict[web] ?? en[web])) || dict[key] || en[key];
+  const text = (mouse && (dict[mouse] ?? en[mouse])) || (web && (dict[web] ?? en[web])) || dict[key] || en[key];
   return fill(text, params);
+}
+
+/** A computer's mouse (not a finger): for hints about dragging, right-clicking, Ctrl+V. */
+export function hasMouse(): boolean {
+  return MOUSE;
 }
 
 /** Singular/plural pick (French treats 0 and 1 as singular). `{count}` is filled. */

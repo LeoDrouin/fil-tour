@@ -7,7 +7,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
-import { closeCelebration, expectNoErrors, id, onboard, resetMock, shot, signIn, tap, txt, watchErrors } from './helpers';
+import { closeCelebration, expectNoErrors, go, id, isPhone, onboard, resetMock, shot, signIn, tap, txt, watchErrors } from './helpers';
 
 const SHOT = path.resolve('.maestro/media/conversation.png');
 const SHOT_B64 = fs.readFileSync(SHOT).toString('base64');
@@ -53,7 +53,9 @@ test('import: file, drag and drop, paste, composer, text', async ({ page }, info
   await tap(page, 'capture-screenshot');
   await expect(id(page, 'screen-import')).toBeVisible();
   await expect(txt(page, 'Qu’est-ce qui se passe ?')).toBeVisible();
-  await expect(txt(page, /glisse-les ici, ou colle-les/)).toBeVisible();
+  // Computers say screenshots can be dragged or pasted; phones don't (no mouse, no Ctrl+V).
+  if (isPhone(page) || info.project.use.hasTouch) await expect(page.getByText(/glisse-les ici/).filter({ visible: true })).toHaveCount(0);
+  else await expect(txt(page, /glisse-les ici, ou colle-les/)).toBeVisible();
 
   // ---- From a file ----
   const chooser = page.waitForEvent('filechooser');
@@ -63,8 +65,12 @@ test('import: file, drag and drop, paste, composer, text', async ({ page }, info
   await txt(page, 'Retirer la capture 1').click();
   await expect(page.getByLabel('Retirer la capture 1').filter({ visible: true })).toHaveCount(0);
 
-  // ---- Dragged onto the page ----
-  await dropScreenshot(page);
+  // ---- Dragged onto the page (a phone picks a file again) ----
+  if (isPhone(page)) {
+    const again = page.waitForEvent('filechooser');
+    await tap(page, 'pick-screenshots');
+    await (await again).setFiles(SHOT);
+  } else await dropScreenshot(page);
   await expect(txt(page, 'Retirer la capture 1')).toBeVisible({ timeout: 20_000 });
   await shot(page, info, 'dropped');
 
@@ -96,11 +102,18 @@ test('import: file, drag and drop, paste, composer, text', async ({ page }, info
   await closeCelebration(page);
 
   // ---- Paste a screenshot while writing: it switches to screenshots ----
-  await tap(page, 'side-home');
+  await go(page, 'home');
   await tap(page, 'tool-paste');
   await expect(id(page, 'screen-import')).toBeVisible();
-  await page.locator('body').click({ position: { x: 600, y: 5 } });
-  if (!(await pasteScreenshot(page))) await dropScreenshot(page);
+  if (isPhone(page)) {
+    await txt(page, 'Captures').click();
+    const pick = page.waitForEvent('filechooser');
+    await tap(page, 'pick-screenshots');
+    await (await pick).setFiles(SHOT);
+  } else {
+    await page.locator('body').click({ position: { x: 600, y: 5 } });
+    if (!(await pasteScreenshot(page))) await dropScreenshot(page);
+  }
   await expect(txt(page, 'Retirer la capture 1')).toBeVisible({ timeout: 20_000 });
   await tap(page, 'import-analyze');
   await expect(id(page, 'screen-import-result')).toBeVisible({ timeout: 30_000 });
@@ -141,7 +154,7 @@ test('import: file, drag and drop, paste, composer, text', async ({ page }, info
   await closeCelebration(page);
 
   // ---- Plain text pasted ----
-  await tap(page, 'side-home');
+  await go(page, 'home');
   await tap(page, 'tool-paste');
   await tap(page, 'turns-paste');
   await id(page, 'paste-input').fill('Tu as vu le film ?\nOn y va ensemble ?');

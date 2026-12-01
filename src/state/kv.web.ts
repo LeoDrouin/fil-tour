@@ -35,6 +35,9 @@ function db(): Promise<IDBDatabase | null> {
       req.onupgradeneeded = () => req.result.createObjectStore(STORE);
       req.onsuccess = () => {
         const d = req.result;
+        // Asks the browser to keep Fil's data even when space runs low or the site
+        // goes unused for a while (Safari otherwise may clear it after 7 days).
+        void navigator.storage?.persist?.().catch(() => undefined);
         // Another tab upgrading the database (a newer Fil): let it, reopen later.
         d.onversionchange = () => {
           d.close();

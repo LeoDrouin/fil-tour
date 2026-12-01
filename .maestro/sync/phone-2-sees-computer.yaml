@@ -1,0 +1,29 @@
+# The phone again, after the computer joined and added someone: what the
+# computer added shows up on the phone.
+appId: com.fil.app
+name: phone-2-sees-computer
+---
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: screen-account
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: backup-now
+    direction: DOWN
+- tapOn:
+    id: backup-now
+- extendedWaitUntil:
+    visible: "Synchronisé.*"
+    timeout: 20000
+- tapOn:
+    id: nav-back
+- tapOn:
+    id: tab-people
+- extendedWaitUntil:
+    visible: ".*Yanis de l.ordinateur.*"
+    timeout: 20000
+- assertVisible: ".*Zoe du telephone.*"
+- takeScreenshot: sync-phone-sees-computer

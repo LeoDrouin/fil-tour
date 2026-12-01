@@ -269,7 +269,9 @@ export async function pickAvatar(): Promise<string | null> {
       mediaTypes: ['images'],
       allowsEditing: true,
       aspect: [1, 1],
-      quality: 0.9,
+      quality: 0.5,
+      // Kept as a way out: the picker's own (square, framed) copy, if shrinking it stalls.
+      base64: true,
       exif: false,
     });
   } catch {
@@ -280,9 +282,17 @@ export async function pickAvatar(): Promise<string | null> {
   try {
     return await withTimeout(avatarThumbnail(asset.uri, asset.width, asset.height), PREPARE_TIMEOUT_MS);
   } catch {
+    // The image library renders at background priority and can stall on a busy phone:
+    // the picker's copy then, if it's small enough to keep and sync (≈ 450 KB).
+    const data = asset.base64?.replace(/^data:[^;]+;base64,/, '');
+    const type = data ? detectMediaType(data) : null;
+    if (data && type && data.length <= AVATAR_FALLBACK_MAX) return `data:${type};base64,${data}`;
     throw new Error(t('images.unreadable'));
   }
 }
+
+/** Largest picker copy kept as a profile photo when it couldn't be shrunk (base64 characters). */
+const AVATAR_FALLBACK_MAX = 600_000;
 
 /**
  * Photos chosen before version 2.1 were files in the app's folder: they are

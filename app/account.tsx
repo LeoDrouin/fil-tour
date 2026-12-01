@@ -28,7 +28,7 @@ import { TextField } from '@/ui/TextField';
 function CodeCard({ code }: { code: string }): React.ReactElement {
   return (
     <View style={styles.codeBox}>
-      <Text variant="heading" style={styles.code} selectable accessibilityLabel={code.split('').join(' ')}>
+      <Text testID="backup-code" variant="heading" style={styles.code} selectable accessibilityLabel={code.split('').join(' ')}>
         {code}
       </Text>
       <Button label={t('backup.copyCode')} icon="copy" size="sm" variant="secondary" onPress={() => void copyText(code)} />

@@ -6,7 +6,7 @@
  */
 import { expect, test } from '@playwright/test';
 import path from 'node:path';
-import { closeCelebration, expectNoErrors, id, inDialog, onboard, resetMock, shot, signIn, tap, txt, watchErrors } from './helpers';
+import { closeCelebration, dismiss, expectNoErrors, go, id, inDialog, isPhone, leave, onboard, resetMock, shot, signIn, tap, txt, watchErrors } from './helpers';
 
 const PHOTO = path.resolve('.maestro/media/profile.png');
 
@@ -17,7 +17,7 @@ test('new person, edit, duplicate warning', async ({ page }, info) => {
   await signIn(page, 'member');
   await onboard(page, 'home');
 
-  await tap(page, 'side-people');
+  await go(page, 'people');
   await expect(id(page, 'screen-people')).toBeVisible();
   await shot(page, info, 'people-empty');
   await txt(page, 'Ajouter ta première conversation').click();
@@ -36,10 +36,10 @@ test('new person, edit, duplicate warning', async ({ page }, info) => {
   await inDialog(page, 'Annuler').click();
   await expect(id(page, 'screen-new-person')).toBeVisible();
   // Escape asks the same.
-  await page.locator('body').click({ position: { x: 5, y: 5 } });
-  await page.keyboard.press('Escape');
+  if (!isPhone(page)) await page.locator('body').click({ position: { x: 5, y: 5 } });
+  await leave(page);
   await expect(inDialog(page, 'Abandonner les modifications ?')).toBeVisible();
-  await page.keyboard.press('Escape');
+  await dismiss(page);
   await expect(id(page, 'screen-new-person')).toBeVisible();
 
   // Photo from a file, then removed.
@@ -86,7 +86,7 @@ test('new person, edit, duplicate warning', async ({ page }, info) => {
   await txt(page, 'Histoire').click();
   await tap(page, 'nav-back');
 
-  await tap(page, 'side-people');
+  await go(page, 'people');
   await tap(page, 'people-add');
   await id(page, 'person-name').fill('Camille B');
   await expect(txt(page, /Tu as déjà un ou une Camille B/)).toBeVisible();

@@ -6,7 +6,7 @@
  */
 import { expect, test } from '@playwright/test';
 import path from 'node:path';
-import { closeCelebration, expectNoErrors, id, onboard, resetMock, setPlan, shot, signIn, tap, txt, watchErrors } from './helpers';
+import { closeCelebration, expectNoErrors, go, id, onboard, resetMock, setPlan, shot, signIn, tap, txt, watchErrors } from './helpers';
 
 const PROFILE = path.resolve('.maestro/media/profile.png');
 
@@ -69,7 +69,7 @@ test('openers and profile review', async ({ page }, info) => {
   await tap(page, 'nav-back');
   await closeCelebration(page);
 
-  await tap(page, 'side-fil');
+  await go(page, 'fil');
   await page.getByLabel('Historique et favoris').filter({ visible: true }).first().click();
   await txt(page, /^Tout · \d+/).click();
   await expect(txt(page, 'Avis sur le profil')).toBeVisible();

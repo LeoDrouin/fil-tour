@@ -1,0 +1,77 @@
+# The phone: signs in, adds someone, turns sync on, and leaves its recovery
+# code for the computer (stand-in server's note, tests only).
+appId: com.fil.app
+name: phone-1-turn-on
+---
+- runScript: ../admin/reset.js
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: screen-welcome
+    timeout: 60000
+- tapOn:
+    id: welcome-have-account
+- tapOn:
+    id: account-switch
+- tapOn:
+    id: account-email
+- inputText: membre@fil.test
+- pressKey: Enter
+- inputText: fil-membre-2026
+- runFlow: ../common/hide-keyboard.yaml
+- tapOn:
+    id: account-submit
+- extendedWaitUntil:
+    visible:
+      id: screen-onboarding
+    timeout: 20000
+- runFlow: ../admin/onboard.yaml
+- tapOn:
+    id: tab-people
+- tapOn:
+    id: people-add
+- tapOn:
+    id: person-name
+- inputText: Zoe du telephone
+- runFlow: ../common/hide-keyboard.yaml
+- tapOn:
+    id: person-submit
+- runFlow:
+    file: ../common/celebration.yaml
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+- tapOn:
+    id: tab-you
+- scrollUntilVisible:
+    element:
+      id: settings-account
+    direction: DOWN
+- tapOn:
+    id: settings-account
+- scrollUntilVisible:
+    element:
+      id: backup-create
+    direction: DOWN
+- tapOn:
+    id: backup-create
+- extendedWaitUntil:
+    visible:
+      id: backup-code
+    timeout: 10000
+- copyTextFrom:
+    id: backup-code
+- runScript:
+    file: leave-code.js
+- scrollUntilVisible:
+    element:
+      id: backup-code-saved
+    direction: DOWN
+- tapOn:
+    id: backup-code-saved
+- extendedWaitUntil:
+    visible: "Synchronisé.*"
+    timeout: 20000
+- takeScreenshot: sync-phone-on

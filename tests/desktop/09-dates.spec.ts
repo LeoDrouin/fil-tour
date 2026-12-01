@@ -7,7 +7,7 @@
  */
 import { expect, test } from '@playwright/test';
 import fs from 'node:fs';
-import { closeCelebration, expectNoErrors, id, inDialog, onboard, resetMock, setPlan, shot, signIn, tap, txt, watchErrors } from './helpers';
+import { closeCelebration, expectNoErrors, go, id, inDialog, isPhone, onboard, resetMock, setPlan, shot, signIn, tap, txt, watchErrors } from './helpers';
 import { clipboard } from './helpers';
 
 test('dates, from planning to debrief', async ({ page, context }, info) => {
@@ -114,10 +114,13 @@ test('dates, from planning to debrief', async ({ page, context }, info) => {
   await closeCelebration(page);
   await tap(page, 'safety-checkin');
   await tap(page, 'safety-share');
-  await expect(inDialog(page, 'Copier le message')).toBeVisible();
-  await tap(page, 'choice-copy');
-  await expect(txt(page, 'Copié : colle-le dans ta messagerie')).toBeVisible();
-  {
+  if (isPhone(page)) {
+    // A phone's browser opens the phone's own share menu (recorded by the test).
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __shared?: string }).__shared ?? '')).toMatch(/Maya/);
+  } else {
+    await expect(inDialog(page, 'Copier le message')).toBeVisible();
+    await tap(page, 'choice-copy');
+    await expect(txt(page, 'Copié : colle-le dans ta messagerie')).toBeVisible();
     const copied = await clipboard(page);
     if (copied !== null) expect(copied).toMatch(/Maya/);
   }
@@ -152,7 +155,7 @@ test('dates, from planning to debrief', async ({ page, context }, info) => {
   await expect(id(page, 'suggestion-0')).toBeVisible({ timeout: 20_000 });
   await shot(page, info, 'debriefed');
   await tap(page, 'safety-home');
-  await tap(page, 'choice-copy');
+  if (!isPhone(page)) await tap(page, 'choice-copy');
   await tap(page, 'nav-back');
   await closeCelebration(page);
   await txt(page, 'Histoire').click();
@@ -161,7 +164,7 @@ test('dates, from planning to debrief', async ({ page, context }, info) => {
   await closeCelebration(page);
 
   // ---- The list, delete, plan again, home's card ----
-  await tap(page, 'side-dates');
+  await go(page, 'dates');
   await tap(page, 'dates-past-toggle');
   await tap(page, 'date-card-Maya');
   await txt(page, 'Supprimer le date').click();
@@ -180,7 +183,7 @@ test('dates, from planning to debrief', async ({ page, context }, info) => {
   await tap(page, 'nav-back');
   await closeCelebration(page);
   await expect(id(page, 'date-card-Maya')).toBeVisible();
-  await tap(page, 'side-home');
+  await go(page, 'home');
   await tap(page, 'next-date-card');
   await expect(id(page, 'screen-date')).toBeVisible();
   expectNoErrors(errors);
