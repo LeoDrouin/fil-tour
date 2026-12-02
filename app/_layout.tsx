@@ -29,6 +29,7 @@ import { ToastHost } from '@/ui/ToastHost';
 import { SHEET_ROUTES } from '@/ui/sheets';
 import { ConfirmHost } from '@/ui/Confirm';
 import { startWebKeyboard } from '@/ui/webKeyboard';
+import { startWebOnlineEvents } from '@/services/online';
 import { CelebrationHost } from '@/features/goals/Celebration';
 import { OfflineBanner } from '@/features/shell/OfflineBanner';
 import { Sidebar } from '@/features/shell/Sidebar';
@@ -45,6 +46,8 @@ void SplashScreen.preventAutoHideAsync();
 if (Platform.OS === 'web') enableScreens(true);
 // A phone browser's keyboard: Fil's bottom stays above it (src/ui/webKeyboard.ts).
 if (Platform.OS === 'web') startWebKeyboard();
+// The browser says at once when the connection goes or comes back (src/services/online.ts).
+if (Platform.OS === 'web') startWebOnlineEvents();
 // Browsers say themselves whether they're online; NetInfo's extra check (a request to the
 // site every minute) is never used by Fil and only loads the server.
 if (Platform.OS === 'web') NetInfo.configure({ reachabilityShouldRun: () => false });

@@ -7,10 +7,10 @@
  */
 import { expect, test } from './fixtures';
 import fs from 'node:fs';
-import { closeCelebration, expectNoErrors, go, id, inDialog, isPhone, onboard, resetMock, setPlan, shot, signIn, tap, touchOnly, txt, watchErrors } from './helpers';
+import { adb, backToBrowser, closeCelebration, expectNoErrors, go, id, inDialog, isPhone, onboard, resetMock, setPlan, shot, signIn, tap, touchOnly, txt, watchErrors, typeHere } from './helpers';
 import { clipboard } from './helpers';
 
-test('dates, from planning to debrief', async ({ page, context }, info) => {
+test('dates, from planning to debrief', async ({ page, context, realPhone }, info) => {
   test.setTimeout(420_000);
   const errors = watchErrors(page);
   await resetMock();
@@ -21,6 +21,16 @@ test('dates, from planning to debrief', async ({ page, context }, info) => {
     outside.push(route.request().url());
     return route.fulfill({ status: 200, contentType: 'text/html', body: '<title>outside</title>ok' });
   });
+  // What Fil asks the browser to open, as asked (a phone may hand it to an app before the test sees it).
+  await page.addInitScript(() => {
+    const open = window.open.bind(window);
+    window.open = (url?: string | URL, ...rest: unknown[]) => {
+      const w = window as unknown as { __opened?: string[] };
+      (w.__opened ??= []).push(String(url));
+      return open(url, ...(rest as [string?, string?]));
+    };
+  });
+  const opened = async () => page.evaluate(() => (window as unknown as { __opened?: string[] }).__opened?.at(-1) ?? '');
   await signIn(page, 'member');
   await onboard(page, 'example');
 
@@ -46,7 +56,7 @@ test('dates, from planning to debrief', async ({ page, context }, info) => {
   await id(page, 'date-activity').fill('Un verre puis une balade');
   await id(page, 'date-place').fill('Le Petit Bar');
   await page.getByPlaceholder(/Quelque chose à retenir/).or(txt(page, /Quelque chose à retenir/)).filter({ visible: true }).first().click();
-  await page.keyboard.type('Lui parler du concert');
+  await typeHere(page, 'Lui parler du concert');
   await shot(page, info, 'plan');
   await tap(page, 'date-save');
   await closeCelebration(page);
@@ -85,22 +95,38 @@ test('dates, from planning to debrief', async ({ page, context }, info) => {
   const popup = context.waitForEvent('page');
   await tap(page, 'choice-google');
   const google = await popup;
-  await google.waitForLoadState();
-  const asked = new URL(outside.at(-1)!);
+  // A phone may hand the address to an app and close the tab: the address asked is what counts.
+  await google.waitForLoadState().catch(() => undefined);
+  // (A phone's Chrome doesn't let the test catch a new tab's request: its address is read there.)
+  const asked = new URL(outside.at(-1) ?? (await opened()));
   expect(asked.host).toBe('calendar.google.com');
   expect(asked.searchParams.get('action')).toBe('TEMPLATE');
   expect(asked.searchParams.get('location')).toBe('Le Grand Bar');
   expect(asked.searchParams.get('text')).toMatch(/Maya/);
   expect(asked.searchParams.get('dates')).toMatch(/^\d{8}T\d{6}Z\/\d{8}T\d{6}Z$/);
-  await google.close();
+  await google.evaluate(() => window.close()).catch(() => undefined);
+  await google.close().catch(() => undefined);
+  // (A phone may have opened its Calendar / Maps app, or kept that tab: back to Fil's.)
+  await backToBrowser(page);
   await expect(inDialog(page, 'Oui, c’est fait')).toBeVisible();
   await inDialog(page, 'Non').click();
   await tap(page, 'date-calendar');
-  const download = page.waitForEvent('download');
-  await tap(page, 'choice-ics');
-  const file = await download;
-  expect(file.suggestedFilename()).toBe('fil-date.ics');
-  const ics = fs.readFileSync((await file.path())!, 'utf8');
+  let ics: string;
+  if (realPhone) {
+    // A phone: Chrome saves it in Downloads (where the calendar app opens it from); read there.
+    adb('shell', 'rm -f /sdcard/Download/fil-date*.ics');
+    await tap(page, 'choice-ics');
+    await expect.poll(() => adb('shell', 'ls /sdcard/Download/ 2>/dev/null'), { timeout: 20_000 }).toMatch(/fil-date.*\.ics/);
+    const name = adb('shell', 'ls /sdcard/Download/').split(/\s+/).find((f) => /^fil-date.*\.ics$/.test(f))!;
+    expect(name).toBe('fil-date.ics');
+    ics = adb('shell', `cat /sdcard/Download/${name}`);
+  } else {
+    const download = page.waitForEvent('download');
+    await tap(page, 'choice-ics');
+    const file = await download;
+    expect(file.suggestedFilename()).toBe('fil-date.ics');
+    ics = fs.readFileSync((await file.path())!, 'utf8');
+  }
   expect(ics).toContain('BEGIN:VEVENT');
   expect(ics).toContain('LOCATION:Le Grand Bar');
   await inDialog(page, 'Oui, c’est fait').click();
@@ -128,9 +154,12 @@ test('dates, from planning to debrief', async ({ page, context }, info) => {
   const maps = context.waitForEvent('page');
   await tap(page, 'date-directions');
   const mapPage = await maps;
-  await mapPage.waitForLoadState();
-  expect(outside.at(-1)).toContain('google.com/maps/search/?api=1&query=Le%20Grand%20Bar');
-  await mapPage.close();
+  await mapPage.waitForLoadState().catch(() => undefined);
+  expect(outside.at(-1) ?? (await opened())).toContain('google.com/maps/search/?api=1&query=Le%20Grand%20Bar');
+  await mapPage.evaluate(() => window.close()).catch(() => undefined);
+  await mapPage.close().catch(() => undefined);
+  // (A phone may have opened its Calendar / Maps app, or kept that tab: back to Fil's.)
+  await backToBrowser(page);
   await expect(id(page, 'screen-date')).toBeVisible();
 
   // ---- Cancel, restore, debrief ----

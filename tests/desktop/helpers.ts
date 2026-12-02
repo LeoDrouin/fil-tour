@@ -110,6 +110,17 @@ export async function tap(page: Page, testId: string): Promise<void> {
   if (field) await expect.poll(() => el.evaluate((e) => e === document.activeElement, null, { timeout: 2000 }).catch(() => true), { timeout: 3000 }).toBe(true);
 }
 
+/**
+ * Types into the field that has the cursor, once one has it: a phone's browser puts the
+ * cursor in a tapped field a moment later (a person waits for the keyboard to come up).
+ */
+export async function typeHere(page: Page, text: string): Promise<void> {
+  await expect
+    .poll(() => page.evaluate(() => ['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName ?? '')), { timeout: 5000 })
+    .toBe(true);
+  await page.keyboard.type(text);
+}
+
 /** A real phone's browser (android-real): no window size Playwright set, the phone's own screen. */
 export function isRealPhone(page: Page): boolean {
   return page.viewportSize() === null;
@@ -240,7 +251,11 @@ export async function longPress(page: Page, target: ReturnType<Page['locator']>)
   if (isRealPhone(page)) {
     // A real finger held down, through Android itself (Chrome's own long-press gesture,
     // its menu and text selection included: events sent to the page alone don't make one).
-    const p = await screenPoint(page, box.x + box.width / 2, box.y + box.height / 2);
+    // Once the screen holds still (the keyboard coming up or down moves everything).
+    await stillScreen(page);
+    const offset = await screenOffset(page);
+    const now = (await target.boundingBox())!;
+    const p = { x: Math.round(offset.x + (now.x + now.width / 2) * offset.dpr), y: Math.round(offset.y + (now.y + now.height / 2) * offset.dpr) };
     adb('shell', 'input', 'swipe', `${p.x}`, `${p.y}`, `${p.x}`, `${p.y}`, '900');
     await page.waitForTimeout(400);
     return;
@@ -251,16 +266,49 @@ export async function longPress(page: Page, target: ReturnType<Page['locator']>)
   await page.mouse.up();
 }
 
-function adb(...args: string[]): string {
+/**
+ * A phone hands some links to an app (Google Calendar, Maps): back to Chrome with the
+ * phone's Back button, like a person would. Nothing to do elsewhere, or when Chrome is in front.
+ */
+export async function backToBrowser(page: Page): Promise<void> {
+  if (!isRealPhone(page)) return;
+  const chromeInFront = () => /topResumedActivity=.*com\.android\.chrome/.test(adb('shell', 'dumpsys', 'activity', 'activities'));
+  // The app takes a moment to come up: a Back pressed before it would leave Fil's tab instead.
+  await new Promise((r) => setTimeout(r, 2500));
+  for (let i = 0; i < 2 && !chromeInFront(); i++) {
+    adb('shell', 'input keyevent KEYCODE_BACK');
+    await new Promise((r) => setTimeout(r, 2500));
+  }
+  // Still in the app (some take two Backs and more to leave): Chrome reopened, on its last tab.
+  if (!chromeInFront()) {
+    adb('shell', 'am', 'start', '-n', 'com.android.chrome/com.google.android.apps.chrome.Main');
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+  await page.bringToFront();
+}
+
+/** A command on the plugged-in phone / emulator (android-real). */
+export function adb(...args: string[]): string {
   return execFileSync('adb', args, { encoding: 'utf8', env: { ...process.env, MSYS_NO_PATHCONV: '1' } });
 }
 
+/** Waits until the visible part of the page keeps the same size for a moment (keyboard done moving). */
+async function stillScreen(page: Page): Promise<void> {
+  let last = -1;
+  for (let i = 0; i < 20; i++) {
+    const h = await page.evaluate(() => Math.round(visualViewport!.height + visualViewport!.offsetTop * 1000));
+    if (h === last) return;
+    last = h;
+    await page.waitForTimeout(250);
+  }
+}
+
 /**
- * Where a point of the page is on the phone's screen, in screen pixels: a finger
- * is put down and taken back (cancelled, so nothing is pressed) to see where it lands.
+ * Where the page sits on the phone's screen (screen pixels = offset + page px * dpr): a
+ * finger is put down and taken back (cancelled, so nothing is pressed) to see where it lands.
  */
-async function screenPoint(page: Page, x: number, y: number): Promise<{ x: number; y: number }> {
-  const PROBE = { x: 540, y: 1000 };
+async function screenOffset(page: Page): Promise<{ x: number; y: number; dpr: number }> {
+  const PROBE = { x: 540, y: 700 };
   await page.evaluate(() => {
     const w = window as unknown as { __probe?: { x: number; y: number; dpr: number } };
     w.__probe = undefined;
@@ -268,8 +316,8 @@ async function screenPoint(page: Page, x: number, y: number): Promise<{ x: numbe
   });
   adb('shell', 'input', 'motionevent', 'DOWN', `${PROBE.x}`, `${PROBE.y}`);
   adb('shell', 'input', 'motionevent', 'CANCEL', `${PROBE.x}`, `${PROBE.y}`);
-  const seen = await page.waitForFunction(() => (window as unknown as { __probe?: { x: number; y: number; dpr: number } }).__probe, null, { timeout: 5000 }).then((h) => h.jsonValue());
-  return { x: Math.round(PROBE.x + (x - seen!.x) * seen!.dpr), y: Math.round(PROBE.y + (y - seen!.y) * seen!.dpr) };
+  const seen = (await page.waitForFunction(() => (window as unknown as { __probe?: { x: number; y: number; dpr: number } }).__probe, null, { timeout: 5000 }).then((h) => h.jsonValue()))!;
+  return { x: PROBE.x - seen.x * seen.dpr, y: PROBE.y - seen.y * seen.dpr, dpr: seen.dpr };
 }
 
 /**

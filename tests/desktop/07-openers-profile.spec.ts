@@ -6,7 +6,7 @@
  */
 import { expect, test } from './fixtures';
 import path from 'node:path';
-import { closeCelebration, expectNoErrors, go, id, onboard, resetMock, setPlan, shot, signIn, tap, txt, watchErrors } from './helpers';
+import { closeCelebration, expectNoErrors, go, id, onboard, resetMock, setPlan, shot, signIn, tap, txt, watchErrors, typeHere } from './helpers';
 
 const PROFILE = path.resolve('.maestro/media/profile.png');
 
@@ -25,9 +25,9 @@ test('openers and profile review', async ({ page }, info) => {
   await (await chooser).setFiles(PROFILE);
   await expect(txt(page, 'Retirer la capture 1')).toBeVisible({ timeout: 20_000 });
   await txt(page, 'Ou colle sa bio et ses prompts').click();
-  await page.keyboard.type("Deux verites et un mensonge - j'ai visite 30 pays");
+  await typeHere(page, "Deux verites et un mensonge - j'ai visite 30 pays");
   await txt(page, 'Un truc sur toi que Fil peut utiliser ? (facultatif)').click();
-  await page.keyboard.type("Moi aussi j'adore le jazz");
+  await typeHere(page, "Moi aussi j'adore le jazz");
   // Each text went to its own field.
   await expect(page.getByText(/pays ?Moi/).filter({ visible: true })).toHaveCount(0);
   await tap(page, 'openers-run');
@@ -57,9 +57,9 @@ test('openers and profile review', async ({ page }, info) => {
   await (await chooser).setFiles(PROFILE);
   await expect(txt(page, 'Retirer la capture 1')).toBeVisible({ timeout: 20_000 });
   await txt(page, 'Bio (facultatif)').click();
-  await page.keyboard.type('Grimpeur du dimanche');
+  await typeHere(page, 'Grimpeur du dimanche');
   await txt(page, 'Prompts (facultatif)').click();
-  await page.keyboard.type('Mon dimanche ideal - marche puis concert');
+  await typeHere(page, 'Mon dimanche ideal - marche puis concert');
   await tap(page, 'review-run');
   await expect(txt(page, 'Photos')).toBeVisible({ timeout: 20_000 });
   await shot(page, info, 'review');

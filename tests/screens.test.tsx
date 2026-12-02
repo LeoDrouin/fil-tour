@@ -13,6 +13,7 @@ import { useDatesStore } from '@/state/datesStore';
 import { useHistoryStore } from '@/state/historyStore';
 import { usePeopleStore } from '@/state/peopleStore';
 import { useProfileStore } from '@/state/profileStore';
+import { NETWORK_RETRY_MS } from '@/services/ai/client';
 
 /** A confirmation shows once the sheet that asked for it has closed (see afterSheetsClose). */
 async function confirmButton(): Promise<ReturnType<typeof screen.getByTestId>> {
@@ -372,6 +373,10 @@ describe('date screens', () => {
     fireEvent.press(screen.getByLabelText('It already happened'));
     await act(async () => {
       fireEvent.press(await screen.findByTestId('debrief-save'));
+    });
+    // No AI server here: its one more try (a connection just back) runs out first.
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(NETWORK_RETRY_MS);
     });
     expect(useDatesStore.getState().dates[0]?.status).toBe('done');
     expect(await screen.findByTestId('followup-run')).toBeTruthy();

@@ -7,7 +7,7 @@
  * wider than the window.
  */
 import { expect, test, type Page } from './fixtures';
-import { closeCelebration, expectNoErrors, expectNoHorizontalOverflow, go, id, isPhone, onboard, pauseAutoClose, resetMock, setPlan, shot, signIn, tap, watchErrors } from './helpers';
+import { closeCelebration, expectNoErrors, expectNoHorizontalOverflow, go, id, isPhone, onboard, pauseAutoClose, resetMock, setPlan, shot, signIn, tap, watchErrors, typeHere } from './helpers';
 
 type Way = 'button' | 'escape' | 'browser';
 const WAYS: Way[] = ['button', 'escape', 'browser'];
@@ -86,7 +86,7 @@ test('sidebar, every main button, three ways back', async ({ page }, info) => {
   await visit(page, () => page.getByLabel('Historique et favoris').filter({ visible: true }).first().click(), 'screen-history', 'screen-fil');
   const resume = await pauseAutoClose(page);
   await tap(page, 'hub-ask');
-  await page.keyboard.type('Comment proposer un date ?');
+  await typeHere(page, 'Comment proposer un date ?');
   await page.keyboard.press('Enter');
   await expect(id(page, 'screen-ask')).toBeVisible();
   await expect(page.getByText(/propose quelque chose de concret/).filter({ visible: true }).first()).toBeVisible({ timeout: 20_000 });

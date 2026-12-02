@@ -9,7 +9,7 @@
 import { expect, test } from './fixtures';
 import { closeCelebration, expectNoErrors, go, id, inDialog, isPhone, onboard, resetMock, setPlan, shot, signIn, tap, txt, watchErrors } from './helpers';
 
-test('closing, reloading, offline, two tabs', async ({ page, context }, info) => {
+test('closing, reloading, offline, two tabs', async ({ page, context, realPhone }, info) => {
   test.setTimeout(420_000);
   const errors = watchErrors(page);
   await resetMock();
@@ -23,9 +23,17 @@ test('closing, reloading, offline, two tabs', async ({ page, context }, info) =>
   const personUrl = page.url().replace(/\/conversation$/, '');
 
   // ---- The tab closed, Fil opened again in a new one ----
-  await page.close();
-  const again = await context.newPage();
-  const errors2 = watchErrors(again);
+  // (A real phone's Chrome can't have its tabs closed by the test: there Fil is left for
+  // another site in the same tab, then opened again, which Safari and Chrome keep in memory.)
+  let again = page;
+  let errors2 = errors;
+  if (realPhone) {
+    await page.goto('about:blank');
+  } else {
+    await page.close();
+    again = await context.newPage();
+    errors2 = watchErrors(again);
+  }
   await again.goto('/');
   await expect(id(again, 'screen-home')).toBeVisible({ timeout: 30_000 });
   await expect(id(again, 'screen-welcome')).toHaveCount(0);
@@ -95,12 +103,14 @@ test('closing, reloading, offline, two tabs', async ({ page, context }, info) =>
   await expect(txt(second, 'Fil est ouvert dans un autre onglet')).toBeVisible();
   await shot(second, info, 'second-tab');
   // The first tab carries on meanwhile; what it adds is kept.
+  await again.bringToFront();
   await tap(again, 'qa-conversation');
   await id(again, 'composer-input').fill('Écrit dans le premier onglet');
   await id(again, 'composer-input').press('Enter');
   await expect(txt(again, 'Écrit dans le premier onglet')).toBeVisible();
   await again.waitForTimeout(500);
   // The second tab takes over: the first steps aside.
+  await second.bringToFront();
   await txt(second, 'Utiliser Fil ici').click();
   await expect(id(again, 'screen-tab-taken')).toBeVisible({ timeout: 20_000 });
   await expect(id(second, 'screen-home').or(id(second, 'screen-person')).first()).toBeVisible({ timeout: 30_000 });
@@ -109,6 +119,7 @@ test('closing, reloading, offline, two tabs', async ({ page, context }, info) =>
   await tap(second, 'qa-conversation');
   await expect(txt(second, 'Écrit dans le premier onglet')).toBeVisible();
   // And back to the first tab.
+  await again.bringToFront();
   await txt(again, 'Utiliser Fil ici').click();
   await expect(id(second, 'screen-tab-taken')).toBeVisible({ timeout: 20_000 });
   await expect(id(again, isPhone(again) ? 'tab-home' : 'sidebar').or(id(again, 'screen-conversation')).first()).toBeVisible({ timeout: 30_000 });

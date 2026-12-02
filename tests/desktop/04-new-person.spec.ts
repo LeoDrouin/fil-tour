@@ -6,7 +6,7 @@
  */
 import { expect, test } from './fixtures';
 import path from 'node:path';
-import { closeCelebration, dismiss, expectNoErrors, go, id, inDialog, isPhone, leave, onboard, resetMock, shot, signIn, tap, txt, watchErrors } from './helpers';
+import { closeCelebration, dismiss, expectNoErrors, go, id, inDialog, isPhone, leave, onboard, resetMock, shot, signIn, tap, txt, watchErrors, typeHere } from './helpers';
 
 const PHOTO = path.resolve('.maestro/media/profile.png');
 
@@ -56,7 +56,7 @@ test('new person, edit, duplicate warning', async ({ page }, info) => {
   }
   await expect(id(page, 'person-source-bumble')).toHaveAttribute('aria-selected', 'true');
   await txt(page, 'Notes (facultatif)').click();
-  await page.keyboard.type('Rencontrée au concert de jazz');
+  await typeHere(page, 'Rencontrée au concert de jazz');
   await tap(page, 'person-submit');
   await expect(txt(page, 'Camille est dans ta liste')).toBeVisible();
   await expect(id(page, 'screen-person')).toBeVisible();

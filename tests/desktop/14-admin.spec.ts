@@ -55,7 +55,13 @@ test('admin space', async ({ page, browser }, info) => {
   await expect(id(page, 'admin-search')).toBeVisible();
   await expectNoHorizontalOverflow(page);
   await shot(page, info, 'users');
-  for (let i = 0; i < 2; i++) if (await id(page, 'admin-more').isVisible()) await tap(page, 'admin-more');
+  // "Load more" until everything is there (it goes away then); each time once the page before has arrived.
+  const loaded = () => page.waitForFunction(() => !document.querySelector('[data-testid="admin-more"][aria-busy="true"]'));
+  for (let i = 0; i < 2; i++) {
+    await loaded();
+    if (await id(page, 'admin-more').isVisible()) await tap(page, 'admin-more');
+  }
+  await loaded();
   await tap(page, 'admin-filter-online');
   await tap(page, 'admin-filter-banned');
   await expect(id(page, 'admin-user-nico.7@exemple.fr')).toBeVisible();

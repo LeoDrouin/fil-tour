@@ -7,7 +7,7 @@
  * person, and favorites in the history.
  */
 import { expect, test } from './fixtures';
-import { closeCelebration, expectNoErrors, go, id, isPhone, longPress, onboard, resetMock, setPlan, shot, signIn, tap, txt, watchErrors } from './helpers';
+import { closeCelebration, expectNoErrors, go, id, isPhone, longPress, onboard, resetMock, setPlan, shot, signIn, tap, txt, watchErrors, typeHere } from './helpers';
 import { clipboard } from './helpers';
 
 test('replies and the text lab', async ({ page }, info) => {
@@ -63,7 +63,7 @@ test('replies and the text lab', async ({ page }, info) => {
   await tap(page, 'edit-0');
   // The end of the text (End alone goes to the end of the line: the text wraps on a phone).
   await page.keyboard.press('Control+End');
-  await page.keyboard.type(' :)');
+  await typeHere(page, ' :)');
   await tap(page, 'edit-0');
   await expect(id(page, 'suggestion-0')).toContainText(':)');
   await tap(page, 'copy-0');

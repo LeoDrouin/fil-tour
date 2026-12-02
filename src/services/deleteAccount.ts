@@ -3,17 +3,16 @@
  * Google Play require it). The server deletes the account and, with it, the
  * profile, AI usage and cloud backup; then this device is wiped too.
  */
-import NetInfo from '@react-native-community/netinfo';
 import { API_BASE } from '@/services/ai/client';
 import { cancelAllNotifications } from '@/services/notifications';
+import { deviceOffline } from '@/services/online';
 import { accessToken } from '@/services/supabase';
 import { deleteAllData } from '@/state/actions';
 
 export type DeleteAccountResult = 'deleted' | 'offline' | 'signed_out' | 'error';
 
 export async function deleteAccount(fetchImpl: typeof fetch = fetch): Promise<DeleteAccountResult> {
-  const net = await NetInfo.fetch().catch(() => null);
-  if (net && net.isConnected === false) return 'offline';
+  if (await deviceOffline()) return 'offline';
   const token = await accessToken().catch(() => null);
   if (!token) return 'signed_out';
   try {

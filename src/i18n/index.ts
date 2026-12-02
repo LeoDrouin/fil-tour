@@ -18,6 +18,9 @@ let current: Lang = 'en';
 
 export function setLanguage(lang: Lang): void {
   current = lang;
+  // A browser: the page says which language it is in, so screen readers read it with the
+  // right voice and the browser doesn't offer to "translate from French" a page in English.
+  if (typeof document !== 'undefined' && document.documentElement) document.documentElement.lang = lang;
 }
 
 export function getLanguage(): Lang {

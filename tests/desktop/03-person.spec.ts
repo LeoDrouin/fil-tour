@@ -7,7 +7,7 @@
  */
 import { expect, test } from './fixtures';
 import path from 'node:path';
-import { closeCelebration, dismiss, longPress, expectNoErrors, expectNoHorizontalOverflow, go, id, onboard, resetMock, setPlan, shot, signIn, tap, watchErrors } from './helpers';
+import { closeCelebration, dismiss, longPress, expectNoErrors, expectNoHorizontalOverflow, go, id, onboard, resetMock, setPlan, shot, signIn, tap, watchErrors, typeHere } from './helpers';
 import { clipboard } from './helpers';
 
 const PHOTO = path.resolve('.maestro/media/profile.png');
@@ -90,7 +90,7 @@ test('person page, button by button', async ({ page }, info) => {
   await longPress(page, text('Avec plaisir'));
   await text('Modifier le texte').click();
   await page.keyboard.press('Control+A');
-  await page.keyboard.type('Avec grand plaisir');
+  await typeHere(page, 'Avec grand plaisir');
   await text('Enregistrer').click();
   await expect(text('Avec grand plaisir')).toBeVisible();
   await longPress(page, text('Avec grand plaisir'));
@@ -162,7 +162,7 @@ test('person page, button by button', async ({ page }, info) => {
   await tap(page, 'timeline-add');
   await text('Numéros échangés').click();
   await text('Détails (facultatif)').click();
-  await page.keyboard.type("Elle m'a donné son numéro");
+  await typeHere(page, "Elle m'a donné son numéro");
   await tap(page, 'timeline-save');
   await expect(text('Ajouté à la chronologie')).toBeVisible();
   await longPress(page, text(/Numéros échangés/));

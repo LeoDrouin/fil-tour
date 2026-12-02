@@ -8,6 +8,7 @@ import { useProfileStore } from '@/state/profileStore';
 import { useHistoryStore } from '@/state/historyStore';
 import { deleteAllData } from '@/state/actions';
 import { useIntroStore } from '@/state/introStore';
+import { NETWORK_RETRY_MS } from '@/services/ai/client';
 
 /** A confirmation shows once the sheet that asked for it has closed (see afterSheetsClose). */
 async function confirmButton(): Promise<ReturnType<typeof screen.getByTestId>> {
@@ -213,6 +214,10 @@ describe('AI error handling', () => {
     fireEvent.changeText(await screen.findByTestId('lab-input'), 'hey sorry for the late reply haha');
     await act(async () => {
       fireEvent.press(screen.getByTestId('lab-run'));
+    });
+    // One more try a moment later (a connection just back), then the error.
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(NETWORK_RETRY_MS);
     });
     expect(await screen.findByText('Couldn’t reach Fil. Check your connection and try again.')).toBeTruthy();
     expect(screen.getByText('Try again')).toBeTruthy();

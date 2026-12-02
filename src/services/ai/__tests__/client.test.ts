@@ -1,5 +1,5 @@
 import NetInfo from '@react-native-community/netinfo';
-import { callAI } from '../client';
+import { callAI, NETWORK_RETRY_MS } from '../client';
 import type { RequestFor } from '../schemas';
 
 const style = { humor: 0.5, flirt: 0.5, directness: 0.5, length: 'short', emoji: 'light', tone: 'warm', favoriteStyle: null, objective: 'relationship', language: 'en' } as const;
@@ -58,10 +58,30 @@ describe('callAI', () => {
     if (!res.ok) expect(res.error.code).toBe('timeout');
   });
 
-  it('reports network failures as offline and retryable', async () => {
-    const res = await callAI(req, { fetchImpl: jest.fn(() => Promise.reject(new Error('network'))) });
+  it('reports network failures as offline and retryable, after one more try', async () => {
+    const fetchImpl = jest.fn(() => Promise.reject(new Error('network')));
+    const res = await callAI(req, { fetchImpl });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
     expect(res.ok).toBe(false);
     if (!res.ok) expect(res.error).toMatchObject({ code: 'offline', retryable: true });
+  });
+
+  it('a connection just back: the first request fails, the second one goes through', async () => {
+    const data = { replies: [{ style: 'safe', text: 'Hey you', why: 'warm' }], tip: 'Keep it light' };
+    const fetchImpl = jest.fn().mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValueOnce(response(200, { ok: true, data }));
+    const started = Date.now();
+    const res = await callAI(req, { fetchImpl });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(Date.now() - started).toBeGreaterThanOrEqual(NETWORK_RETRY_MS - 50);
+    expect(res.ok).toBe(true);
+  });
+
+  it('no second try once the call is given up (timeout)', async () => {
+    const fetchImpl = jest.fn(() => Promise.reject(new Error('network')));
+    const res = await callAI(req, { fetchImpl, timeoutMs: 100 });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(res.ok).toBe(false);
+    if (!res.ok) expect(res.error.code).toBe('timeout');
   });
 
   it('short-circuits when the device is offline', async () => {

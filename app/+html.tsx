@@ -8,8 +8,8 @@ import { ScrollViewStyleReset } from 'expo-router/html';
  * - Installable app: manifest, icons, theme color; the service worker
  *   (public/sw.js) lets the installed app open offline. It is registered only
  *   in the production build: during development it would serve stale code.
- * - A phone's keyboard shrinks the page (Chrome on Android), instead of sliding
- *   it up under the keys; Safari on iPhone: src/ui/webKeyboard.ts.
+ * - A phone's keyboard shrinks the page (Android's browsers, androidKeyboard),
+ *   instead of sliding it up under the keys; Safari on iPhone: src/ui/webKeyboard.ts.
  * - Look: Fil's dark background from the first frame, dark thin scrollbars,
  *   a visible focus ring for keyboard users only, Fil-colored text selection.
  */
@@ -31,6 +31,18 @@ input, textarea { caret-color: #B794FF; }
 input::placeholder, textarea::placeholder { color: #7F788B; }
 `;
 
+/**
+ * Android's browsers: the keyboard shrinks the page instead of sliding it up under the keys.
+ * Added on Android only: Safari doesn't know the setting and reports it as an error on
+ * every page (its keyboard is handled by src/ui/webKeyboard.ts).
+ */
+const androidKeyboard = `
+if (/Android/i.test(navigator.userAgent)) {
+  var vp = document.querySelector('meta[name="viewport"]');
+  if (vp) vp.setAttribute('content', vp.getAttribute('content') + ', interactive-widget=resizes-content');
+}
+`;
+
 const registerWorker = `
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
@@ -45,7 +57,8 @@ export default function Root({ children }: PropsWithChildren): React.ReactElemen
       <head>
         <meta charSet="utf-8" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
-        <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover, interactive-widget=resizes-content" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
+        <script dangerouslySetInnerHTML={{ __html: androidKeyboard }} />
         <meta name="theme-color" content="#0B0A0F" />
         <meta name="color-scheme" content="dark" />
         <meta name="description" content="Fil lit entre les lignes de tes conversations et t’aide à répondre, proposer un date et y aller serein." />

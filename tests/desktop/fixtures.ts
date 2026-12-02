@@ -32,34 +32,39 @@ async function wipe(context: BrowserContext): Promise<void> {
 
 export const test = base.extend<Fixtures, WorkerFixtures>({
   phone: [
-    async ({}, use) => {
-      if (!REAL_PHONE) return use(null);
+    async ({}, provide) => {
+      if (!REAL_PHONE) return provide(null);
       const [device] = await _android.devices();
       if (!device) throw new Error('No Android phone or emulator found by adb (start one: see scripts/phone-browser-android.sh).');
-      await use(device);
+      await provide(device);
       await device.close();
     },
     { scope: 'worker' },
   ],
   // (On the phone, the usual context is made but left unused: Playwright can't skip it.)
-  context: async ({ phone, context, baseURL, locale, timezoneId }, use) => {
-    if (!phone) return use(context);
+  context: async ({ phone, context, baseURL, locale, timezoneId }, provide) => {
+    if (!phone) return provide(context);
+    // A fresh Chrome for each test (the test can't close a phone's tabs: they'd pile up), in
+    // French like the person's phone (no "translate this page?" offer over Fil), notifications
+    // allowed for Chrome itself (each site still asks).
+    await phone.shell('pm clear com.android.chrome');
+    await phone.shell('pm grant com.android.chrome android.permission.POST_NOTIFICATIONS');
+    await phone.shell('cmd locale set-app-locales com.android.chrome --locales fr-FR');
     const real = await phone.launchBrowser({ baseURL, locale, timezoneId, reducedMotion: 'reduce', hasTouch: true });
     await wipe(real);
     // Like a person who allows it when Chrome asks (Chrome's question would stop the test).
     await real.grantPermissions(['clipboard-read', 'clipboard-write']);
-    // Tabs left by the previous test closed: one fresh tab.
     const pages = real.pages();
-    for (const p of pages.slice(1)) await p.close();
     await pages[0]?.goto('about:blank');
-    await use(real);
+    await pages[0]?.bringToFront();
+    await provide(real);
     await real.close();
   },
-  page: async ({ phone, context }, use) => {
-    await use(phone ? (context.pages()[0] ?? (await context.newPage())) : await context.newPage());
+  page: async ({ phone, context }, provide) => {
+    await provide(phone ? (context.pages()[0] ?? (await context.newPage())) : await context.newPage());
   },
-  realPhone: async ({ phone, page }, use) => {
-    await use(phone ? page : null);
+  realPhone: async ({ phone, page }, provide) => {
+    await provide(phone ? page : null);
   },
 });
 

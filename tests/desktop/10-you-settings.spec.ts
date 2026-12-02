@@ -105,11 +105,14 @@ test('you and every setting', async ({ page }, info) => {
   await txt(page, 'English').click();
   await expect(txt(page, 'Edit my style')).toBeVisible();
   await expect(id(page, isPhone(page) ? 'tab-home' : 'side-home')).toHaveAccessibleName(/^Home/);
+  // The page says it's in English now (screen readers, no "translate from French" offer).
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await go(page, 'home');
   await go(page, 'you');
   await txt(page, 'Français').click();
   await expect(txt(page, 'Modifier mon style')).toBeVisible();
   await expect(id(page, isPhone(page) ? 'tab-home' : 'side-home')).toHaveAccessibleName(/^Accueil/);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
 
   // ---- Privacy ----
   await tap(page, 'settings-privacy');

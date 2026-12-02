@@ -14,6 +14,8 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+// Installed on the GitHub Mac only (npm install --no-save webdriverio, see .github/workflows/ios-safari.yml).
+// eslint-disable-next-line import/no-unresolved
 import { remote } from 'webdriverio';
 
 const BASE = 'http://localhost:8098';
@@ -68,7 +70,8 @@ async function toWeb() {
   const contexts = await driver.getAppiumContexts();
   const names = contexts.map((c) => (typeof c === 'string' ? c : c.id));
   if (!names.includes(WEB)) WEB = names.filter((c) => c !== 'NATIVE_APP').pop();
-  await driver.switchAppiumContext(WEB);
+  // Safari left (the Home Screen app open): nothing to go back to.
+  if (WEB) await driver.switchAppiumContext(WEB);
 }
 
 /** The visible element with this data-testid (pages left behind stay in the page, hidden), or null. */
@@ -279,12 +282,14 @@ async function section(name, fn) {
   } catch (e) {
     log(`[Failed] ${name}: ${String(e?.message ?? e).split('\n')[0]}`);
     failures.push(name);
-    try {
-      await toWeb();
-      await shot(`FAILED-${name.replace(/\W+/g, '_')}`);
-      // What the iPhone shows, element by element (Safari's bars, menus): to see what to tap.
-      await native(async () => fs.writeFileSync(path.join(OUT, `FAILED-${name.replace(/\W+/g, '_')}.xml`), await driver.getPageSource()));
-    } catch {}
+    const file = `FAILED-${name.replace(/\W+/g, '_')}`;
+    await driver.saveScreenshot(path.join(OUT, `${String(++n).padStart(3, '0')}-${file}.png`)).catch(() => undefined);
+    // What the iPhone shows, element by element (Safari's bars, menus): to see what to tap.
+    await driver
+      .switchAppiumContext('NATIVE_APP')
+      .then(async () => fs.writeFileSync(path.join(OUT, `${file}.xml`), await driver.getPageSource()))
+      .catch(() => undefined);
+    await toWeb().catch(() => undefined);
   }
 }
 
@@ -311,6 +316,35 @@ async function goTab(name) {
 
 await mock('/__mock/reset');
 let personUrl = '';
+let email = 'leo.safari@fil.test';
+
+/** Signed in, past onboarding, on Maya's page: when sign-up failed, with the stand-in member account. */
+async function ensureIn() {
+  if (personUrl) return;
+  await driver.url(`${BASE}/`);
+  await sleep(2500);
+  if (await visible('screen-welcome', 3000)) await tap('welcome-have-account');
+  if (await visible('screen-login', 3000)) {
+    if (await visible('account-username', 1500)) await tap('account-switch');
+    email = 'membre@fil.test';
+    await type('account-email', email);
+    await type('account-password', 'fil-membre-2026', { submit: true });
+  }
+  if (await visible('screen-onboarding', 30_000)) {
+    for (let i = 0; i < 5; i++) await tap('onb-next');
+    await tap('onb-notif-skip');
+    await tap('onb-example');
+  } else {
+    await go('/people');
+    await tap('person-row-Maya').catch(async () => {
+      await go('/');
+      await tapText('Découvrir avec un exemple');
+    });
+  }
+  await find('screen-person', 30_000);
+  for (let i = 0; i < 3 && (await visible('celebration-continue', 1500)); i++) await tap('celebration-continue');
+  personUrl = await driver.getUrl();
+}
 
 await section('01 welcome and sign-up with the keyboard', async () => {
   await driver.url(`${BASE}/`);
@@ -346,6 +380,8 @@ await section('02 onboarding', async () => {
 });
 
 await section('03 conversation: typing, sending, long press', async () => {
+  await ensureIn();
+  if (!(await visible('screen-person', 1500))) await driver.url(personUrl);
   await tap('qa-conversation');
   await find('screen-conversation');
   await pageCheck('conversation');
@@ -462,24 +498,30 @@ await section('09 forms: the keyboard never hides the field', async () => {
 await section('10 a screenshot from the photo library', async () => {
   await go('/import?mode=screenshot');
   await find('screen-import');
-  await tap('capture-screenshot').catch(async () => tapText(/capture|Choisir|photo/i));
+  await tap('pick-screenshots');
   await sleep(1500);
   await shot('photo-menu');
   await native(async () => {
     // Safari's menu for a file field: Photo Library / Take Photo / Choose File.
     const lib = await driver.$('-ios predicate string:label == "Photo Library" OR label == "Photothèque"');
-    if (await lib.isExisting()) {
-      await lib.click();
-      await sleep(2500);
-    }
+    await lib.waitForExist({ timeout: 10_000 });
+    await lib.click();
+    await sleep(3000);
+    await driver.saveScreenshot(path.join(OUT, `${String(++n).padStart(3, '0')}-photo-library.png`));
     const photo = await driver.$('-ios class chain:**/XCUIElementTypeImage');
     await photo.waitForExist({ timeout: 15_000 });
     await photo.click();
     await sleep(1000);
-    const add = await driver.$('-ios predicate string:type == "XCUIElementTypeButton" AND (label == "Add" OR label == "Ajouter" OR label == "Done" OR label == "OK")');
+    // Several screenshots may be picked: the picker has its own "Add".
+    const add = await driver.$('-ios predicate string:type == "XCUIElementTypeButton" AND (label == "Add" OR label == "Ajouter" OR label == "Done" OR label == "OK" OR label == "Terminé")');
     if (await add.isExisting()) await add.click();
   });
-  await sleep(4000);
+  // The picked screenshot is shown, and Fil can read it.
+  const end = Date.now() + 30_000;
+  while (await driver.execute(() => document.querySelector('[data-testid="import-analyze"]')?.getAttribute('aria-disabled') === 'true')) {
+    if (Date.now() > end) throw new Error('the picked screenshot never showed up');
+    await sleep(500);
+  }
   await pageCheck('screenshot-picked');
 });
 
@@ -488,11 +530,16 @@ await section('11 notifications in a Safari tab', async () => {
   await find('screen-notifications');
   const has = await driver.execute(() => 'Notification' in window);
   await pageCheck('notifications-tab');
-  if (!has) await byText(/Sur l’écran d’accueil/);
+  // Safari on iPhone has notifications only for Fil added to the Home Screen: it says how.
+  if (!has) {
+    await tap('notif-master');
+    await byText(/Sur l’écran d’accueil/);
+    await pageCheck('notifications-how');
+  }
 });
 
 await section('12 sync turned on, recovery code', async () => {
-  await mock('/__mock/set', { email: 'leo.safari@fil.test', plan: 'gold' });
+  await mock('/__mock/set', { email, plan: 'gold' });
   await go('/account');
   await find('screen-account');
   await sleep(1500);
@@ -564,13 +611,21 @@ await section('15 added to the Home Screen, opened from there', async () => {
     await add.click();
     await sleep(2000);
     await driver.saveScreenshot(path.join(OUT, `${String(++n).padStart(3, '0')}-add-to-home.png`));
-    const confirm = await driver.$('-ios predicate string:type == "XCUIElementTypeButton" AND (label == "Add" OR label == "Ajouter")');
+    const confirm = await driver.$('-ios class chain:**/XCUIElementTypeNavigationBar/**/XCUIElementTypeButton[`label == "Add" OR label == "Ajouter"`]');
+    await confirm.waitForExist({ timeout: 10_000 });
     await confirm.click();
     await sleep(3000);
     await driver.execute('mobile: pressButton', { name: 'home' });
     await sleep(1500);
     await driver.execute('mobile: activateApp', { bundleId: 'com.apple.springboard' });
-    const icon = await driver.$('-ios predicate string:type == "XCUIElementTypeIcon" AND label == "Fil"');
+    let icon = await driver.$('-ios predicate string:type == "XCUIElementTypeIcon" AND label == "Fil"');
+    for (let i = 0; i < 3 && !(await icon.isExisting()); i++) {
+      const { width, height } = await driver.getWindowSize();
+      await driver.execute('mobile: dragFromToForDuration', { fromX: width * 0.85, fromY: height / 2, toX: width * 0.15, toY: height / 2, duration: 0.2 });
+      await sleep(1000);
+      icon = await driver.$('-ios predicate string:type == "XCUIElementTypeIcon" AND label == "Fil"');
+    }
+    await driver.saveScreenshot(path.join(OUT, `${String(++n).padStart(3, '0')}-home-screen.png`));
     await icon.waitForExist({ timeout: 15_000 });
     await icon.click();
     await sleep(6000);

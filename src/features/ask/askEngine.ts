@@ -24,6 +24,7 @@ import { t } from '@/i18n';
 import { callAI } from '@/services/ai/client';
 import type { AIError } from '@/services/ai/schemas';
 import { haptics } from '@/services/haptics';
+import { deviceOffline } from '@/services/online';
 import { personContext, styleContext, transcriptOf } from '@/state/actions';
 import { useDatesStore } from '@/state/datesStore';
 import { onChatErased, threadOf, useHistoryStore, type ChatTurn } from '@/state/historyStore';
@@ -391,9 +392,9 @@ async function flush(personId: string | null, force = false): Promise<void> {
     // iOS can cut a request while the app is in the background: if the network is
     // actually fine, try once more on our own instead of leaving an error up.
     if (result.error.code === 'offline' && AppState.currentState === 'active') {
-      void NetInfo.fetch()
-        .then((net) => {
-          if (net.isConnected !== false) retryStalled();
+      void deviceOffline()
+        .then((offline) => {
+          if (!offline) retryStalled();
         })
         .catch(() => undefined);
     }

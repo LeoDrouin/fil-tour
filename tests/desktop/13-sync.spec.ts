@@ -11,7 +11,7 @@
  * The stand-in server only ever holds sealed data (checked).
  */
 import { expect, test, type Browser, type Page } from './fixtures';
-import { ACCOUNTS, closeCelebration, expectNoErrors, go, id, inDialog, MOCK, onboard, openAccount, resetMock, setPlan, shot, signIn, tap, txt, watchErrors } from './helpers';
+import { ACCOUNTS, closeCelebration, expectNoErrors, go, id, inDialog, MOCK, onboard, openAccount, resetMock, setPlan, shot, signIn, tap, txt, watchErrors, typeHere } from './helpers';
 
 type DeviceOptions = Parameters<Browser['newContext']>[0];
 async function device(browser: Browser, width: number, height: number, extra: DeviceOptions = {}): Promise<Page> {
@@ -126,7 +126,7 @@ test('two devices, one account, in sync', async ({ browser, realPhone }, info) =
   await tap(computer, 'person-row-Inès');
   await tap(computer, 'person-edit');
   await txt(computer, 'Notes (facultatif)').click();
-  await computer.keyboard.type('Vue au concert');
+  await typeHere(computer, 'Vue au concert');
   await tap(computer, 'person-submit');
   await tap(computer, 'nav-back');
   await go(phone, 'people');

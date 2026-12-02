@@ -2,7 +2,6 @@
  * Typed client for Fil's AI route. Never throws: every outcome is an
  * envelope with a user-safe error, so screens can always render a state.
  */
-import NetInfo from '@react-native-community/netinfo';
 import {
   OUTPUT_SCHEMAS,
   type AIEnvelope,
@@ -13,6 +12,7 @@ import {
 } from './schemas';
 import { t } from '@/i18n';
 import { refreshAccount } from '@/services/account';
+import { deviceOffline } from '@/services/online';
 import { accessToken } from '@/services/supabase';
 
 /** Override for production builds; empty means same origin / Expo dev server. */
@@ -30,6 +30,23 @@ const TIMEOUT_MS: Record<AITask, number> = {
   debrief: 50_000,
   ask: 50_000,
 };
+
+/**
+ * A connection just back (Wi-Fi joined, plane mode off, a browser back online) often
+ * fails its very first request: one more try this long after, before saying so.
+ */
+export const NETWORK_RETRY_MS = 1500;
+
+/** Waits, unless the call is given up meanwhile (then rejects). */
+function pause(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(resolve, ms);
+    signal.addEventListener('abort', () => {
+      clearTimeout(timer);
+      reject(new Error('aborted'));
+    });
+  });
+}
 
 function error(code: AIError['code'], message: string, retryable: boolean): { ok: false; error: AIError } {
   return { ok: false, error: { code, message, retryable } };
@@ -53,8 +70,7 @@ export interface CallOptions {
 }
 
 export async function callAI<T extends AITask>(req: RequestFor<T>, opts: CallOptions = {}): Promise<AIEnvelope<AIOutputs[T]>> {
-  const net = await NetInfo.fetch().catch(() => null);
-  if (net && net.isConnected === false) {
+  if (await deviceOffline()) {
     return error('offline', t('aiMsg.offlineDevice'), true);
   }
 
@@ -64,12 +80,21 @@ export async function callAI<T extends AITask>(req: RequestFor<T>, opts: CallOpt
   opts.signal?.addEventListener('abort', onOuterAbort);
 
   try {
-    const res = await (opts.fetchImpl ?? fetch)(AI_ENDPOINT, {
-      method: 'POST',
-      headers: await authHeaders(),
-      body: JSON.stringify(req),
-      signal: controller.signal,
-    });
+    const send = async () =>
+      (opts.fetchImpl ?? fetch)(AI_ENDPOINT, {
+        method: 'POST',
+        headers: await authHeaders(),
+        body: JSON.stringify(req),
+        signal: controller.signal,
+      });
+    let res: Response;
+    try {
+      res = await send();
+    } catch (e) {
+      if (controller.signal.aborted) throw e;
+      await pause(NETWORK_RETRY_MS, controller.signal);
+      res = await send();
+    }
 
     let payload: unknown;
     try {
