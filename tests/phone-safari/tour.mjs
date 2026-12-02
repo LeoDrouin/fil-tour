@@ -344,6 +344,8 @@ async function section(name, fn) {
         screens: [...document.querySelectorAll('[data-testid^="screen-"]')].map((x) => x.getAttribute('data-testid')).join(','),
         body: document.body.getAttribute('style') ?? '',
         locks: typeof navigator.locks,
+        boot: document.documentElement.dataset.filBoot ?? '',
+        storage: document.documentElement.dataset.filStorage ?? '',
       }));
       log(`  page: ${JSON.stringify(state)}`);
       const held = await driver.executeAsync((done) => {
@@ -544,16 +546,16 @@ await section('05 scrolling: the tab bar stays above Safari\'s bar', async () =>
 });
 
 await section('06 long press on a person', async () => {
+  // A person's row has no menu of its own (as in the apps): a finger held on it opens her
+  // page, and Safari neither selects its text nor shows its "Copy / Look Up" bubble.
   await goTab('people');
   await longPress(await find('person-row-Maya'));
   await shot('people-long-press');
-  const dialog = await driver.execute(() => !!document.querySelector('[aria-modal="true"]'));
-  if (!dialog) throw new Error("Fil's menu didn't open on a long press");
-  const safariPreview = await native(async () => (await driver.$('-ios predicate string:type == "XCUIElementTypeMenuItem" OR label CONTAINS[c] "Open in New Tab" OR label CONTAINS[c] "nouvel onglet"')).isExisting());
-  if (safariPreview) throw new Error("Safari's link preview / menu came up");
-  // Closed by a tap on the dimmed screen above.
-  await native(() => driver.execute('mobile: tap', { x: 200, y: 120 }));
-  await sleep(600);
+  const safariMenu = await native(async () => (await driver.$('-ios predicate string:type == "XCUIElementTypeMenuItem" OR label == "Copier" OR label == "Copy" OR label CONTAINS[c] "nouvel onglet" OR label CONTAINS[c] "Open in New Tab"')).isExisting());
+  if (safariMenu) throw new Error("Safari's own menu came up on a long press");
+  const selected = await driver.execute(() => String(getSelection() ?? ''));
+  if (selected) throw new Error(`text got selected: "${selected}"`);
+  await find('screen-person');
 });
 
 await section('07 reply with the keyboard', async () => {

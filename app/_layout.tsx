@@ -155,6 +155,12 @@ export default function RootLayout(): React.ReactElement | null {
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync();
   }, [ready]);
+  // Web: what Fil still waits for before showing anything (read by the tours when a page stays empty).
+  useEffect(() => {
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      document.documentElement.dataset.filBoot = `mounted:${+mounted} fonts:${+(fontsLoaded || !!fontError)} data:${+hydrated}`;
+    }
+  }, [mounted, fontsLoaded, fontError, hydrated]);
 
   if (!ready) return null;
 

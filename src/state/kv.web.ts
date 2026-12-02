@@ -27,14 +27,46 @@ const hasLS = (() => {
 })();
 
 let dbPromise: Promise<IDBDatabase | null> | null = null;
-function db(): Promise<IDBDatabase | null> {
-  if (!hasIDB) return Promise.resolve(null);
-  dbPromise ??= new Promise((resolve) => {
+
+/** One attempt at opening Fil's database. */
+function openOnce(): Promise<IDBDatabase | null> {
+  return new Promise((resolve) => {
     try {
       const req = indexedDB.open(DB, 1);
       req.onupgradeneeded = () => req.result.createObjectStore(STORE);
-      req.onsuccess = () => {
-        const d = req.result;
+      req.onsuccess = () => resolve(req.result);
+      // Private windows of some browsers refuse IndexedDB: localStorage then.
+      req.onerror = () => resolve(null);
+      req.onblocked = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+/** How long an open may take before Safari is nudged and asked again, and how many times. */
+export const IDB_RETRY_MS = 1000;
+const IDB_TRIES = 8;
+
+/** Where opening the data stands (read by the tours when a page stays empty). */
+function status(s: 'opening' | 'open' | 'none' | 'retrying'): void {
+  if (typeof document !== 'undefined') document.documentElement.dataset.filStorage = s;
+}
+
+function db(): Promise<IDBDatabase | null> {
+  if (!hasIDB) return Promise.resolve(null);
+  dbPromise ??= new Promise((resolve) => {
+    let done = false;
+    status('opening');
+    const finish = (d: IDBDatabase | null): void => {
+      if (done) {
+        d?.close();
+        return;
+      }
+      done = true;
+      clearInterval(timer);
+      status(d ? 'open' : 'none');
+      if (d) {
         // Asks the browser to keep Fil's data even when space runs low or the site
         // goes unused for a while (Safari otherwise may clear it after 7 days).
         void navigator.storage?.persist?.().catch(() => undefined);
@@ -43,14 +75,25 @@ function db(): Promise<IDBDatabase | null> {
           d.close();
           dbPromise = null;
         };
-        resolve(d);
-      };
-      // Private windows of some browsers refuse IndexedDB: localStorage then.
-      req.onerror = () => resolve(null);
-      req.onblocked = () => resolve(null);
-    } catch {
-      resolve(null);
-    }
+      }
+      resolve(d);
+    };
+    // Safari can leave the first open of a page waiting for ever (Fil then stayed an empty
+    // page): IndexedDB nudged (asking for the list of databases wakes it) and asked again;
+    // the first answer wins.
+    let tries = 1;
+    const timer = setInterval(() => {
+      if (done) return;
+      if (tries >= IDB_TRIES) {
+        clearInterval(timer);
+        return;
+      }
+      tries++;
+      status('retrying');
+      void indexedDB.databases?.().catch(() => undefined);
+      void openOnce().then(finish);
+    }, IDB_RETRY_MS);
+    void openOnce().then(finish);
   });
   return dbPromise;
 }
