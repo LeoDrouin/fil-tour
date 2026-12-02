@@ -352,6 +352,31 @@ async function section(name, fn) {
         setTimeout(() => done('query timed out'), 3000);
       });
       log(`  locks: ${held}`);
+      // Fil shows nothing until its fonts are in and its data is read (IndexedDB): which one waits?
+      const gates = await driver.executeAsync((done) => {
+        const out = { fonts: document.fonts?.status ?? 'n/a', idb: 'pending' };
+        const timer = setTimeout(() => done(out), 4000);
+        try {
+          const req = indexedDB.open('fil');
+          req.onsuccess = () => {
+            out.idb = 'opened';
+            req.result.close();
+            clearTimeout(timer);
+            done(out);
+          };
+          req.onerror = () => {
+            out.idb = `error ${req.error}`;
+            clearTimeout(timer);
+            done(out);
+          };
+          req.onblocked = () => (out.idb = 'blocked');
+        } catch (err) {
+          out.idb = `threw ${err}`;
+          clearTimeout(timer);
+          done(out);
+        }
+      });
+      log(`  gates: ${JSON.stringify(gates)}`);
       const errs = await consoleErrors();
       if (errs.length) log(`  console: ${errs.join(' | ').slice(0, 800)}`);
     } catch (err) {
