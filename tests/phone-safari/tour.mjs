@@ -174,13 +174,27 @@ async function longPress(el) {
 async function type(testId, text, { submit = false } = {}) {
   await tap(testId);
   await keyboardCheck(testId);
-  await keys(text);
-  if (submit) await keys('\n');
+  await keys(testId, text + (submit ? '\n' : ''));
   await sleep(400);
 }
-/** Keys typed on the iPhone's keyboard, into the field that has the cursor ("\n" = the Return key). */
-async function keys(text) {
-  await native(() => driver.keys([...text]));
+/**
+ * Keys typed on the iPhone's keyboard into the field ("\n" = the Return key): the
+ * iPhone's own text field for that web field (found at the same place on the screen).
+ */
+async function keys(testId, text) {
+  const p = await screenPoint(await find(testId));
+  await native(async () => {
+    const fields = await driver.$$('-ios predicate string:type IN {"XCUIElementTypeTextField","XCUIElementTypeSecureTextField","XCUIElementTypeTextView"}');
+    for (const f of fields) {
+      const { x, y } = await f.getLocation();
+      const { width, height } = await f.getSize();
+      if (p.x >= x && p.x <= x + width && p.y >= y && p.y <= y + height) {
+        await f.addValue(text);
+        return;
+      }
+    }
+    throw new Error(`no iPhone text field where ${testId} is`);
+  });
 }
 async function keyboardUp() {
   return native(async () => {
@@ -283,6 +297,14 @@ async function section(name, fn) {
     log(`[Failed] ${name}: ${String(e?.message ?? e).split('\n')[0]}`);
     failures.push(name);
     const file = `FAILED-${name.replace(/\W+/g, '_')}`;
+    // A system sheet left open (photo picker, share menu) would hide everything after: closed.
+    await driver
+      .switchAppiumContext('NATIVE_APP')
+      .then(async () => {
+        const cancel = await driver.$('-ios predicate string:type == "XCUIElementTypeButton" AND (label == "Annuler" OR label == "Cancel" OR label == "Fermer" OR label == "Close")');
+        if (await cancel.isExisting()) await cancel.click();
+      })
+      .catch(() => undefined);
     await driver.saveScreenshot(path.join(OUT, `${String(++n).padStart(3, '0')}-${file}.png`)).catch(() => undefined);
     // What the iPhone shows, element by element (Safari's bars, menus): to see what to tap.
     await driver
@@ -387,7 +409,7 @@ await section('03 conversation: typing, sending, long press', async () => {
   await pageCheck('conversation');
   await tap('composer-input');
   await keyboardCheck('composer-input', ['composer-send']);
-  await keys('On se voit samedi ?');
+  await keys('composer-input', 'On se voit samedi ?');
   await shot('conversation-keyboard');
   await tap('composer-send');
   await byText('On se voit samedi ?');
@@ -512,9 +534,12 @@ await section('10 a screenshot from the photo library', async () => {
     await photo.waitForExist({ timeout: 15_000 });
     await photo.click();
     await sleep(1000);
-    // Several screenshots may be picked: the picker has its own "Add".
-    const add = await driver.$('-ios predicate string:type == "XCUIElementTypeButton" AND (label == "Add" OR label == "Ajouter" OR label == "Done" OR label == "OK" OR label == "Terminé")');
-    if (await add.isExisting()) await add.click();
+    // Several screenshots may be picked: the picker's own "Add", in its top bar.
+    const add = await driver.$('-ios class chain:**/XCUIElementTypeNavigationBar/**/XCUIElementTypeButton[`label == "Add" OR label == "Ajouter"`]');
+    await add.waitForExist({ timeout: 10_000 });
+    await add.click();
+    const picker = await driver.$('-ios predicate string:label BEGINSWITH "Rechercher dans votre photothèque" OR label BEGINSWITH "Search your library"');
+    await picker.waitForExist({ timeout: 15_000, reverse: true });
   });
   // The picked screenshot is shown, and Fil can read it.
   const end = Date.now() + 30_000;

@@ -104,10 +104,21 @@ export const id = (page: Page, testId: string) => page.getByTestId(testId).filte
 export async function tap(page: Page, testId: string): Promise<void> {
   if (!isRealPhone(page)) return id(page, testId).click();
   const el = id(page, testId);
+  // The keyboard up and the element not in sight (under the keys, or a footer that steps
+  // aside while typing): a person puts the keyboard away first. (Out of the field, like a
+  // tap on an empty spot: the phone's Back button would close a card when the keyboard is
+  // already on its way down.)
+  if (keyboardShown() && !(await inSight(page, el))) {
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.waitForTimeout(500);
+  }
   const field = await el.evaluate((e) => e instanceof HTMLInputElement || e instanceof HTMLTextAreaElement, null, { timeout: 15_000 });
   // A person taps what they see once it holds still (the keyboard coming up or down moves the page).
   await stillScreen(page);
-  await el.tap();
+  // With the keyboard up, a real finger (the tap also puts the keyboard away: events sent
+  // to the page alone don't do what a finger does there).
+  if (!field && keyboardShown()) await realPress(page, el, 0);
+  else await el.tap();
   // A text field: typing starts once Chrome has put the cursor in it (a person waits for the keyboard).
   if (field) await expect.poll(() => el.evaluate((e) => e === document.activeElement, null, { timeout: 2000 }).catch(() => true), { timeout: 3000 }).toBe(true);
 }
@@ -121,6 +132,21 @@ export async function typeHere(page: Page, text: string): Promise<void> {
     .poll(() => page.evaluate(() => ['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName ?? '')), { timeout: 5000 })
     .toBe(true);
   await page.keyboard.type(text);
+}
+
+/** The phone's keyboard is up (android-real). */
+function keyboardShown(): boolean {
+  return /mInputShown=true/.test(adb('shell', 'dumpsys', 'input_method'));
+}
+
+/** The element is in the part of the page the person sees (not scrolled away, not under the keyboard). */
+async function inSight(page: Page, el: ReturnType<Page['locator']>): Promise<boolean> {
+  if (!(await el.isVisible().catch(() => false))) return false;
+  await el.scrollIntoViewIfNeeded().catch(() => undefined);
+  const box = await el.boundingBox().catch(() => null);
+  if (!box) return false;
+  const h = await page.evaluate(() => visualViewport!.height);
+  return box.y + box.height / 2 > 0 && box.y + box.height / 2 < h;
 }
 
 /** A real phone's browser (android-real): no window size Playwright set, the phone's own screen. */
@@ -294,6 +320,21 @@ async function stillScreen(page: Page): Promise<void> {
   }
 }
 
+/** Where the page sits on the screen, from a finger put down in the middle of it and taken back (cancelled). */
+async function pageOffset(page: Page, dpr: number): Promise<{ x: number; y: number }> {
+  const size = adb('shell', 'wm', 'size').match(/(\d+)x(\d+)/);
+  const mid = { x: Math.round(Number(size?.[1] ?? 1080) / 2), y: Math.round(Number(size?.[2] ?? 2400) / 2) };
+  await page.evaluate(() => {
+    const w = window as unknown as { __mid?: { x: number; y: number } };
+    w.__mid = undefined;
+    document.addEventListener('touchstart', (e) => (w.__mid = { x: e.touches[0]!.clientX, y: e.touches[0]!.clientY }), { capture: true, once: true, passive: true });
+  });
+  adb('shell', 'input', 'motionevent', 'DOWN', `${mid.x}`, `${mid.y}`);
+  adb('shell', 'input', 'motionevent', 'CANCEL', `${mid.x}`, `${mid.y}`);
+  const seen = (await page.waitForFunction(() => (window as unknown as { __mid?: { x: number; y: number } }).__mid, null, { timeout: 5000 }).then((h) => h.jsonValue()))!;
+  return { x: mid.x - seen.x * dpr, y: mid.y - seen.y * dpr };
+}
+
 /** Where the page sits on the phone's screen: screen px = offset + page px * dpr (learnt at each long press). */
 const offsets = new WeakMap<Page, { x: number; y: number }>();
 
@@ -304,12 +345,29 @@ const offsets = new WeakMap<Page, { x: number; y: number }>();
  * moved), it's taken back without pressing anything (cancelled) and put down again.
  */
 async function realLongPress(page: Page, target: ReturnType<Page['locator']>): Promise<void> {
+  return realPress(page, target, 900);
+}
+
+/** The mark put on the element pressed, taken off (from the page: the element may be gone, a card closed by the press). */
+async function unmark(page: Page): Promise<void> {
+  await page.evaluate(() => document.querySelectorAll('[data-press-here]').forEach((e) => e.removeAttribute('data-press-here'))).catch(() => undefined);
+}
+
+/** A real finger on the element, held `holdMs` (0: a tap). See realLongPress. */
+async function realPress(page: Page, target: ReturnType<Page['locator']>, holdMs: number): Promise<void> {
   for (let attempt = 0; attempt < 4; attempt++) {
     await stillScreen(page);
+    // And the element itself in place (a message moving to the other side, a list settling).
+    let box = (await target.boundingBox())!;
+    for (let i = 0; i < 15; i++) {
+      await page.waitForTimeout(150);
+      const now = (await target.boundingBox())!;
+      if (Math.abs(now.x - box.x) < 1 && Math.abs(now.y - box.y) < 1) break;
+      box = now;
+    }
     await target.evaluate((e) => e.setAttribute('data-press-here', ''));
-    const box = (await target.boundingBox())!;
     const dpr = await page.evaluate(() => devicePixelRatio);
-    const off = offsets.get(page) ?? { x: 0, y: 290 };
+    const off = offsets.get(page) ?? (await pageOffset(page, dpr));
     const p = { x: Math.round(off.x + (box.x + box.width / 2) * dpr), y: Math.round(off.y + (box.y + box.height / 2) * dpr) };
     await page.evaluate(() => {
       const w = window as unknown as { __press?: { x: number; y: number; hit: boolean } };
@@ -321,19 +379,29 @@ async function realLongPress(page: Page, target: ReturnType<Page['locator']>): P
       );
     });
     adb('shell', 'input', 'motionevent', 'DOWN', `${p.x}`, `${p.y}`);
-    const seen = (await page.waitForFunction(() => (window as unknown as { __press?: { x: number; y: number; hit: boolean } }).__press, null, { timeout: 5000 }).then((h) => h.jsonValue()))!;
+    const seen = await page
+      .waitForFunction(() => (window as unknown as { __press?: { x: number; y: number; hit: boolean } }).__press, null, { timeout: 3000 })
+      .then((h) => h.jsonValue())
+      .catch(() => null);
+    if (!seen) {
+      // Landed outside the page (Chrome's bar): taken back, and the page found again from
+      // the middle of the screen, which is always the page.
+      adb('shell', 'input', 'motionevent', 'CANCEL', `${p.x}`, `${p.y}`);
+      offsets.set(page, await pageOffset(page, dpr));
+      continue;
+    }
     offsets.set(page, { x: p.x - seen.x * dpr, y: p.y - seen.y * dpr });
     if (seen.hit) {
-      await page.waitForTimeout(900);
+      if (holdMs) await page.waitForTimeout(holdMs);
       adb('shell', 'input', 'motionevent', 'UP', `${p.x}`, `${p.y}`);
-      await target.evaluate((e) => e.removeAttribute('data-press-here')).catch(() => undefined);
+      await unmark(page);
       await page.waitForTimeout(400);
       return;
     }
     adb('shell', 'input', 'motionevent', 'CANCEL', `${p.x}`, `${p.y}`);
-    await target.evaluate((e) => e.removeAttribute('data-press-here')).catch(() => undefined);
+    await unmark(page);
   }
-  throw new Error('long press: the finger never landed on the element');
+  throw new Error('real finger: it never landed on the element');
 }
 
 /**
