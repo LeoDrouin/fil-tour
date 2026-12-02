@@ -10,6 +10,9 @@ import { ScrollViewStyleReset } from 'expo-router/html';
  *   in the production build: during development it would serve stale code.
  * - A phone's keyboard shrinks the page (Android's browsers, androidKeyboard),
  *   instead of sliding it up under the keys; Safari on iPhone: src/ui/webKeyboard.ts.
+ * - Phones: a finger held on something Fil reacts to (a message, a person) opens
+ *   Fil's menu only: no text selection and no "Copy / Look Up" bubble (on iPhone
+ *   the selection also cancelled Fil's long press). Fields stay selectable.
  * - Look: Fil's dark background from the first frame, dark thin scrollbars,
  *   a visible focus ring for keyboard users only, Fil-colored text selection.
  */
@@ -28,6 +31,12 @@ body { overscroll-behavior: none; -webkit-font-smoothing: antialiased; -moz-osx-
 :focus-visible { outline: 2px solid #B794FF; outline-offset: 2px; border-radius: 12px; }
 input:focus-visible, textarea:focus-visible { outline: none; }
 input, textarea { caret-color: #B794FF; }
+@media (hover: none) and (pointer: coarse) {
+  [role="button"], [role="link"], [role="tab"], [role="menuitem"], [role="switch"], [role="checkbox"], [role="radio"], [tabindex="0"], [aria-modal="true"] {
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  }
+  input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+}
 input::placeholder, textarea::placeholder { color: #7F788B; }
 `;
 

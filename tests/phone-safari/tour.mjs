@@ -433,8 +433,8 @@ await section('02 onboarding', async () => {
   await pageCheck('onboarding');
   for (let i = 0; i < 5; i++) await tap('onb-next');
   await pageCheck('onboarding-notifications');
-  // In a Safari tab: no notifications (only from the Home Screen); skipping works.
-  await tap('onb-notif-skip');
+  // In a Safari tab there are no notifications (only from the Home Screen): Fil skips that step.
+  if (await visible('onb-notif-skip', 1500)) await tap('onb-notif-skip');
   await pageCheck('onboarding-ready');
   await tap('onb-example');
   await find('screen-person', 30_000);

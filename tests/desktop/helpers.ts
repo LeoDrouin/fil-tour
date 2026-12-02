@@ -343,7 +343,10 @@ const offsets = new WeakMap<Page, { x: number; y: number }>();
  * moved), it's taken back without pressing anything (cancelled) and put down again.
  */
 async function realLongPress(page: Page, target: ReturnType<Page['locator']>): Promise<void> {
-  return realPress(page, target, 900);
+  await realPress(page, target, 900);
+  // Fil's menu, not the phone's text selection (and its "Copy / Search" bubble) as well.
+  const selected = await page.evaluate(() => String(getSelection() ?? ''));
+  if (selected) throw new Error(`a long press selected text on the phone: "${selected}"`);
 }
 
 /** The mark put on the element pressed, taken off (from the page: the element may be gone, a card closed by the press). */
