@@ -237,9 +237,9 @@ async function keyboardCheck(testId, alsoVisible = []) {
       const k = await driver.$('-ios class chain:**/XCUIElementTypeKeyboard');
       if (!(await k.isExisting())) return null;
       const box = { ...(await k.getLocation()), ...(await k.getSize()) };
-      // The bar above the keys (arrows, "OK") hides the page too.
-      const ok = await driver.$('-ios predicate string:type == "XCUIElementTypeButton" AND (label == "OK" OR label == "Done" OR label == "Terminé")');
-      if (await ok.isExisting()) box.y = Math.min(box.y, (await ok.getLocation()).y - 6);
+      // The bar above the keys (arrows, "OK", 44 pt) hides the page too. (Its own button's
+      // place is reported wrongly once the phone is sideways: the keyboard's is right.)
+      box.y -= 44;
       return box;
     });
     if (frame && kb) {
