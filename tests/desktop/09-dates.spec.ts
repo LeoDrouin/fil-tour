@@ -107,7 +107,7 @@ test('dates, from planning to debrief', async ({ page, context, realPhone }, inf
   // A phone may hand the address to an app and close the tab: the address asked is what counts.
   await google.waitForLoadState().catch(() => undefined);
   // (A phone's Chrome doesn't let the test catch a new tab's request: its address is read there.)
-  const asked = new URL(outside.at(-1) ?? (realPhone ? await appGot(/calendar\.google\.com/) : await opened()));
+  const asked = new URL(outside.filter((u) => u.includes('calendar.google.com')).at(-1) ?? (realPhone ? await appGot(/calendar\.google\.com/) : await opened()));
   expect(asked.host).toBe('calendar.google.com');
   expect(asked.searchParams.get('action')).toBe('TEMPLATE');
   expect(asked.searchParams.get('location')).toBe('Le Grand Bar');
@@ -164,7 +164,7 @@ test('dates, from planning to debrief', async ({ page, context, realPhone }, inf
   await tap(page, 'date-directions');
   const mapPage = await maps;
   await mapPage.waitForLoadState().catch(() => undefined);
-  expect(outside.at(-1) ?? (realPhone ? await appGot(/google\.com\/maps/) : await opened())).toContain('google.com/maps/search/?api=1&query=Le%20Grand%20Bar');
+  expect(outside.filter((u) => u.includes('google.com/maps')).at(-1) ?? (realPhone ? await appGot(/google\.com\/maps/) : await opened())).toContain('google.com/maps/search/?api=1&query=Le%20Grand%20Bar');
   await mapPage.evaluate(() => window.close()).catch(() => undefined);
   await mapPage.close().catch(() => undefined);
   // (A phone may have opened its Calendar / Maps app, or kept that tab: back to Fil's.)

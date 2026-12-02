@@ -155,10 +155,38 @@ async function screenPoint(el) {
   await center(el);
   const r = await driver.execute((e) => {
     const b = e.getBoundingClientRect();
-    return { x: b.left + b.width / 2, y: b.top + b.height / 2 };
+    return { x: b.left + b.width / 2, y: b.top + b.height / 2, top: b.top, left: b.left };
   }, el);
+  // The iPhone shows the element under the same name (its label): its place on the screen.
+  const frame = await nativeFrame(el);
+  if (frame) {
+    pageOffset = { x: frame.x - r.left, y: frame.y - r.top };
+    return { x: frame.x + frame.width / 2, y: frame.y + frame.height / 2 };
+  }
+  // Otherwise where the page was last found on the screen (Safari's top bar above it).
+  if (pageOffset) return { x: pageOffset.x + r.x, y: pageOffset.y + r.y };
   const wv = await native(async () => (await driver.$('-ios class chain:**/XCUIElementTypeWebView')).getLocation());
   return { x: wv.x + r.x, y: wv.y + r.y };
+}
+/** Where the page's top-left corner is on the screen, learnt from an element found on both sides. */
+let pageOffset = null;
+
+/** The iPhone's own element for a web element, found by its name (aria-label, or its text). */
+async function nativeFrame(el, types = null) {
+  const label = await driver.execute((e) => (e.getAttribute('aria-label') || e.getAttribute('placeholder') || e.innerText || '').trim().split('\n')[0].slice(0, 80), el);
+  if (!label) return null;
+  const q = label.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+  const kind = types ? ` AND type IN {${types.map((t) => `"${t}"`).join(',')}}` : '';
+  return native(async () => {
+    for (const pred of [`label == "${q}"${kind}`, `label BEGINSWITH "${q}"${kind}`, `value == "${q}"${kind}`]) {
+      for (const c of await driver.$$(`-ios predicate string:${pred}`)) {
+        const { x, y } = await c.getLocation();
+        const { width, height } = await c.getSize();
+        if (width > 0 && height > 0 && (await c.isDisplayed().catch(() => true))) return { x, y, width, height, element: c };
+      }
+    }
+    return null;
+  });
 }
 /** A finger held down on the element. */
 async function longPress(el) {
@@ -182,19 +210,10 @@ async function type(testId, text, { submit = false } = {}) {
  * iPhone's own text field for that web field (found at the same place on the screen).
  */
 async function keys(testId, text) {
-  const p = await screenPoint(await find(testId));
-  await native(async () => {
-    const fields = await driver.$$('-ios predicate string:type IN {"XCUIElementTypeTextField","XCUIElementTypeSecureTextField","XCUIElementTypeTextView"}');
-    for (const f of fields) {
-      const { x, y } = await f.getLocation();
-      const { width, height } = await f.getSize();
-      if (p.x >= x && p.x <= x + width && p.y >= y && p.y <= y + height) {
-        await f.addValue(text);
-        return;
-      }
-    }
-    throw new Error(`no iPhone text field where ${testId} is`);
-  });
+  const FIELDS = ['XCUIElementTypeTextField', 'XCUIElementTypeSecureTextField', 'XCUIElementTypeTextView'];
+  const frame = await nativeFrame(await find(testId), FIELDS);
+  if (!frame) throw new Error(`no iPhone text field for ${testId}`);
+  await native(() => frame.element.addValue(text));
 }
 async function keyboardUp() {
   return native(async () => {
@@ -530,7 +549,8 @@ await section('10 a screenshot from the photo library', async () => {
     await lib.click();
     await sleep(3000);
     await driver.saveScreenshot(path.join(OUT, `${String(++n).padStart(3, '0')}-photo-library.png`));
-    const photo = await driver.$('-ios class chain:**/XCUIElementTypeImage');
+    // A photo of the library (not the "private access" note's icon above them).
+    const photo = await driver.$('-ios predicate string:type == "XCUIElementTypeImage" AND label BEGINSWITH "Photo,"');
     await photo.waitForExist({ timeout: 15_000 });
     await photo.click();
     await sleep(1000);

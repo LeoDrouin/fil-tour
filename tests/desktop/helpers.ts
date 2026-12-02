@@ -104,21 +104,19 @@ export const id = (page: Page, testId: string) => page.getByTestId(testId).filte
 export async function tap(page: Page, testId: string): Promise<void> {
   if (!isRealPhone(page)) return id(page, testId).click();
   const el = id(page, testId);
-  // The keyboard up and the element not in sight (under the keys, or a footer that steps
-  // aside while typing): a person puts the keyboard away first. (Out of the field, like a
-  // tap on an empty spot: the phone's Back button would close a card when the keyboard is
-  // already on its way down.)
-  if (keyboardShown() && !(await inSight(page, el))) {
-    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-    await page.waitForTimeout(500);
-  }
   const field = await el.evaluate((e) => e instanceof HTMLInputElement || e instanceof HTMLTextAreaElement, null, { timeout: 15_000 });
+  // The keyboard up and a button to tap: the keyboard put away first, like a tap on an empty
+  // spot (what's under the keys, or a footer that steps aside while typing, comes back; the
+  // page stops moving before the tap). A real finger's tap straight on a button with the
+  // keyboard up works too (checked by hand on the emulator); events sent to the page alone
+  // don't while the keyboard goes down.
+  if (!field && keyboardShown()) {
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.waitForTimeout(400);
+  }
   // A person taps what they see once it holds still (the keyboard coming up or down moves the page).
   await stillScreen(page);
-  // With the keyboard up, a real finger (the tap also puts the keyboard away: events sent
-  // to the page alone don't do what a finger does there).
-  if (!field && keyboardShown()) await realPress(page, el, 0);
-  else await el.tap();
+  await el.tap();
   // A text field: typing starts once Chrome has put the cursor in it (a person waits for the keyboard).
   if (field) await expect.poll(() => el.evaluate((e) => e === document.activeElement, null, { timeout: 2000 }).catch(() => true), { timeout: 3000 }).toBe(true);
 }
