@@ -34,6 +34,7 @@ import { CelebrationHost } from '@/features/goals/Celebration';
 import { OfflineBanner } from '@/features/shell/OfflineBanner';
 import { Sidebar } from '@/features/shell/Sidebar';
 import { SingleTab } from '@/features/shell/SingleTab';
+import { StorageStuck, useStorageStuck } from '@/features/shell/StorageStuck';
 import { useSidebarMode } from '@/design/responsive';
 import { hrefFromPath } from '@/utils/links';
 import { useProfileStore } from '@/state/profileStore';
@@ -162,6 +163,15 @@ export default function RootLayout(): React.ReactElement | null {
     }
   }, [mounted, fontsLoaded, fontError, hydrated]);
 
+  // Web: data that can't be read is said, never shown as an empty (or new) Fil.
+  const stuck = useStorageStuck(mounted && (fontsLoaded || !!fontError) && !hydrated);
+  if (stuck) {
+    return (
+      <SafeAreaProvider>
+        <StorageStuck />
+      </SafeAreaProvider>
+    );
+  }
   if (!ready) return null;
 
   return (

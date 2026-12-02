@@ -362,9 +362,27 @@ async function section(name, fn) {
           const req = indexedDB.open('fil');
           req.onsuccess = () => {
             out.idb = 'opened';
-            req.result.close();
-            clearTimeout(timer);
-            done(out);
+            // A plain read: does it come back, or is something holding the store?
+            try {
+              const tx = req.result.transaction('kv', 'readonly');
+              tx.objectStore('kv').count();
+              out.read = 'pending';
+              tx.oncomplete = () => {
+                out.read = 'done';
+                req.result.close();
+                clearTimeout(timer);
+                done(out);
+              };
+              tx.onerror = () => {
+                out.read = `error ${tx.error}`;
+                clearTimeout(timer);
+                done(out);
+              };
+            } catch (err) {
+              out.read = `threw ${err}`;
+              clearTimeout(timer);
+              done(out);
+            }
           };
           req.onerror = () => {
             out.idb = `error ${req.error}`;

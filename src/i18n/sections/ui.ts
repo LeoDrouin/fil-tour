@@ -46,6 +46,9 @@ export const en = {
   'tabs.takenTitle': 'Fil moved to another tab',
   'tabs.takenBody': 'You opened Fil in another tab or window. Everything is saved: carry on there, or come back here.',
   'tabs.useHere': 'Use Fil here',
+  'storage.stuckTitle': 'Fil can’t read your data right now',
+  'storage.stuckBody': 'Your browser is still keeping it busy (another Fil tab, or a page it holds in the background). Close the Fil tabs, then open Fil again: your data is still here.',
+  'storage.reload': 'Try again',
 
   'offline.banner': 'Offline. Your data is here; AI features will wait.',
 
@@ -177,6 +180,9 @@ export const fr: Record<keyof typeof en, string> = {
   'tabs.takenTitle': 'Fil est passé dans un autre onglet',
   'tabs.takenBody': 'Tu as ouvert Fil dans un autre onglet ou une autre fenêtre. Tout est enregistré : continue là-bas, ou reviens ici.',
   'tabs.useHere': 'Utiliser Fil ici',
+  'storage.stuckTitle': 'Fil n’arrive pas à lire tes données',
+  'storage.stuckBody': 'Ton navigateur les garde encore occupées (un autre onglet Fil, ou une page qu’il garde en arrière-plan). Ferme les onglets Fil, puis rouvre Fil : tes données sont toujours là.',
+  'storage.reload': 'Réessayer',
 
   'offline.banner': 'Hors ligne. Tes données sont là ; les fonctions IA attendront.',
 
