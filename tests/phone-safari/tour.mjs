@@ -334,6 +334,29 @@ async function section(name, fn) {
   } catch (e) {
     log(`[Failed] ${name}: ${String(e?.message ?? e).split('\n')[0]}`);
     failures.push(name);
+    // What the page was doing (an empty page: still loading, Fil not started, or stuck).
+    try {
+      await toWeb();
+      const state = await driver.execute(() => ({
+        url: location.href,
+        ready: document.readyState,
+        root: document.getElementById('root')?.innerHTML.length ?? -1,
+        screens: [...document.querySelectorAll('[data-testid^="screen-"]')].map((x) => x.getAttribute('data-testid')).join(','),
+        body: document.body.getAttribute('style') ?? '',
+        locks: typeof navigator.locks,
+      }));
+      log(`  page: ${JSON.stringify(state)}`);
+      const held = await driver.executeAsync((done) => {
+        if (!navigator.locks) return done('no locks');
+        navigator.locks.query().then((q) => done(JSON.stringify(q)), (err) => done(String(err)));
+        setTimeout(() => done('query timed out'), 3000);
+      });
+      log(`  locks: ${held}`);
+      const errs = await consoleErrors();
+      if (errs.length) log(`  console: ${errs.join(' | ').slice(0, 800)}`);
+    } catch (err) {
+      log(`  (page state unavailable: ${String(err?.message ?? err).split('\n')[0]})`);
+    }
     const file = `FAILED-${name.replace(/\W+/g, '_')}`;
     // A system sheet left open (photo picker, share menu) would hide everything after: closed.
     await driver
