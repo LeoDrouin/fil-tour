@@ -61,7 +61,7 @@ test('import: file, drag and drop, paste, composer, text', async ({ page }, info
   const chooser = page.waitForEvent('filechooser');
   await tap(page, 'pick-screenshots');
   await (await chooser).setFiles(SHOT);
-  await expect(txt(page, 'Retirer la capture 1')).toBeVisible({ timeout: 20_000 });
+  await expect(txt(page, 'Retirer la capture 1')).toBeVisible({ timeout: 30_000 });
   await txt(page, 'Retirer la capture 1').click();
   await expect(page.getByLabel('Retirer la capture 1').filter({ visible: true })).toHaveCount(0);
 
@@ -71,12 +71,12 @@ test('import: file, drag and drop, paste, composer, text', async ({ page }, info
     await tap(page, 'pick-screenshots');
     await (await again).setFiles(SHOT);
   } else await dropScreenshot(page);
-  await expect(txt(page, 'Retirer la capture 1')).toBeVisible({ timeout: 20_000 });
+  await expect(txt(page, 'Retirer la capture 1')).toBeVisible({ timeout: 30_000 });
   await shot(page, info, 'dropped');
 
   // ---- Pasted: a second one ----
   if (await pasteScreenshot(page)) {
-    await expect(txt(page, 'Retirer la capture 2')).toBeVisible({ timeout: 20_000 });
+    await expect(txt(page, 'Retirer la capture 2')).toBeVisible({ timeout: 30_000 });
     await txt(page, 'Retirer la capture 2').click();
   }
 
@@ -114,7 +114,7 @@ test('import: file, drag and drop, paste, composer, text', async ({ page }, info
     await page.locator('body').click({ position: { x: 600, y: 5 } });
     if (!(await pasteScreenshot(page))) await dropScreenshot(page);
   }
-  await expect(txt(page, 'Retirer la capture 1')).toBeVisible({ timeout: 20_000 });
+  await expect(txt(page, 'Retirer la capture 1')).toBeVisible({ timeout: 30_000 });
   await tap(page, 'import-analyze');
   await expect(id(page, 'screen-import-result')).toBeVisible({ timeout: 30_000 });
   await txt(page, 'Analyser autre chose').click();

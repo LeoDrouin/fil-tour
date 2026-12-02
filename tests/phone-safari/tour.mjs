@@ -242,7 +242,12 @@ async function keyboardCheck(testId, alsoVisible = []) {
       box.y -= 44;
       return box;
     });
-    if (frame && kb) {
+    // (Sideways, the iPhone reports the keyboard's place in the upright screen's terms: the page's own measures then.)
+    const sideways = await native(async () => {
+      const { width, height } = await driver.getWindowSize();
+      return width > height;
+    });
+    if (frame && kb && !sideways) {
       if (frame.y + frame.height > kb.y + 1 || frame.y < 0) throw new Error(`${id} hidden by the keyboard: field ${Math.round(frame.y)}..${Math.round(frame.y + frame.height)}, keyboard from ${Math.round(kb.y)}`);
       continue;
     }
@@ -670,8 +675,10 @@ await section('10 a screenshot from the photo library', async () => {
     const add = await driver.$('-ios class chain:**/XCUIElementTypeNavigationBar/**/XCUIElementTypeButton[`label == "Add" OR label == "Ajouter"`]');
     await add.waitForExist({ timeout: 10_000 });
     await add.click();
+    // The picker can take a while to hand the photo over and close; still there: "Add" again.
     const picker = await driver.$('-ios predicate string:label BEGINSWITH "Rechercher dans votre photothèque" OR label BEGINSWITH "Search your library"');
-    await picker.waitForExist({ timeout: 15_000, reverse: true });
+    const closed = await picker.waitForExist({ timeout: 15_000, reverse: true }).then(() => true, () => false);
+    if (!closed && (await add.isExisting())) await add.click();
   });
   // The picked screenshot is shown, and Fil can read it.
   const end = Date.now() + 30_000;
