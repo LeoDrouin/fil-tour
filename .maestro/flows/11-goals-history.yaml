@@ -160,7 +160,7 @@ name: 11-goals-history
 - scrollUntilVisible:
     element: Là où tu as le plus d’engagement
     direction: DOWN
-    centerElement: true
+    # Near the end of the page: it can't be centred (iPhone then reports it missing).
 - tapOn: .*Maya.*
 - assertVisible:
     id: screen-person
