@@ -106,6 +106,11 @@ function run<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<
         try {
           const tx = d.transaction(STORE, mode);
           const req = fn(tx.objectStore(STORE));
+          // One request per transaction: committed now, without waiting for the page to get
+          // control back. Safari keeps a page it leaves in memory, frozen: a save caught in
+          // the middle stayed open there and held the data, so every page after it waited
+          // to read for ever (Fil showed nothing).
+          tx.commit?.();
           tx.oncomplete = () => resolve(req.result);
           tx.onerror = () => reject(tx.error ?? new Error('storage error'));
           tx.onabort = () => reject(tx.error ?? new Error('storage aborted'));

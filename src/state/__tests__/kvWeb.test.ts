@@ -21,7 +21,8 @@ function fakeDb(values: Record<string, string>) {
     close: jest.fn(),
     onversionchange: null as null | (() => void),
     transaction: () => {
-      const tx: { oncomplete?: () => void; onerror?: () => void; onabort?: () => void; objectStore: () => unknown } = {
+      const tx: { oncomplete?: () => void; onerror?: () => void; onabort?: () => void; objectStore: () => unknown; commit: () => void } = {
+        commit: () => commits.push('commit'),
         objectStore: () => ({
           get: (key: string) => {
             const req: FakeRequest = {};
@@ -40,11 +41,13 @@ function fakeDb(values: Record<string, string>) {
 }
 
 let opens: FakeRequest[];
+let commits: string[];
 let mod: Mod;
 
 beforeEach(() => {
   jest.useFakeTimers();
   opens = [];
+  commits = [];
   const database = fakeDb({ 'fil-people': '{"state":{}}' });
   (globalThis as unknown as { indexedDB: unknown }).indexedDB = {
     open: () => {
@@ -74,4 +77,12 @@ it('a first open left waiting: asked again, and the data is read', async () => {
   await expect(value).resolves.toBe('{"state":{}}');
   expect(opens.length).toBe(2);
   expect(document.documentElement.dataset.filStorage).toBe('open');
+});
+
+it('each read or write is committed at once (a page frozen by Safari mid-save holds nothing)', async () => {
+  const value = mod.kv.getItem('fil-people');
+  await jest.advanceTimersByTimeAsync(mod.IDB_RETRY_MS + 50);
+  for (let i = 0; i < 5; i++) await jest.advanceTimersByTimeAsync(10);
+  await value;
+  expect(commits).toEqual(['commit']);
 });
