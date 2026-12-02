@@ -272,6 +272,7 @@ async function consoleErrors() {
 /** Every page: no error, nothing sticking out sideways, the tab bar (if any) above Safari's bar. */
 async function pageCheck(name) {
   await sleep(600);
+  await systemPrompts();
   for (let i = 0; i < 3 && (await visible('celebration-continue', 600)); i++) await tap('celebration-continue');
   if (await visible('screen-tab-elsewhere', 300)) {
     await shot(name);
@@ -308,8 +309,26 @@ async function pageCheck(name) {
   if (problems.length) throw new Error(`${name}: ${problems.join('; ')}`);
 }
 
+/**
+ * The iPhone's own questions over Safari ("Save this password?" after signing up): answered
+ * like a person who doesn't want to deal with it now.
+ */
+async function systemPrompts() {
+  await native(async () => {
+    for (const label of ['Plus tard', 'Not Now', 'Pas maintenant', 'Jamais pour ce site web']) {
+      const b = await driver.$(`-ios predicate string:type == "XCUIElementTypeButton" AND label == "${label}"`);
+      if (await b.isExisting()) {
+        await b.click();
+        await sleep(700);
+        return;
+      }
+    }
+  }).catch(() => undefined);
+}
+
 async function section(name, fn) {
   try {
+    await systemPrompts();
     await fn();
     log(`[Passed] ${name}`);
   } catch (e) {
@@ -403,6 +422,10 @@ await section('01 welcome and sign-up with the keyboard', async () => {
   await shot('signup-keyboard');
   // Return on the last field signs up (the keyboard's "go" key).
   await type('account-password', 'un-mot-de-passe-solide', { submit: true });
+  await sleep(1500);
+  // Safari offers to save the password (a sign it sees a real sign-up form): "Later".
+  await shot('save-password-offer');
+  await systemPrompts();
   await find('screen-onboarding', 30_000);
 });
 
