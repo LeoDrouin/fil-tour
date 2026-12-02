@@ -96,6 +96,34 @@ function original(asset: ImagePicker.ImagePickerAsset): PickedImage | null {
   return { uri: asset.uri, width: asset.width, height: asset.height, input: { mediaType, data } };
 }
 
+/** A browser file as it is (base64), if the AI can take it that way; null otherwise. */
+async function originalFile(file: Blob, url: string): Promise<PickedImage | null> {
+  try {
+    const data = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result).replace(/^data:[^,]*,/, ''));
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(file);
+    });
+    const mediaType = detectMediaType(data);
+    if (!mediaType || data.length > MAX_BASE64) return null;
+    const size = await withTimeout(
+      new Promise<{ width: number; height: number }>((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve({ width: img.naturalWidth, height: img.naturalHeight });
+        img.onerror = () => reject(new Error('unreadable'));
+        img.src = url;
+      }),
+      PREPARE_TIMEOUT_MS,
+    );
+    if (!size.width || Math.max(size.width, size.height) > API_MAX_PIXELS) return null;
+    // Its own copy (the file's address is let go of shortly after).
+    return { uri: `data:${mediaType};base64,${data}`, width: size.width, height: size.height, input: { mediaType, data } };
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Computer: the browser's file chooser. (expo-image-picker's web version
  * crashes in Firefox, which reports the choice twice.) Resolves the chosen
@@ -121,9 +149,11 @@ export function chooseFiles(accept: string, multiple: boolean): Promise<Blob[] |
     input.addEventListener('change', () => finish(input.files?.length ? Array.from(input.files) : null));
     // Firefox can report "cancel" right before the choice itself: a moment's wait settles it.
     input.addEventListener('cancel', () => setTimeout(() => finish(input.files?.length ? Array.from(input.files) : null), 400));
-    // Browsers without the "cancel" event: the window gets the focus back when the chooser closes.
+    // Only browsers without the "cancel" event guess from the window getting the focus back.
+    // (Elsewhere that guess lost choices: a phone's picker can hand over a photo from the
+    // cloud more than a second after the page is back in front.)
     const onFocus = () => setTimeout(() => finish(input.files?.length ? Array.from(input.files) : null), 1000);
-    window.addEventListener('focus', onFocus);
+    if (!('oncancel' in input)) window.addEventListener('focus', onFocus);
     input.click();
   });
 }
@@ -183,7 +213,14 @@ export async function imagesFromBrowserFiles(files: readonly Blob[], max: number
     for (const file of pictures) {
       const url = URL.createObjectURL(file);
       urls.push(url);
-      images.push(...(await withTimeout(prepareForAI(url, 0, 0), PREPARE_TIMEOUT_MS)));
+      try {
+        images.push(...(await withTimeout(prepareForAI(url, 0, 0), PREPARE_TIMEOUT_MS)));
+      } catch (e) {
+        // Too slow or failed to shrink (a slow phone): the picture as it is, like the apps do.
+        const fallback = await originalFile(file, url);
+        if (!fallback) throw e;
+        images.push(fallback);
+      }
     }
     return checked(images, max);
   } catch {

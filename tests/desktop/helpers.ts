@@ -105,6 +105,8 @@ export async function tap(page: Page, testId: string): Promise<void> {
   if (!isRealPhone(page)) return id(page, testId).click();
   const el = id(page, testId);
   const field = await el.evaluate((e) => e instanceof HTMLInputElement || e instanceof HTMLTextAreaElement, null, { timeout: 15_000 });
+  // A person taps what they see once it holds still (the keyboard coming up or down moves the page).
+  await stillScreen(page);
   await el.tap();
   // A text field: typing starts once Chrome has put the cursor in it (a person waits for the keyboard).
   if (field) await expect.poll(() => el.evaluate((e) => e === document.activeElement, null, { timeout: 2000 }).catch(() => true), { timeout: 3000 }).toBe(true);
@@ -248,18 +250,7 @@ export async function longPress(page: Page, target: ReturnType<Page['locator']>)
   if (!isPhone(page)) return target.click({ button: 'right' });
   await target.scrollIntoViewIfNeeded();
   const box = (await target.boundingBox())!;
-  if (isRealPhone(page)) {
-    // A real finger held down, through Android itself (Chrome's own long-press gesture,
-    // its menu and text selection included: events sent to the page alone don't make one).
-    // Once the screen holds still (the keyboard coming up or down moves everything).
-    await stillScreen(page);
-    const offset = await screenOffset(page);
-    const now = (await target.boundingBox())!;
-    const p = { x: Math.round(offset.x + (now.x + now.width / 2) * offset.dpr), y: Math.round(offset.y + (now.y + now.height / 2) * offset.dpr) };
-    adb('shell', 'input', 'swipe', `${p.x}`, `${p.y}`, `${p.x}`, `${p.y}`, '900');
-    await page.waitForTimeout(400);
-    return;
-  }
+  if (isRealPhone(page)) return realLongPress(page, target);
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
   await page.waitForTimeout(800);
@@ -294,30 +285,55 @@ export function adb(...args: string[]): string {
 
 /** Waits until the visible part of the page keeps the same size for a moment (keyboard done moving). */
 async function stillScreen(page: Page): Promise<void> {
-  let last = -1;
+  let last = '';
   for (let i = 0; i < 20; i++) {
-    const h = await page.evaluate(() => Math.round(visualViewport!.height + visualViewport!.offsetTop * 1000));
-    if (h === last) return;
-    last = h;
-    await page.waitForTimeout(250);
+    const now = await page.evaluate(() => `${Math.round(visualViewport!.height)}/${Math.round(visualViewport!.offsetTop)}/${innerHeight}`);
+    if (now === last) return;
+    last = now;
+    await page.waitForTimeout(200);
   }
 }
 
+/** Where the page sits on the phone's screen: screen px = offset + page px * dpr (learnt at each long press). */
+const offsets = new WeakMap<Page, { x: number; y: number }>();
+
 /**
- * Where the page sits on the phone's screen (screen pixels = offset + page px * dpr): a
- * finger is put down and taken back (cancelled, so nothing is pressed) to see where it lands.
+ * A real finger held down, through Android itself (Chrome's own long-press gesture, its
+ * menu and text selection included: events sent to the page alone don't make one).
+ * The finger goes down where the element should be; if it lands elsewhere (the page
+ * moved), it's taken back without pressing anything (cancelled) and put down again.
  */
-async function screenOffset(page: Page): Promise<{ x: number; y: number; dpr: number }> {
-  const PROBE = { x: 540, y: 700 };
-  await page.evaluate(() => {
-    const w = window as unknown as { __probe?: { x: number; y: number; dpr: number } };
-    w.__probe = undefined;
-    document.addEventListener('touchstart', (e) => (w.__probe = { x: e.touches[0]!.clientX, y: e.touches[0]!.clientY, dpr: devicePixelRatio }), { capture: true, once: true, passive: true });
-  });
-  adb('shell', 'input', 'motionevent', 'DOWN', `${PROBE.x}`, `${PROBE.y}`);
-  adb('shell', 'input', 'motionevent', 'CANCEL', `${PROBE.x}`, `${PROBE.y}`);
-  const seen = (await page.waitForFunction(() => (window as unknown as { __probe?: { x: number; y: number; dpr: number } }).__probe, null, { timeout: 5000 }).then((h) => h.jsonValue()))!;
-  return { x: PROBE.x - seen.x * seen.dpr, y: PROBE.y - seen.y * seen.dpr, dpr: seen.dpr };
+async function realLongPress(page: Page, target: ReturnType<Page['locator']>): Promise<void> {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    await stillScreen(page);
+    await target.evaluate((e) => e.setAttribute('data-press-here', ''));
+    const box = (await target.boundingBox())!;
+    const dpr = await page.evaluate(() => devicePixelRatio);
+    const off = offsets.get(page) ?? { x: 0, y: 290 };
+    const p = { x: Math.round(off.x + (box.x + box.width / 2) * dpr), y: Math.round(off.y + (box.y + box.height / 2) * dpr) };
+    await page.evaluate(() => {
+      const w = window as unknown as { __press?: { x: number; y: number; hit: boolean } };
+      w.__press = undefined;
+      document.addEventListener(
+        'touchstart',
+        (e) => (w.__press = { x: e.touches[0]!.clientX, y: e.touches[0]!.clientY, hit: !!(e.target as Element).closest?.('[data-press-here]') }),
+        { capture: true, once: true, passive: true },
+      );
+    });
+    adb('shell', 'input', 'motionevent', 'DOWN', `${p.x}`, `${p.y}`);
+    const seen = (await page.waitForFunction(() => (window as unknown as { __press?: { x: number; y: number; hit: boolean } }).__press, null, { timeout: 5000 }).then((h) => h.jsonValue()))!;
+    offsets.set(page, { x: p.x - seen.x * dpr, y: p.y - seen.y * dpr });
+    if (seen.hit) {
+      await page.waitForTimeout(900);
+      adb('shell', 'input', 'motionevent', 'UP', `${p.x}`, `${p.y}`);
+      await target.evaluate((e) => e.removeAttribute('data-press-here')).catch(() => undefined);
+      await page.waitForTimeout(400);
+      return;
+    }
+    adb('shell', 'input', 'motionevent', 'CANCEL', `${p.x}`, `${p.y}`);
+    await target.evaluate((e) => e.removeAttribute('data-press-here')).catch(() => undefined);
+  }
+  throw new Error('long press: the finger never landed on the element');
 }
 
 /**

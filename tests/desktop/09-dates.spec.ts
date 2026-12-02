@@ -31,6 +31,15 @@ test('dates, from planning to debrief', async ({ page, context, realPhone }, inf
     };
   });
   const opened = async () => page.evaluate(() => (window as unknown as { __opened?: string[] }).__opened?.at(-1) ?? '');
+  // A phone hands these links to its apps (Calendar, Maps): what the app was given, as Android recorded it.
+  if (realPhone) for (const app of ['com.google.android.calendar', 'com.google.android.apps.maps']) adb('shell', 'am', 'force-stop', app);
+  const appGot = async (host: RegExp): Promise<string> => {
+    let got = '';
+    await expect
+      .poll(() => (got = [...adb('shell', 'dumpsys', 'activity', 'activities').matchAll(/dat=(https:\/\/\S+)/g)].map((m) => m[1]!).find((u) => host.test(u)) ?? ''), { timeout: 20_000 })
+      .not.toBe('');
+    return got;
+  };
   await signIn(page, 'member');
   await onboard(page, 'example');
 
@@ -98,7 +107,7 @@ test('dates, from planning to debrief', async ({ page, context, realPhone }, inf
   // A phone may hand the address to an app and close the tab: the address asked is what counts.
   await google.waitForLoadState().catch(() => undefined);
   // (A phone's Chrome doesn't let the test catch a new tab's request: its address is read there.)
-  const asked = new URL(outside.at(-1) ?? (await opened()));
+  const asked = new URL(outside.at(-1) ?? (realPhone ? await appGot(/calendar\.google\.com/) : await opened()));
   expect(asked.host).toBe('calendar.google.com');
   expect(asked.searchParams.get('action')).toBe('TEMPLATE');
   expect(asked.searchParams.get('location')).toBe('Le Grand Bar');
@@ -155,7 +164,7 @@ test('dates, from planning to debrief', async ({ page, context, realPhone }, inf
   await tap(page, 'date-directions');
   const mapPage = await maps;
   await mapPage.waitForLoadState().catch(() => undefined);
-  expect(outside.at(-1) ?? (await opened())).toContain('google.com/maps/search/?api=1&query=Le%20Grand%20Bar');
+  expect(outside.at(-1) ?? (realPhone ? await appGot(/google\.com\/maps/) : await opened())).toContain('google.com/maps/search/?api=1&query=Le%20Grand%20Bar');
   await mapPage.evaluate(() => window.close()).catch(() => undefined);
   await mapPage.close().catch(() => undefined);
   // (A phone may have opened its Calendar / Maps app, or kept that tab: back to Fil's.)
