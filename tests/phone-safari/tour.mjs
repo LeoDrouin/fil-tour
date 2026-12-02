@@ -231,12 +231,31 @@ async function keyboardCheck(testId, alsoVisible = []) {
   await sleep(700);
   for (const id of [testId, ...alsoVisible]) {
     const el = await find(id);
+    // On the screen itself: the iPhone's own element for it, above the keyboard and below the top.
+    const frame = await nativeFrame(el);
+    const kb = await native(async () => {
+      const k = await driver.$('-ios class chain:**/XCUIElementTypeKeyboard');
+      if (!(await k.isExisting())) return null;
+      const box = { ...(await k.getLocation()), ...(await k.getSize()) };
+      // The bar above the keys (arrows, "OK") hides the page too.
+      const ok = await driver.$('-ios predicate string:type == "XCUIElementTypeButton" AND (label == "OK" OR label == "Done" OR label == "Terminé")');
+      if (await ok.isExisting()) box.y = Math.min(box.y, (await ok.getLocation()).y - 6);
+      return box;
+    });
+    if (frame && kb) {
+      if (frame.y + frame.height > kb.y + 1 || frame.y < 0) throw new Error(`${id} hidden by the keyboard: field ${Math.round(frame.y)}..${Math.round(frame.y + frame.height)}, keyboard from ${Math.round(kb.y)}`);
+      continue;
+    }
+    // No name to find it by: the page's own measures (Safari gives an element's place
+    // either from the visible part or from the whole page: either must fit).
     const r = await driver.execute((e) => {
       const b = e.getBoundingClientRect();
       const v = window.visualViewport;
-      return { top: b.top, bottom: b.bottom, vTop: v.offsetTop, vBottom: v.offsetTop + v.height };
+      return { top: b.top, bottom: b.bottom, vTop: v.offsetTop, vH: v.height, keyboard: document.documentElement.dataset.filKeyboard ?? '', body: document.body.getAttribute('style') ?? '' };
     }, el);
-    if (r.bottom > r.vBottom + 1 || r.top < r.vTop - 1) throw new Error(`${id} hidden by the keyboard: ${JSON.stringify(r)}`);
+    const inVisible = r.top >= -1 && r.bottom <= r.vH + 1;
+    const inPage = r.top >= r.vTop - 1 && r.bottom <= r.vTop + r.vH + 1;
+    if (!inVisible && !inPage) throw new Error(`${id} hidden by the keyboard: ${JSON.stringify(r)}`);
   }
 }
 async function hideKeyboard() {
@@ -621,6 +640,8 @@ await section('09 forms: the keyboard never hides the field', async () => {
   await pageCheck('new-person-saved');
   await go('/import?mode=paste');
   await find('screen-import');
+  // Writing opens on one message at a time: the big "paste it all" field is a tap away.
+  if (!(await visible('paste-input', 2000)) && (await visible('turns-paste', 2000))) await tap('turns-paste');
   await type('paste-input', 'Maya: Coucou ! Moi: Salut, ça va ?');
   await shot('paste-keyboard');
   await hideKeyboard();

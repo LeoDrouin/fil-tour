@@ -59,6 +59,8 @@ export function startWebKeyboard(): void {
     const isOpen = !zoomed && typing(document.activeElement) && full - vv.height > 120;
     // The page itself didn't shrink (Safari): pin the page to what's still visible.
     const covered = window.innerHeight - vv.height > 1;
+    // What was seen and decided (read by the tours when a field ends up under the keys).
+    document.documentElement.dataset.filKeyboard = `open:${+isOpen} pinned:${+(isOpen && covered)} inner:${window.innerWidth}x${window.innerHeight} full:${full} vv:${Math.round(vv.height)}@${Math.round(vv.offsetTop)} scale:${vv.scale.toFixed(2)} typing:${+typing(document.activeElement)}`;
     if (page) {
       if (isOpen && covered) {
         page.style.position = 'fixed';

@@ -147,6 +147,8 @@ name: 07-openers-profile
       id: review-bio-copy
     direction: DOWN
     centerElement: true
+# The page may still be gliding after the scroll: a tap then only stops it.
+- waitForAnimationToEnd
 - tapOn:
     id: review-bio-copy
 - assertVisible: Bio copiée
