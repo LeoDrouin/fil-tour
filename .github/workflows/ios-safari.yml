@@ -1,0 +1,99 @@
+# Fil's web app in the REAL Safari of an iPhone simulator, on a GitHub Mac:
+# Appium (XCUITest) taps, types on the iPhone keyboard, holds a finger down,
+# turns the phone sideways, sends Safari to the background and adds Fil to the
+# Home Screen (tests/phone-safari/tour.mjs). The production web build and the
+# stand-in server (accounts + AI, scripts/mock-ai.mjs) run on the same Mac.
+# Started by hand only (Actions tab, or `gh workflow run ios-safari.yml`).
+name: iPhone Safari tour
+
+on:
+  workflow_dispatch:
+    inputs:
+      device:
+        description: Simulator model (regex on the name)
+        default: '^iPhone 16$'
+
+concurrency:
+  group: ios-safari
+  cancel-in-progress: true
+
+jobs:
+  safari:
+    runs-on: macos-15
+    timeout-minutes: 120
+    env:
+      EXPO_NO_DOTENV: '1'
+      EXPO_PUBLIC_FIL_API_URL: http://localhost:8787
+      EXPO_PUBLIC_SUPABASE_URL: http://localhost:8787
+      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: mock-publishable-key
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Stop Spotlight indexing
+        run: sudo mdutil -a -i off || true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build the web app (production)
+        run: CI=1 npx expo export --platform web --output-dir dist-desktop
+
+      - name: Install Appium and its iPhone driver
+        run: |
+          npm install -g appium
+          appium driver install xcuitest
+          npm install --no-save webdriverio@9
+          appium --version
+
+      - name: Boot the simulator (French, Reduce Motion)
+        run: |
+          UDID=$(xcrun simctl list devices available -j | jq -r --arg re "${{ inputs.device }}" \
+            '[.devices[][] | select(.name | test($re))][0].udid')
+          if [ -z "$UDID" ] || [ "$UDID" = null ]; then
+            UDID=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          fi
+          NAME=$(xcrun simctl list devices available -j | jq -r --arg u "$UDID" '.devices[][] | select(.udid == $u) | .name')
+          RUNTIME=$(xcrun simctl list devices available -j | jq -r --arg u "$UDID" '.devices | to_entries[] | select(.value[] | .udid == $u) | .key')
+          VERSION=$(echo "$RUNTIME" | sed -E 's/.*iOS-([0-9]+)-([0-9]+).*/\1.\2/')
+          echo "$NAME ($VERSION) $UDID"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          # French like the user, Reduce Motion like the other tours; a restart applies the language.
+          xcrun simctl spawn "$UDID" defaults write -g AppleLanguages -array fr-FR
+          xcrun simctl spawn "$UDID" defaults write -g AppleLocale fr_FR
+          xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility ReduceMotionEnabled -bool true
+          xcrun simctl shutdown "$UDID"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          # Screenshots to pick in the photo library (import).
+          xcrun simctl addmedia "$UDID" .maestro/media/*.png
+          { echo "UDID=$UDID"; echo "IOS_VERSION=$VERSION"; echo "DEVICE_NAME=$NAME"; } >> "$GITHUB_ENV"
+
+      - name: Run the Safari tour
+        run: |
+          set -o pipefail
+          mkdir -p out
+          MOCK_AI_DELAY_MS=600 node scripts/mock-ai.mjs 8787 > out/mock-ai.log 2>&1 &
+          npx expo serve --port 8098 dist-desktop > out/serve.log 2>&1 &
+          appium --log out/appium.log --log-level info:debug > /dev/null 2>&1 &
+          for url in http://127.0.0.1:4723/status http://localhost:8098 http://localhost:8787/api/ai; do
+            for i in $(seq 1 90); do curl -s -o /dev/null "$url" && break; sleep 2; done
+          done
+          xcrun simctl io "$UDID" recordVideo --codec=h264 out/safari.mp4 &
+          REC=$!
+          node tests/phone-safari/tour.mjs 2>&1 | tee out/tour.log || STATUS=$?
+          kill -INT $REC; wait $REC || true
+          exit ${STATUS:-0}
+
+      - name: Keep screenshots, video and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: iphone-safari
+          path: out
+          if-no-files-found: warn

@@ -53,6 +53,8 @@ export default defineConfig({
     // Phones' browsers: Safari on iPhone, Chrome on Android (touch, small screen: the phone layout).
     { name: 'iphone', use: { ...devices['iPhone 15'], permissions: [] } },
     { name: 'android', use: { ...devices['Pixel 7'], channel: 'chrome' } },
+    // The real Chrome of an Android phone / emulator (adb): REAL_PHONE=android, see scripts/phone-browser-android.sh.
+    ...(process.env.REAL_PHONE === 'android' ? [{ name: 'android-real', use: { ...devices['Desktop Chrome'], channel: 'chrome' } }] : []),
     // A tablet sideways: the computer layout, with touch.
     { name: 'ipad', use: { ...devices['iPad Pro 11 landscape'], permissions: [] } },
     // Every kind of computer: small laptop, common office screen, Mac Retina, very large screen.

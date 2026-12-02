@@ -4,7 +4,7 @@
  * browser), photo from a file and removed, every app, notes, the first steps
  * on their page, editing, and the "you already have a Camille B" warning.
  */
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import path from 'node:path';
 import { closeCelebration, dismiss, expectNoErrors, go, id, inDialog, isPhone, leave, onboard, resetMock, shot, signIn, tap, txt, watchErrors } from './helpers';
 

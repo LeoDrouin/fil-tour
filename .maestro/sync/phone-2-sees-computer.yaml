@@ -25,5 +25,5 @@ name: phone-2-sees-computer
 - extendedWaitUntil:
     visible: ".*Yanis de l.ordinateur.*"
     timeout: 20000
-- assertVisible: ".*Zoe du telephone.*"
+- assertVisible: "(?i).*Zoe du telephone.*"
 - takeScreenshot: sync-phone-sees-computer

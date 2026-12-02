@@ -5,7 +5,7 @@
  * blocked), plans, language, privacy (clear AI history, conversations, the
  * example), and deleting everything.
  */
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { closeCelebration, expectNoErrors, go, id, inDialog, isPhone, onboard, resetMock, shot, signIn, tap, txt, watchErrors } from './helpers';
 
 test('you and every setting', async ({ page }, info) => {

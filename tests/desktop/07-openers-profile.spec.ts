@@ -4,7 +4,7 @@
  * bio and an angle, the openers (why, copy, like, favorite, add the person),
  * the review of your own profile (copy the bio), both in the history.
  */
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import path from 'node:path';
 import { closeCelebration, expectNoErrors, go, id, onboard, resetMock, setPlan, shot, signIn, tap, txt, watchErrors } from './helpers';
 

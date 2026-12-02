@@ -17,10 +17,10 @@ const CODE = 'K7P2M-9QXR4-T8VNW-3HJC6-ZB5DF';
 const OTHER_CODE = 'A7P2M-9QXR4-T8VNW-3HJC6-ZB5DF';
 
 type Row = { rev: number; ciphertext: string; nonce: string; format: number; updated_at: string; size_bytes: number };
-const server: { row: Row | null; user: string | null; pushes: number; beforePush: (() => void) | null } = { row: null, user: 'u1', pushes: 0, beforePush: null };
+const server: { row: Row | null; user: string | null; pushes: number; beforePush: (() => void) | null; hang: boolean } = { row: null, user: 'u1', pushes: 0, beforePush: null, hang: false };
 
 jest.mock('@/services/supabase', () => {
-  const select = () => ({ maybeSingle: () => Promise.resolve({ data: server.row ? { ...server.row } : null, error: null }) });
+  const select = () => ({ maybeSingle: () => (server.hang ? new Promise(() => undefined) : Promise.resolve({ data: server.row ? { ...server.row } : null, error: null })) });
   return {
     supabase: {
       auth: {
@@ -91,6 +91,7 @@ beforeEach(async () => {
   server.user = 'u1';
   server.pushes = 0;
   server.beforePush = null;
+  server.hang = false;
   usePeopleStore.getState().reset();
   useDatesStore.getState().reset();
   useHistoryStore.getState().reset();
@@ -263,4 +264,23 @@ it('no toast leaks from a quiet sync', async () => {
   await startSync(CODE);
   await syncNow();
   expect(useToastStore.getState().current).toBeNull();
+});
+
+it('a request that never answers does not hold sync up for good', async () => {
+  await startSync(CODE);
+  server.hang = true;
+  jest.useFakeTimers();
+  try {
+    const stuck = syncNow();
+    await jest.advanceTimersByTimeAsync(46_000);
+    expect(await stuck).toEqual({ ok: false, reason: 'network' });
+    expect(useSyncStatus.getState().state).toBe('error');
+  } finally {
+    jest.useRealTimers();
+  }
+  // The connection is back: the next sync goes through.
+  server.hang = false;
+  usePeopleStore.getState().addPerson({ name: 'Après', source: 'hinge' });
+  expect((await syncNow()).ok).toBe(true);
+  expect(cloud().people.map((p) => p.name)).toContain('Après');
 });

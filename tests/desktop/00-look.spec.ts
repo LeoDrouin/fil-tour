@@ -3,7 +3,7 @@
  * flows that press every button are the numbered specs). Run with
  * LOOK=1 npx playwright test 00-look --project=chrome
  */
-import { test } from '@playwright/test';
+import { test } from './fixtures';
 import { id, onboard, resetMock, shot, signIn } from './helpers';
 
 test.skip(!process.env.LOOK, 'screenshots only: LOOK=1');
@@ -45,7 +45,7 @@ test('every page', async ({ page }, info) => {
   test.setTimeout(600_000);
   const width = Number(process.env.LOOK_W ?? 1440);
   const height = Number(process.env.LOOK_H ?? 900);
-  await page.setViewportSize({ width, height });
+  if (page.viewportSize()) await page.setViewportSize({ width, height });
   await resetMock();
   await signIn(page, 'member');
   await onboard(page, 'example');

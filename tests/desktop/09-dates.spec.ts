@@ -5,9 +5,9 @@
  * safety: share with a friend, directions), cancel and restore, the debrief,
  * the follow-up, the story, the past list, delete, plan again, home's card.
  */
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import fs from 'node:fs';
-import { closeCelebration, expectNoErrors, go, id, inDialog, isPhone, onboard, resetMock, setPlan, shot, signIn, tap, txt, watchErrors } from './helpers';
+import { closeCelebration, expectNoErrors, go, id, inDialog, isPhone, onboard, resetMock, setPlan, shot, signIn, tap, touchOnly, txt, watchErrors } from './helpers';
 import { clipboard } from './helpers';
 
 test('dates, from planning to debrief', async ({ page, context }, info) => {
@@ -114,7 +114,8 @@ test('dates, from planning to debrief', async ({ page, context }, info) => {
   await closeCelebration(page);
   await tap(page, 'safety-checkin');
   await tap(page, 'safety-share');
-  if (isPhone(page)) {
+  const touch = await touchOnly(page);
+  if (touch) {
     // A phone's browser opens the phone's own share menu (recorded by the test).
     await expect.poll(() => page.evaluate(() => (window as unknown as { __shared?: string }).__shared ?? '')).toMatch(/Maya/);
   } else {
@@ -155,7 +156,7 @@ test('dates, from planning to debrief', async ({ page, context }, info) => {
   await expect(id(page, 'suggestion-0')).toBeVisible({ timeout: 20_000 });
   await shot(page, info, 'debriefed');
   await tap(page, 'safety-home');
-  if (!isPhone(page)) await tap(page, 'choice-copy');
+  if (!touch) await tap(page, 'choice-copy');
   await tap(page, 'nav-back');
   await closeCelebration(page);
   await txt(page, 'Histoire').click();

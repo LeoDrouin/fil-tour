@@ -6,7 +6,7 @@
  * AI says so, back online), and Fil open in a second tab (only one at a time,
  * the second takes over without losing anything).
  */
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { closeCelebration, expectNoErrors, go, id, inDialog, isPhone, onboard, resetMock, setPlan, shot, signIn, tap, txt, watchErrors } from './helpers';
 
 test('closing, reloading, offline, two tabs', async ({ page, context }, info) => {

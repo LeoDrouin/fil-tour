@@ -4,7 +4,7 @@
  * where it's done, badges, XP earned, the stats page, the daily brief, a
  * favorite copied, removed and put back, an entry deleted.
  */
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { closeCelebration, expectNoErrors, go, id, inDialog, leave, onboard, resetMock, setPlan, signIn, tap, txt, watchErrors } from './helpers';
 
 test('goals, stats, brief, history', async ({ page }) => {

@@ -26,6 +26,8 @@ const FORMAT = 2;
 const BASE_KEY = 'fil.sync.base';
 const REV_KEY = 'fil.sync.rev';
 const AT_KEY = 'fil.sync.at';
+/** Longest one sync may take before it's given up (and tried again later). */
+export const SYNC_TIMEOUT_MS = 45_000;
 /** Same limit as the `backups` table (size_bytes). */
 const MAX_BYTES = 10 * 1024 * 1024;
 
@@ -287,10 +289,21 @@ async function syncStep(joining: boolean, givenCode?: string): Promise<SyncResul
   }
   useSyncStatus.setState({ state: 'syncing' });
   let result: SyncResult;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    result = await runOnce(pre.code, joining);
+    // A request that never answers (a bad mobile connection) must not hold sync up
+    // forever: past this, this attempt counts as failed and the next one starts afresh.
+    // What it may still send later is harmless (the revision check refuses stale copies).
+    result = await Promise.race([
+      runOnce(pre.code, joining),
+      new Promise<SyncResult>((resolve) => {
+        timer = setTimeout(() => resolve({ ok: false, reason: 'network' }), SYNC_TIMEOUT_MS);
+      }),
+    ]);
   } catch {
     result = { ok: false, reason: 'network' };
+  } finally {
+    clearTimeout(timer);
   }
   if (result.ok) useSyncStatus.setState({ state: 'idle', reason: undefined, at: result.at });
   else useSyncStatus.setState({ state: result.reason === 'wiped' ? 'idle' : 'error', reason: result.reason });

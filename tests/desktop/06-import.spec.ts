@@ -4,7 +4,7 @@
  * Ctrl+V; removed; analysed and saved to a new person; the message-by-message
  * composer; plain text pasted; nothing new on a second save.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures';
 import fs from 'node:fs';
 import path from 'node:path';
 import { closeCelebration, expectNoErrors, go, id, isPhone, onboard, resetMock, shot, signIn, tap, txt, watchErrors } from './helpers';

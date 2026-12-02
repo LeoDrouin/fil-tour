@@ -4,7 +4,7 @@
  * account, joins with the phone's recovery code, finds what the phone added,
  * and adds someone for the phone to find.
  */
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { expectNoErrors, go, id, MOCK, onboard, openAccount, shot, signIn, tap, txt, watchErrors } from './helpers';
 
 test.skip(!process.env.CROSS_DEVICE, 'run by scripts/cross-device.sh');
@@ -20,7 +20,7 @@ test('computer joins the phone', async ({ page }, info) => {
   await tap(page, 'backup-join-go');
   await expect(txt(page, 'Cet appareil est synchronisé')).toBeVisible({ timeout: 20_000 });
   await go(page, 'people');
-  await expect(txt(page, /Zoe du telephone/)).toBeVisible();
+  await expect(txt(page, /Zoe du telephone/i)).toBeVisible();
   await shot(page, info, 'computer-sees-phone');
   await tap(page, 'people-add');
   await id(page, 'person-name').fill("Yanis de l'ordinateur");

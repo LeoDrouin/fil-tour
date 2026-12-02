@@ -6,7 +6,7 @@
  * add to the conversation), regenerate, the text lab, a reply without a
  * person, and favorites in the history.
  */
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { closeCelebration, expectNoErrors, go, id, isPhone, longPress, onboard, resetMock, setPlan, shot, signIn, tap, txt, watchErrors } from './helpers';
 import { clipboard } from './helpers';
 

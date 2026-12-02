@@ -3,8 +3,8 @@
  * (a valid manifest with its icons, a service worker in control), opening
  * without a connection once visited, and no development tools on screen.
  */
-import { expect, test } from '@playwright/test';
-import { expectNoErrors, id, onboard, resetMock, shot, signIn, watchErrors } from './helpers';
+import { expect, test } from './fixtures';
+import { expectNoErrors, go, id, onboard, resetMock, shot, signIn, watchErrors } from './helpers';
 
 test.skip(!process.env.DESKTOP_BUILD, 'production build only: DESKTOP_BUILD=1');
 
@@ -39,7 +39,7 @@ test('installable, opens offline', async ({ page, context, baseURL }, info) => {
   await page.goto(`${baseURL}/`);
   await expect(id(page, 'screen-home')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(/hors ligne/i).filter({ visible: true }).first()).toBeVisible();
-  await page.getByTestId('side-people').filter({ visible: true }).first().click();
+  await go(page, 'people');
   await expect(id(page, 'person-row-Maya')).toBeVisible();
   await shot(page, info, 'offline');
   await context.setOffline(false);

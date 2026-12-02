@@ -6,7 +6,7 @@
  * forward). Also: the window title, a reload on a deep page, and no page
  * wider than the window.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures';
 import { closeCelebration, expectNoErrors, expectNoHorizontalOverflow, go, id, isPhone, onboard, pauseAutoClose, resetMock, setPlan, shot, signIn, tap, watchErrors } from './helpers';
 
 type Way = 'button' | 'escape' | 'browser';

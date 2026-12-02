@@ -73,8 +73,8 @@ describeLive('sync, live', () => {
   });
 
   it('keeps one sealed copy, sent only from the revision a device started from', async () => {
-    const a = await createAccount('a');
-    const b = await createAccount('b');
+    const a = await createAccount('dev-a');
+    const b = await createAccount('dev-b');
     made.push(a, b);
     expect(await read(a)).toEqual([]);
 

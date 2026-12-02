@@ -3,7 +3,7 @@
  * plan), creating an account, every onboarding step and choice, the
  * browser's own back button along the way, then the app with its sidebar.
  */
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { expectNoErrors, expectNoHorizontalOverflow, id, isPhone, resetMock, shot, tap, watchErrors } from './helpers';
 
 test('welcome, sign up, onboarding', async ({ page }, info) => {

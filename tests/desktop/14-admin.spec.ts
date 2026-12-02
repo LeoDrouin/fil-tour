@@ -6,7 +6,7 @@
  * take it back, AI bonus, today's count, username, note, suspend and
  * reactivate).
  */
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { expectNoErrors, expectNoHorizontalOverflow, go, id, inDialog, isPhone, onboard, resetMock, shot, signIn, tap, txt, watchErrors } from './helpers';
 
 test('admin space', async ({ page, browser }, info) => {
@@ -29,7 +29,8 @@ test('admin space', async ({ page, browser }, info) => {
   await onboard(page, 'home');
   await go(page, 'you');
   await expect(txt(page, /Leo/)).toBeVisible();
-  if (!isPhone(page)) await expect(id(page, 'sidebar')).toContainText('Admin');
+  // The full sidebar names the plan; the icons-only one (narrower windows) has no room for it.
+  if ((page.viewportSize()?.width ?? 0) >= 1200) await expect(id(page, 'sidebar')).toContainText('Admin');
   await tap(page, 'you-admin');
   await expect(id(page, 'kpi-users')).toBeVisible({ timeout: 20_000 });
   for (const s of [/Utilisateurs/, /En ligne/, /Revenu mensuel/]) await expect(txt(page, s)).toBeVisible();

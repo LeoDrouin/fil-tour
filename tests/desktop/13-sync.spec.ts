@@ -10,7 +10,7 @@
  *   ask for it; deleting everything on one device empties the other.
  * The stand-in server only ever holds sealed data (checked).
  */
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './fixtures';
 import { ACCOUNTS, closeCelebration, expectNoErrors, go, id, inDialog, MOCK, onboard, openAccount, resetMock, setPlan, shot, signIn, tap, txt, watchErrors } from './helpers';
 
 type DeviceOptions = Parameters<Browser['newContext']>[0];
@@ -25,6 +25,11 @@ async function device(browser: Browser, width: number, height: number, extra: De
 async function syncNow(page: Page): Promise<void> {
   await openAccount(page);
   await expect(id(page, 'screen-account')).toBeVisible();
+  // An automatic sync may be running: the button waits for it (a sync is never stuck for good, see SYNC_TIMEOUT_MS).
+  const started = Date.now();
+  await expect(id(page, 'backup-now')).toBeEnabled({ timeout: 60_000 });
+  const waited = Date.now() - started;
+  if (waited > 5000) console.log(`sync button busy for ${waited} ms`);
   await tap(page, 'backup-now');
   await expect(txt(page, /Synchronisé/)).toBeVisible({ timeout: 20_000 });
   await tap(page, 'nav-back');
@@ -38,7 +43,7 @@ async function cloudCopy(): Promise<string> {
   return JSON.stringify(await res.json());
 }
 
-test('two devices, one account, in sync', async ({ browser }, info) => {
+test('two devices, one account, in sync', async ({ browser, realPhone }, info) => {
   test.setTimeout(480_000);
   await resetMock();
   await setPlan('membre@fil.test', 'gold');
@@ -46,7 +51,9 @@ test('two devices, one account, in sync', async ({ browser }, info) => {
   // ---- The phone: data, then sync turned on ----
   // In the phone-browser runs, "the phone" is that phone's browser; otherwise a laptop.
   const use = info.project.use;
-  const phone = use.isMobile
+  const phone = realPhone
+    ? realPhone
+    : use.isMobile
     ? await device(browser, use.viewport!.width, use.viewport!.height, { isMobile: true, hasTouch: true, userAgent: use.userAgent, deviceScaleFactor: use.deviceScaleFactor })
     : await device(browser, 1280, 860);
   const phoneErrors = watchErrors(phone);
@@ -183,8 +190,11 @@ test('two devices, one account, in sync', async ({ browser }, info) => {
   await tap(phone, 'backup-code-saved');
   await expect(txt(phone, /^Synchronisé/)).toBeVisible({ timeout: 20_000 });
   await openAccount(computer);
-  await tap(computer, 'backup-now');
-  await expect(txt(computer, 'Ton code a changé')).toBeVisible({ timeout: 20_000 });
+  // Its automatic check may notice first; otherwise "sync now" does.
+  if (!(await txt(computer, 'Ton code a changé').isVisible().catch(() => false)) && (await id(computer, 'backup-now').isEnabled().catch(() => false))) {
+    await tap(computer, 'backup-now').catch(() => undefined);
+  }
+  await expect(txt(computer, 'Ton code a changé')).toBeVisible({ timeout: 30_000 });
   await shot(computer, info, 'code-changed');
   await id(computer, 'backup-code-input').fill(code2);
   await tap(computer, 'backup-join-go');

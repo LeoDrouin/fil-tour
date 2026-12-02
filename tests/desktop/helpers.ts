@@ -80,7 +80,8 @@ export function watchErrors(page: Page): string[] {
     if (m.type() !== 'error') return;
     const text = m.text();
     // The browser reports failed requests the app expects (offline tests, refused sign-ins).
-    if (/Failed to load resource|net::ERR_|status of 4\d\d|due to access control checks/.test(text)) return;
+    // (Firefox reports a request failing offline as "CORS request did not succeed".)
+    if (/Failed to load resource|net::ERR_|status of 4\d\d|due to access control checks|CORS request did not succeed/.test(text)) return;
     errors.push(`console: ${text.slice(0, 400)}`);
   });
   return errors;
@@ -93,9 +94,18 @@ export function expectNoErrors(errors: string[]): void {
 /** The visible element with this testID (pages left behind stay in the page, hidden). */
 export const id = (page: Page, testId: string) => page.getByTestId(testId).filter({ visible: true }).first();
 
-/** Clicks the element (Playwright scrolls it into view and waits until it holds still). */
+/**
+ * Clicks the element (Playwright scrolls it into view and waits until it holds still).
+ * On a real phone (android-real), a finger's tap: touch events, not a mouse.
+ */
 export async function tap(page: Page, testId: string): Promise<void> {
-  await id(page, testId).click();
+  if (isRealPhone(page)) await id(page, testId).tap();
+  else await id(page, testId).click();
+}
+
+/** A real phone's browser (android-real): no window size Playwright set, the phone's own screen. */
+export function isRealPhone(page: Page): boolean {
+  return page.viewportSize() === null;
 }
 
 let shotIndex = 0;
@@ -183,7 +193,8 @@ export async function clipboard(page: Page): Promise<string | null> {
 
 /** The phone layout (a phone's browser, or a narrow window): tab bar, no sidebar. */
 export function isPhone(page: Page): boolean {
-  return (page.viewportSize()?.width ?? 1440) < 900;
+  if (isRealPhone(page)) return true;
+  return page.viewportSize()!.width < 900;
 }
 
 type Section = 'home' | 'people' | 'fil' | 'dates' | 'you';
@@ -219,6 +230,16 @@ export async function longPress(page: Page, target: ReturnType<Page['locator']>)
   if (!isPhone(page)) return target.click({ button: 'right' });
   await target.scrollIntoViewIfNeeded();
   const box = (await target.boundingBox())!;
+  if (isRealPhone(page)) {
+    // A finger held down: what Chrome on a phone does with it (its own menu, text selection) is part of the test.
+    const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+    await page.waitForTimeout(900);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await cdp.detach();
+    return;
+  }
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
   await page.waitForTimeout(800);
@@ -231,11 +252,17 @@ export async function longPress(page: Page, target: ReturnType<Page['locator']>)
  */
 export async function dismiss(page: Page): Promise<void> {
   if (!isPhone(page)) return page.keyboard.press('Escape');
-  await page.mouse.click((page.viewportSize()?.width ?? 400) / 2, 12);
+  if (isRealPhone(page)) return page.touchscreen.tap(await page.evaluate(() => innerWidth / 2), 12);
+  await page.mouse.click(page.viewportSize()!.width / 2, 12);
 }
 
 /** Leaves the page: Escape on a computer, the back / x button on a phone (no Escape key there). */
 export async function leave(page: Page): Promise<void> {
   if (!isPhone(page)) return page.keyboard.press('Escape');
   await tap(page, 'nav-back');
+}
+
+/** A touch screen without a mouse (phone, tablet): Fil uses the device's own share menu there. */
+export async function touchOnly(page: Page): Promise<boolean> {
+  return page.evaluate(() => !matchMedia('(hover: hover) and (pointer: fine)').matches);
 }

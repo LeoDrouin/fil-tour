@@ -5,7 +5,7 @@
  * edit, copy, delete, undo), memories, the story, notes, the reading, and the
  * menu (moved app, stage, archive, clear, delete).
  */
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import path from 'node:path';
 import { closeCelebration, dismiss, longPress, expectNoErrors, expectNoHorizontalOverflow, go, id, onboard, resetMock, setPlan, shot, signIn, tap, watchErrors } from './helpers';
 import { clipboard } from './helpers';

@@ -4,7 +4,7 @@
  * right-click, the chat about a person and what Fil remembered, switching
  * chats, clearing one; also the page opened by its address.
  */
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { closeCelebration, expectNoErrors, go, id, inDialog, longPress, onboard, resetMock, setPlan, shot, signIn, tap, txt, watchErrors } from './helpers';
 import { clipboard } from './helpers';
 
