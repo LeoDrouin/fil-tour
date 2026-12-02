@@ -61,7 +61,8 @@ test('replies and the text lab', async ({ page }, info) => {
   await tap(page, 'why-0');
   await expect(page.getByText('Simple et chaleureux.').filter({ visible: true })).toHaveCount(0);
   await tap(page, 'edit-0');
-  await page.keyboard.press('End');
+  // The end of the text (End alone goes to the end of the line: the text wraps on a phone).
+  await page.keyboard.press('Control+End');
   await page.keyboard.type(' :)');
   await tap(page, 'edit-0');
   await expect(id(page, 'suggestion-0')).toContainText(':)');

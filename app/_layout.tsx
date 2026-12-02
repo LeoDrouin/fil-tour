@@ -28,6 +28,7 @@ import { configureNotifications, notificationsSupported, onWebNotificationOpen }
 import { ToastHost } from '@/ui/ToastHost';
 import { SHEET_ROUTES } from '@/ui/sheets';
 import { ConfirmHost } from '@/ui/Confirm';
+import { startWebKeyboard } from '@/ui/webKeyboard';
 import { CelebrationHost } from '@/features/goals/Celebration';
 import { OfflineBanner } from '@/features/shell/OfflineBanner';
 import { Sidebar } from '@/features/shell/Sidebar';
@@ -42,6 +43,8 @@ void SplashScreen.preventAutoHideAsync();
 // Browsers: pages behind the current one are really hidden (display: none), not only
 // marked hidden, so the Tab key and screen readers never land on them.
 if (Platform.OS === 'web') enableScreens(true);
+// A phone browser's keyboard: Fil's bottom stays above it (src/ui/webKeyboard.ts).
+if (Platform.OS === 'web') startWebKeyboard();
 // Browsers say themselves whether they're online; NetInfo's extra check (a request to the
 // site every minute) is never used by Fil and only loads the server.
 if (Platform.OS === 'web') NetInfo.configure({ reachabilityShouldRun: () => false });

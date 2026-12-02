@@ -8,6 +8,8 @@ import { ScrollViewStyleReset } from 'expo-router/html';
  * - Installable app: manifest, icons, theme color; the service worker
  *   (public/sw.js) lets the installed app open offline. It is registered only
  *   in the production build: during development it would serve stale code.
+ * - A phone's keyboard shrinks the page (Chrome on Android), instead of sliding
+ *   it up under the keys; Safari on iPhone: src/ui/webKeyboard.ts.
  * - Look: Fil's dark background from the first frame, dark thin scrollbars,
  *   a visible focus ring for keyboard users only, Fil-colored text selection.
  */
@@ -43,7 +45,7 @@ export default function Root({ children }: PropsWithChildren): React.ReactElemen
       <head>
         <meta charSet="utf-8" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
-        <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover, interactive-widget=resizes-content" />
         <meta name="theme-color" content="#0B0A0F" />
         <meta name="color-scheme" content="dark" />
         <meta name="description" content="Fil lit entre les lignes de tes conversations et t’aide à répondre, proposer un date et y aller serein." />

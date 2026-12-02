@@ -171,11 +171,13 @@ async function longPress(el) {
 async function type(testId, text, { submit = false } = {}) {
   await tap(testId);
   await keyboardCheck(testId);
-  await native(async () => {
-    const field = await driver.$('-ios predicate string:hasKeyboardFocus == 1');
-    await field.addValue(text + (submit ? '\n' : ''));
-  });
+  await keys(text);
+  if (submit) await keys('\n');
   await sleep(400);
+}
+/** Keys typed on the iPhone's keyboard, into the field that has the cursor ("\n" = the Return key). */
+async function keys(text) {
+  await native(() => driver.keys([...text]));
 }
 async function keyboardUp() {
   return native(async () => {
@@ -234,6 +236,11 @@ async function consoleErrors() {
 /** Every page: no error, nothing sticking out sideways, the tab bar (if any) above Safari's bar. */
 async function pageCheck(name) {
   await sleep(600);
+  for (let i = 0; i < 3 && (await visible('celebration-continue', 600)); i++) await tap('celebration-continue');
+  if (await visible('screen-tab-elsewhere', 300)) {
+    await shot(name);
+    throw new Error(`${name}: "Fil est ouvert dans un autre onglet" (one tab only)`);
+  }
   const r = await driver.execute(() => {
     const doc = document.documentElement;
     const tab = [...document.querySelectorAll('[data-testid^="tab-"]')].find((e) => e.getBoundingClientRect().height > 0);
@@ -275,6 +282,8 @@ async function section(name, fn) {
     try {
       await toWeb();
       await shot(`FAILED-${name.replace(/\W+/g, '_')}`);
+      // What the iPhone shows, element by element (Safari's bars, menus): to see what to tap.
+      await native(async () => fs.writeFileSync(path.join(OUT, `FAILED-${name.replace(/\W+/g, '_')}.xml`), await driver.getPageSource()));
     } catch {}
   }
 }
@@ -342,7 +351,7 @@ await section('03 conversation: typing, sending, long press', async () => {
   await pageCheck('conversation');
   await tap('composer-input');
   await keyboardCheck('composer-input', ['composer-send']);
-  await native(async () => (await driver.$('-ios predicate string:hasKeyboardFocus == 1')).addValue('On se voit samedi ?'));
+  await keys('On se voit samedi ?');
   await shot('conversation-keyboard');
   await tap('composer-send');
   await byText('On se voit samedi ?');
@@ -532,7 +541,15 @@ await section('14 sideways', async () => {
 await section('15 added to the Home Screen, opened from there', async () => {
   await go('/');
   await native(async () => {
-    const share = await driver.$('-ios predicate string:type == "XCUIElementTypeButton" AND (label == "Share" OR label == "Partager")');
+    // Safari's bar shrinks while scrolling: pulling the page down brings the full bar (and Share) back.
+    const SHARE = '-ios predicate string:type == "XCUIElementTypeButton" AND (name == "ShareButton" OR label == "Share" OR label == "Partager")';
+    let share = await driver.$(SHARE);
+    if (!(await share.isExisting())) {
+      const { width, height } = await driver.getWindowSize();
+      await driver.execute('mobile: dragFromToForDuration', { fromX: width / 2, fromY: height * 0.35, toX: width / 2, toY: height * 0.6, duration: 0.3 });
+      await sleep(1000);
+      share = await driver.$(SHARE);
+    }
     await share.waitForExist({ timeout: 10_000 });
     await share.click();
     await sleep(2000);

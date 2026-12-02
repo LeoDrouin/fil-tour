@@ -16,7 +16,8 @@ import { t } from '@/i18n';
  * closes or crashes) and a BroadcastChannel to ask the holder to let go.
  * The lock belongs to the page, not to this component: the app being rebuilt
  * (the browser's forward button, a language change) never lets it go.
- * Phones, tests and browsers without Web Locks: no gate.
+ * The lock is let go when the page is left (Safari keeps left pages in memory).
+ * Browsers without Web Locks: no gate.
  */
 type State = 'checking' | 'active' | 'elsewhere' | 'taken';
 
@@ -35,6 +36,24 @@ function set(next: State): void {
 let started = false;
 let release: (() => void) | null = null;
 
+/** Takes the lock if no other tab holds it; otherwise this tab steps aside. */
+function acquire(): void {
+  void navigator.locks
+    .request(LOCK, { ifAvailable: true }, (lock) => {
+      if (!lock) {
+        freezeWrites();
+        set('elsewhere');
+        return undefined;
+      }
+      set('active');
+      // Held as long as this promise is pending: until another tab takes over, or the page is left.
+      return new Promise<void>((resolve) => {
+        release = resolve;
+      });
+    })
+    .catch(() => set('active'));
+}
+
 function start(): void {
   if (!supported || started) return;
   started = true;
@@ -48,20 +67,19 @@ function start(): void {
       release = null;
     }
   };
-  void navigator.locks
-    .request(LOCK, { ifAvailable: true }, (lock) => {
-      if (!lock) {
-        freezeWrites();
-        set('elsewhere');
-        return undefined;
-      }
-      set('active');
-      // Held as long as this promise is pending: until another tab takes over, or the page closes.
-      return new Promise<void>((resolve) => {
-        release = resolve;
-      });
-    })
-    .catch(() => set('active'));
+  // Leaving the page (reload, another address, back): the lock goes with it. Safari keeps
+  // a page it leaves in memory for "back", lock included: Fil, opened again in the same
+  // tab, then said it was open in another one.
+  window.addEventListener('pagehide', () => {
+    release?.();
+    release = null;
+  });
+  // That page brought back by "back": what it holds in memory may be older than what was
+  // saved since (by the page that followed it): it starts over, and takes the lock again.
+  window.addEventListener('pageshow', (e: PageTransitionEvent) => {
+    if (e.persisted) window.location.reload();
+  });
+  acquire();
 }
 
 function subscribe(listener: () => void): () => void {

@@ -46,6 +46,8 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
     if (!phone) return use(context);
     const real = await phone.launchBrowser({ baseURL, locale, timezoneId, reducedMotion: 'reduce', hasTouch: true });
     await wipe(real);
+    // Like a person who allows it when Chrome asks (Chrome's question would stop the test).
+    await real.grantPermissions(['clipboard-read', 'clipboard-write']);
     // Tabs left by the previous test closed: one fresh tab.
     const pages = real.pages();
     for (const p of pages.slice(1)) await p.close();

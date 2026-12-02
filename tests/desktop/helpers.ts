@@ -4,6 +4,7 @@
  * console error, nothing cut off or overflowing the window).
  */
 import { expect, type Page, type TestInfo } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -82,6 +83,8 @@ export function watchErrors(page: Page): string[] {
     // The browser reports failed requests the app expects (offline tests, refused sign-ins).
     // (Firefox reports a request failing offline as "CORS request did not succeed".)
     if (/Failed to load resource|net::ERR_|status of 4\d\d|due to access control checks|CORS request did not succeed/.test(text)) return;
+    // Chrome on a phone notes a finger landing while a scroll is still moving (it can't be cancelled then): not Fil's error.
+    if (/Ignored attempt to cancel a touch\w+ event with cancelable=false/.test(text)) return;
     errors.push(`console: ${text.slice(0, 400)}`);
   });
   return errors;
@@ -99,8 +102,12 @@ export const id = (page: Page, testId: string) => page.getByTestId(testId).filte
  * On a real phone (android-real), a finger's tap: touch events, not a mouse.
  */
 export async function tap(page: Page, testId: string): Promise<void> {
-  if (isRealPhone(page)) await id(page, testId).tap();
-  else await id(page, testId).click();
+  if (!isRealPhone(page)) return id(page, testId).click();
+  const el = id(page, testId);
+  const field = await el.evaluate((e) => e instanceof HTMLInputElement || e instanceof HTMLTextAreaElement, null, { timeout: 15_000 });
+  await el.tap();
+  // A text field: typing starts once Chrome has put the cursor in it (a person waits for the keyboard).
+  if (field) await expect.poll(() => el.evaluate((e) => e === document.activeElement, null, { timeout: 2000 }).catch(() => true), { timeout: 3000 }).toBe(true);
 }
 
 /** A real phone's browser (android-real): no window size Playwright set, the phone's own screen. */
@@ -231,19 +238,38 @@ export async function longPress(page: Page, target: ReturnType<Page['locator']>)
   await target.scrollIntoViewIfNeeded();
   const box = (await target.boundingBox())!;
   if (isRealPhone(page)) {
-    // A finger held down: what Chrome on a phone does with it (its own menu, text selection) is part of the test.
-    const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-    const cdp = await page.context().newCDPSession(page);
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
-    await page.waitForTimeout(900);
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    await cdp.detach();
+    // A real finger held down, through Android itself (Chrome's own long-press gesture,
+    // its menu and text selection included: events sent to the page alone don't make one).
+    const p = await screenPoint(page, box.x + box.width / 2, box.y + box.height / 2);
+    adb('shell', 'input', 'swipe', `${p.x}`, `${p.y}`, `${p.x}`, `${p.y}`, '900');
+    await page.waitForTimeout(400);
     return;
   }
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
   await page.waitForTimeout(800);
   await page.mouse.up();
+}
+
+function adb(...args: string[]): string {
+  return execFileSync('adb', args, { encoding: 'utf8', env: { ...process.env, MSYS_NO_PATHCONV: '1' } });
+}
+
+/**
+ * Where a point of the page is on the phone's screen, in screen pixels: a finger
+ * is put down and taken back (cancelled, so nothing is pressed) to see where it lands.
+ */
+async function screenPoint(page: Page, x: number, y: number): Promise<{ x: number; y: number }> {
+  const PROBE = { x: 540, y: 1000 };
+  await page.evaluate(() => {
+    const w = window as unknown as { __probe?: { x: number; y: number; dpr: number } };
+    w.__probe = undefined;
+    document.addEventListener('touchstart', (e) => (w.__probe = { x: e.touches[0]!.clientX, y: e.touches[0]!.clientY, dpr: devicePixelRatio }), { capture: true, once: true, passive: true });
+  });
+  adb('shell', 'input', 'motionevent', 'DOWN', `${PROBE.x}`, `${PROBE.y}`);
+  adb('shell', 'input', 'motionevent', 'CANCEL', `${PROBE.x}`, `${PROBE.y}`);
+  const seen = await page.waitForFunction(() => (window as unknown as { __probe?: { x: number; y: number; dpr: number } }).__probe, null, { timeout: 5000 }).then((h) => h.jsonValue());
+  return { x: Math.round(PROBE.x + (x - seen!.x) * seen!.dpr), y: Math.round(PROBE.y + (y - seen!.y) * seen!.dpr) };
 }
 
 /**
