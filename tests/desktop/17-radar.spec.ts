@@ -196,9 +196,17 @@ test('radar, button by button', async ({ page }, info) => {
   await expect(id(page, 'wrapped-card')).toBeVisible();
   await shot(page, info, 'wrapped');
   await expectNoHorizontalOverflow(page);
-  await tap(page, 'wrapped-share');
-  if (await touchOnly(page)) {
-    await expect.poll(() => page.evaluate(() => (window as unknown as { __shared?: string }).__shared ?? '')).toMatch(/^Mon mois dating/);
+  // Today's first message (to Lou) earns a "Bien joué !" that may land on this page just
+  // as Share is tapped (it takes the tap): a person closes it and taps Share again.
+  const touch = await touchOnly(page);
+  const shared = () => page.evaluate(() => (window as unknown as { __shared?: string }).__shared ?? '');
+  await expect(async () => {
+    await closeCelebration(page);
+    await tap(page, 'wrapped-share');
+    if (touch) await expect.poll(shared, { timeout: 3000 }).toMatch(/^Mon mois dating/);
+    else await expect(id(page, 'choice-copy')).toBeVisible({ timeout: 3000 });
+  }).toPass({ timeout: 30_000 });
+  if (touch) {
     expect(await page.evaluate(() => (window as unknown as { __shared?: string }).__shared ?? '')).not.toMatch(/Maya|Lou/);
   } else {
     await tap(page, 'choice-copy');

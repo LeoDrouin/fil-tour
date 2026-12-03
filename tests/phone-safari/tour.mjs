@@ -562,10 +562,18 @@ await section('03 conversation: typing, sending, long press', async () => {
 });
 
 await section('04 the five tabs', async () => {
-  for (const t of ['home', 'people', 'fil', 'dates', 'you']) {
+  for (const t of ['home', 'people', 'fil', 'radar', 'you']) {
     await goTab(t);
     await find(`screen-${t === 'home' ? 'home' : t}`);
     await pageCheck(`tab-${t}`);
+    // The dates live under the Radar: its "Tes dates" card, and back.
+    if (t === 'radar') {
+      await tap('radar-dates');
+      await find('screen-dates');
+      await pageCheck('dates');
+      await tap('nav-back');
+      await find('screen-radar');
+    }
   }
 });
 
