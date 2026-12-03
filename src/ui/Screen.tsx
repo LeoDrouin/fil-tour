@@ -298,6 +298,9 @@ export function Screen({
   const bottomPad = Math.max(FADE_HEIGHT, tab ? tabInset : footer ? space.lg : Math.max(insets.bottom, space.lg) + space.lg);
 
   const handleBack = () => {
+    // A second tap lands on the page already leaving (it's still drawn while it slides out):
+    // nothing more to do. Acting again would find no page behind it and take the fallback.
+    if (navigation && !navigation.isFocused()) return;
     if (onBack) onBack();
     else goBack('/');
   };

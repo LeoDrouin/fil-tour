@@ -131,6 +131,9 @@ name: 13-radar
     commands:
       - tapOn:
           id: nav-back
+# The decoder kept the day's goal for the way out: it's celebrated now.
+- runFlow:
+    file: ../common/celebration.yaml
 - assertVisible:
     id: screen-person-radar
 

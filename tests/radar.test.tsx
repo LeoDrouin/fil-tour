@@ -136,6 +136,28 @@ describe('Radar tab', () => {
     const zed = await screen.findByTestId('screen-person-radar');
     expect(within(zed).getByTestId('flag-money')).toBeTruthy();
   });
+
+  // A second tap on back lands on the page already leaving: it does nothing (it used to
+  // send the person page's "no page behind" way out, so the person's page opened instead).
+  it('a double tap on back goes back once', async () => {
+    seed();
+    renderRouter('./app', { initialUrl: '/radar' });
+    fireEvent.press(await screen.findByTestId('rank-Ana'));
+    const back = within(await screen.findByTestId('screen-person-radar')).getByTestId('nav-back');
+    // The button's own handler, kept from before the first tap: the page under the finger is the one leaving.
+    let node: typeof back | null = back;
+    while (node && typeof node.props.onPress !== 'function') node = node.parent;
+    const onPress = node?.props.onPress as () => void;
+    await act(async () => {
+      onPress();
+    });
+    await act(async () => {
+      onPress();
+    });
+    expect(await screen.findByTestId('screen-radar')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByTestId('screen-person')).toBeNull());
+    expect(screen.queryByTestId('screen-person-radar')).toBeNull();
+  });
 });
 
 describe('a person’s Radar', () => {

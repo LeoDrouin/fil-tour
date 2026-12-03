@@ -201,7 +201,12 @@ export async function onboard(page: Page, then: 'home' | 'example' = 'home'): Pr
 export async function closeCelebration(page: Page): Promise<void> {
   for (let i = 0; i < 3; i++) {
     const c = id(page, 'celebration-continue');
-    if (await c.isVisible({ timeout: 1200 }).catch(() => false)) await c.click({ timeout: 3000 }).catch(() => undefined);
+    // It comes a moment after the screen settles (600 ms): wait for it (isVisible alone doesn't wait).
+    const shown = await c
+      .waitFor({ state: 'visible', timeout: 1200 })
+      .then(() => true)
+      .catch(() => false);
+    if (shown) await c.click({ timeout: 3000 }).catch(() => undefined);
     else return;
   }
 }

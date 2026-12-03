@@ -207,7 +207,7 @@ export const celebrationSettings = { enabled: process.env.NODE_ENV !== 'test' };
  * user is. On first run, what's already done is remembered without a party.
  */
 /** Screens where the user is reading or acting on an AI answer. */
-const WORK_SCREENS = ['/reply', '/import', '/openers', '/profile-review', '/ask', '/date/plan'];
+const WORK_SCREENS = ['/reply', '/import', '/openers', '/profile-review', '/ask', '/date/plan', '/decode', '/practice'];
 /** After moving to another screen, how long to wait for it to settle (a field it focuses opens the keyboard). */
 const SETTLE_MS = 600;
 

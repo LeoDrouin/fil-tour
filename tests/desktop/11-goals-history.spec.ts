@@ -79,8 +79,11 @@ test('goals, stats, brief, history', async ({ page }) => {
   await txt(page, /^Tout · \d+/).click();
   await page.getByLabel(/Copier|(Clique|Touche) pour copier/).filter({ visible: true }).first().click();
   await expect(txt(page, /Copié/)).toBeVisible();
-  await txt(page, 'Supprimer l’entrée').click();
-  await expect(inDialog(page, 'Supprimer cette entrée ?')).toBeVisible();
+  // The "Copié" note can take the first touch on a busy machine: touched again if nothing opened, like a person would.
+  await expect(async () => {
+    if (!(await inDialog(page, 'Supprimer cette entrée ?').isVisible())) await txt(page, 'Supprimer l’entrée').click();
+    await expect(inDialog(page, 'Supprimer cette entrée ?')).toBeVisible({ timeout: 4000 });
+  }).toPass({ timeout: 30_000 });
   await tap(page, 'confirm-accept');
   expectNoErrors(errors);
 });

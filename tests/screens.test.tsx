@@ -566,6 +566,31 @@ describe('goals, tiers and celebrations', () => {
     });
     expect(await screen.findByTestId('celebration')).toBeTruthy();
   });
+
+  // Reading what Fil said (a decoded message, a practice chat) isn't cut by a popup: it waits for the way out.
+  it.each(['/decode', '/practice', '/reply', '/ask'])('waits until the user leaves %s', async (url) => {
+    celebrationSettings.enabled = true;
+    renderRouter('./app', { initialUrl: '/radar' });
+    await screen.findByTestId('screen-radar');
+    await act(async () => {
+      router.push(url as never);
+    });
+    await act(async () => {
+      useHistoryStore.getState().log({ kind: 'reply', title: 'Reply · Inès', personId: ids.full, texts: ['Hey!'] });
+    });
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(1500);
+    });
+    expect(screen.queryByTestId('celebration')).toBeNull();
+    await act(async () => {
+      router.back();
+    });
+    await screen.findByTestId('screen-radar');
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(700);
+    });
+    expect(await screen.findByTestId('celebration')).toBeTruthy();
+  });
 });
 
 describe('a date, across every screen', () => {
