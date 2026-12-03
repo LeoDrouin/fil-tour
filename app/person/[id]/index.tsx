@@ -15,6 +15,7 @@ import { MemoryList } from '@/features/person/MemoryList';
 import { NextMoveCard } from '@/features/person/NextMoveCard';
 import { PersonMenu } from '@/features/person/PersonMenu';
 import { PulseCard } from '@/features/person/PulseCard';
+import { RadarCard } from '@/features/radar/RadarCard';
 import { StartCard } from '@/features/person/StartCard';
 import { TimelineList } from '@/features/person/TimelineList';
 import { useReading } from '@/hooks/useReadings';
@@ -222,6 +223,7 @@ export default function PersonScreen(): React.ReactElement {
           {tab === 'reading' ? (
             person.messages.length > 0 ? (
               <>
+                <RadarCard reading={reading} />
                 <PulseCard reading={reading} />
                 {person.reading ? (
                   <Card>

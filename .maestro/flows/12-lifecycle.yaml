@@ -100,6 +100,11 @@ name: 12-lifecycle
 - tapOn: Retour aux dates
 - assertVisible:
     id: screen-dates
+# The dates sit above the tabs: back to the screen the link opened over.
+- tapOn:
+    id: nav-back
+- assertVisible:
+    id: tab-home
 
 # ---- No connection (Android): banner, AI says so, then back ----
 - runFlow:

@@ -1,5 +1,5 @@
 /**
- * The Dates part, pressed in every direction: the tab, every date (next,
+ * The Dates part, pressed in every direction: from the Radar tab, every date (next,
  * coming up, to debrief, past, cancelled), every button inside a date, in
  * order, in reverse and on a long random walk. After each step the screen
  * is back, nothing changed, nothing stacked twice, nothing logged as an error.
@@ -198,11 +198,12 @@ const STEPS = [
   },
   { label: 'Plier / déplier les passés', run: async () => press(screen.getByTestId('dates-past-toggle')) },
   {
-    label: 'Onglet Accueil puis Dates',
+    label: 'Retour au Radar puis Dates',
     run: async () => {
-      await press(screen.getByTestId('tab-home'));
-      await screen.findByTestId('screen-home');
-      await press(screen.getByTestId('tab-dates'));
+      await press(within(top('screen-dates')).getByTestId('nav-back'));
+      await screen.findByTestId('screen-radar');
+      await waitFor(() => expect(screen.queryAllByTestId('screen-dates')).toHaveLength(0));
+      await press(screen.getByTestId('radar-dates'));
       await atDates();
     },
   },

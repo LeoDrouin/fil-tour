@@ -111,6 +111,11 @@ name: 09-dates
 - extendedWaitUntil:
     visible: "Salle de bloc puis un verre.*"
     timeout: 20000
+# The new ideas slide into view and can push the button above the screen.
+- scrollUntilVisible:
+    element: Masquer les idées de Fil
+    direction: UP
+    centerElement: true
 - tapOn: Masquer les idées de Fil
 # The idea replaced what and where: put ours back.
 - scrollUntilVisible:
@@ -462,7 +467,9 @@ name: 09-dates
 - runFlow:
     file: ../common/celebration.yaml
 - tapOn:
-    id: tab-dates
+    id: tab-radar
+- tapOn:
+    id: radar-dates
 # The past dates are the end of the tab: they can't be brought to the middle.
 - scrollUntilVisible:
     element:
@@ -518,6 +525,11 @@ name: 09-dates
 - assertVisible:
     id: date-card-Maya
 - takeScreenshot: 09-dates-tab
+# The dates sit above the tabs, under the Radar: back to it first.
+- tapOn:
+    id: nav-back
+- assertVisible:
+    id: screen-radar
 - tapOn:
     id: tab-home
 - assertVisible:

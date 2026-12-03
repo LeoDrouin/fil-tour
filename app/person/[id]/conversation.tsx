@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { FlatList, StyleSheet, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { colors, personColor } from '@/design/colors';
@@ -7,6 +7,10 @@ import { maxFontScale, type } from '@/design/typography';
 import { APP_LABEL, type Message, type Speaker } from '@/domain/types';
 import { EmptyState } from '@/fil/States';
 import { MessageBubble } from '@/features/conversation/MessageBubble';
+import { DoubleTextNote } from '@/features/radar/RadarParts';
+import { doubleTextAdvice } from '@/domain/doubleText';
+import { analyzeSignals } from '@/domain/signals';
+import { useNow } from '@/hooks/useNow';
 import { copyText } from '@/services/clipboard';
 import { haptics } from '@/services/haptics';
 import { usePeopleStore, usePerson } from '@/state/peopleStore';
@@ -45,6 +49,10 @@ export default function ConversationScreen(): React.ReactElement {
   const [editText, setEditText] = useState('');
   const [editing, setEditing] = useState(false);
   const list = useRef<FlatList<Message>>(null);
+  const now = useNow();
+  const messages = person?.messages;
+  // Before the user logs another message of their own: is the last one still waiting?
+  const guard = useMemo(() => (person && messages ? doubleTextAdvice(analyzeSignals(messages, now), person.name) : null), [messages, now, person]);
 
   if (!person)
     return (
@@ -74,6 +82,7 @@ export default function ConversationScreen(): React.ReactElement {
 
   const composer = (
     <View style={styles.composer}>
+      {!theirs && guard && (guard.state === 'wait' || guard.state === 'stop') ? <DoubleTextNote dt={guard} testID="double-text-guard" /> : null}
       <View style={styles.tools}>
         <Button
           label={t('chat.writeWithFil')}
@@ -237,6 +246,22 @@ export default function ConversationScreen(): React.ReactElement {
                 setSelected(null);
               }}
             />
+            {selected.from === 'them' ? (
+              <>
+                <Divider inset={46} />
+                <Row
+                  testID="chat-decode"
+                  icon="search"
+                  label={t('chat.decode')}
+                  description={t('chat.decodeHint')}
+                  onPress={() => {
+                    const text = selected.text;
+                    setSelected(null);
+                    router.push({ pathname: '/decode', params: { personId: person.id, text } });
+                  }}
+                />
+              </>
+            ) : null}
             <Divider inset={46} />
             <Row
               icon={selected.starred ? 'star' : 'star'}

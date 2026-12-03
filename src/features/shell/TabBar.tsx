@@ -24,7 +24,7 @@ const TABS: Record<string, { label: Key; id: string; icon: IconName }> = {
   index: { label: 'tab.home', id: 'home', icon: 'home' },
   people: { label: 'tab.people', id: 'people', icon: 'users' },
   fil: { label: 'tab.fil', id: 'fil', icon: 'message-circle' },
-  dates: { label: 'tab.dates', id: 'dates', icon: 'calendar' },
+  radar: { label: 'tab.radar', id: 'radar', icon: 'crosshair' },
   you: { label: 'tab.you', id: 'you', icon: 'user' },
 };
 

@@ -22,7 +22,7 @@ export default function TabsLayout(): React.ReactElement {
       <Tabs.Screen name="index" options={{ title: t('tab.home') }} />
       <Tabs.Screen name="people" options={{ title: t('tab.people') }} />
       <Tabs.Screen name="fil" options={{ title: 'Fil' }} />
-      <Tabs.Screen name="dates" options={{ title: t('tab.dates') }} />
+      <Tabs.Screen name="radar" options={{ title: t('tab.radar') }} />
       <Tabs.Screen name="you" options={{ title: t('tab.you') }} />
     </Tabs>
   );

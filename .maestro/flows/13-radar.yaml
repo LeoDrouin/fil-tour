@@ -1,0 +1,392 @@
+# The Radar: the tab that replaced Dates. The person page's Radar card, the
+# ranking, a person's Radar (friendzone, balance, flags, when to ask, when to
+# write, topics), "talk it over with Fil", the message decoder (from the
+# Radar and from a message's long press, a server error then a retry), the
+# double-text guard in the chat and in the writer, the practice chat to a
+# yes, the month in review shared, and the dates under the Radar.
+appId: com.fil.app
+name: 13-radar
+---
+- runFlow:
+    file: ../common/start.yaml
+    env:
+      THEN: example
+
+# ---- The person page's Radar card ----
+- scrollUntilVisible:
+    element: Analyse
+    direction: DOWN
+    centerElement: true
+- tapOn: Analyse
+- scrollUntilVisible:
+    element:
+      id: person-radar
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: person-radar
+- assertVisible:
+    id: screen-person-radar
+- tapOn:
+    id: nav-back
+- assertVisible:
+    id: screen-person
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+
+# ---- The tab and its ranking ----
+- tapOn:
+    id: tab-radar
+- assertVisible:
+    id: screen-radar
+- assertVisible:
+    id: rank-Maya
+- assertVisible: Rien de prévu. Le Radar te dira quand proposer.
+- takeScreenshot: 13-radar
+
+# ---- A person's Radar, section by section ----
+- tapOn:
+    id: rank-Maya
+- assertVisible:
+    id: screen-person-radar
+- takeScreenshot: 13-person-radar
+- scrollUntilVisible:
+    element:
+      id: radar-investment
+    direction: DOWN
+    centerElement: true
+- scrollUntilVisible:
+    element:
+      id: radar-flags
+    direction: DOWN
+    centerElement: true
+- scrollUntilVisible:
+    element:
+      id: radar-ready
+    direction: DOWN
+    centerElement: true
+- takeScreenshot: 13-person-radar-ready
+- scrollUntilVisible:
+    element:
+      id: radar-best-time
+    direction: DOWN
+    centerElement: true
+# The last sections are the end of the page: they can't be brought to the middle.
+- scrollUntilVisible:
+    element:
+      id: radar-topics
+    direction: DOWN
+- scrollUntilVisible:
+    element:
+      id: radar-decode
+    direction: DOWN
+- takeScreenshot: 13-person-radar-end
+
+# ---- The decoder, from a person's Radar ----
+- tapOn:
+    id: radar-decode
+- assertVisible:
+    id: screen-decode
+- assertVisible: Le message de Maya
+- tapOn:
+    id: decode-use-last
+- assertVisible: .*littéralement le plan.*
+# A server error first (the stand-in server fails on "ERREUR"), then the real one.
+- tapOn:
+    id: decode-message
+- eraseText: 200
+- inputText: ERREUR
+- runFlow:
+    file: ../common/hide-keyboard.yaml
+- tapOn:
+    id: decode-run
+- extendedWaitUntil:
+    visible: Réessayer
+    timeout: 20000
+- takeScreenshot: 13-decode-error
+- tapOn:
+    id: decode-message
+- eraseText: 20
+- inputText: haha on verra
+- runFlow:
+    file: ../common/hide-keyboard.yaml
+- tapOn:
+    id: decode-run
+- extendedWaitUntil:
+    visible:
+      id: decode-result
+    timeout: 20000
+- assertVisible: .*Maya attend sans doute une proposition plus précise.*
+- takeScreenshot: 13-decode
+# Right after the results land, Maestro's tap on back is sometimes lost on the Android
+# emulator (a finger's tap through adb at the same spot never was, 6 out of 6): tapped
+# again if the decoder is still there, like a person would.
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    id: nav-back
+- runFlow:
+    when:
+      visible:
+        id: screen-decode
+    commands:
+      - tapOn:
+          id: nav-back
+- assertVisible:
+    id: screen-person-radar
+
+# ---- "Talk it over with Fil": the question is ready ----
+- scrollUntilVisible:
+    element:
+      id: radar-ask-fil
+    direction: UP
+    centerElement: true
+- tapOn:
+    id: radar-ask-fil
+- assertVisible:
+    id: screen-ask
+- assertVisible: .*dans la friendzone avec Maya.*
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+- assertVisible:
+    id: screen-person-radar
+- tapOn:
+    id: nav-back
+- assertVisible:
+    id: screen-radar
+
+# ---- The chat: decode a message (long press), then the double-text guard ----
+- tapOn:
+    id: tab-people
+- tapOn:
+    id: person-row-Maya
+- scrollUntilVisible:
+    element:
+      id: qa-conversation
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: qa-conversation
+- assertVisible:
+    id: screen-conversation
+- longPressOn: .*littéralement le plan.*
+- tapOn:
+    id: chat-decode
+- assertVisible:
+    id: screen-decode
+- assertVisible: .*littéralement le plan.*
+- tapOn:
+    id: nav-back
+- assertVisible:
+    id: screen-conversation
+# After Maya's message, the composer is on her side: switch to the user's.
+- assertNotVisible:
+    id: double-text-guard
+- tapOn:
+    id: composer-who
+- tapOn:
+    id: composer-input
+- inputText: Je suis libre jeudi !
+- tapOn:
+    id: composer-send
+- assertVisible: Je suis libre jeudi !
+# The composer turns to Maya's answer: no warning. Another one from the user: a word first.
+- assertNotVisible:
+    id: double-text-guard
+- tapOn:
+    id: composer-who
+- assertVisible:
+    id: double-text-guard
+- assertVisible: Attends encore un peu
+- takeScreenshot: 13-double-text
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+
+# ---- The writer offers a light nudge instead ----
+- scrollUntilVisible:
+    element:
+      id: qa-reply
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: qa-reply
+- assertVisible:
+    id: screen-reply
+- assertVisible:
+    id: reply-double-text
+- tapOn:
+    id: reply-switch-nudge
+- assertNotVisible:
+    id: reply-double-text
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+- tapOn:
+    id: nav-back
+
+# ---- The practice chat, to a yes ----
+- tapOn:
+    id: tab-radar
+- scrollUntilVisible:
+    element:
+      id: radar-tool-practice
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: radar-tool-practice
+- assertVisible:
+    id: screen-practice-setup
+- tapOn:
+    id: practice-persona-sarcastic
+- tapOn: Obtenir un date
+- scrollUntilVisible:
+    element:
+      id: practice-start
+    direction: DOWN
+- tapOn:
+    id: practice-start
+- assertVisible:
+    id: screen-practice
+- assertVisible: Alex
+- tapOn:
+    id: practice-input
+- inputText: Ta photo au ski m'a fait rire
+- tapOn:
+    id: practice-send
+- extendedWaitUntil:
+    visible: .*sacrée journée.*
+    timeout: 20000
+- assertVisible: "Fil : 6/10"
+- tapOn:
+    id: practice-input
+- inputText: Un verre samedi ?
+- tapOn:
+    id: practice-send
+- extendedWaitUntil:
+    visible:
+      id: practice-result
+    timeout: 20000
+- assertVisible: Bien joué !
+# The chat is over: its field is gone, the keyboard with it (no "hide keyboard": on Android that's Back).
+- takeScreenshot: 13-practice
+- tapOn:
+    id: practice-restart
+- assertVisible:
+    id: screen-practice-setup
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+- assertVisible:
+    id: screen-radar
+
+# ---- The month in review: the example doesn't count ----
+- scrollUntilVisible:
+    element:
+      id: radar-tool-wrapped
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: radar-tool-wrapped
+- assertVisible:
+    id: wrapped-empty
+- assertNotVisible:
+    id: wrapped-share
+- tapOn:
+    id: nav-back
+
+# Someone real, with two messages: the month fills in, Lou replaces the example in the ranking.
+- tapOn:
+    id: tab-people
+- tapOn:
+    id: people-add
+- tapOn:
+    id: person-name
+- inputText: Lou
+- runFlow:
+    file: ../common/hide-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: person-submit
+    direction: DOWN
+- tapOn:
+    id: person-submit
+- runFlow:
+    file: ../common/celebration.yaml
+- assertVisible:
+    id: screen-person
+- scrollUntilVisible:
+    element:
+      id: qa-conversation
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: qa-conversation
+# An empty chat starts on Lou's side: the user's line first, then the composer turns to Lou's answer.
+- tapOn:
+    id: composer-who
+- assertVisible: Moi
+- tapOn:
+    id: composer-input
+- inputText: Salut Lou, ton profil m'a fait sourire
+- tapOn:
+    id: composer-send
+- tapOn:
+    id: composer-input
+- inputText: Haha merci ! Tu fais quoi ce week-end ?
+- tapOn:
+    id: composer-send
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+- tapOn:
+    id: nav-back
+- tapOn:
+    id: tab-radar
+- assertVisible:
+    id: rank-Lou
+- assertNotVisible:
+    id: rank-Maya
+- scrollUntilVisible:
+    element:
+      id: radar-tool-wrapped
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: radar-tool-wrapped
+- assertVisible:
+    id: wrapped-card
+- assertVisible: .*Lou \(2 messages\).*
+- takeScreenshot: 13-wrapped
+- tapOn:
+    id: wrapped-share
+- runFlow:
+    file: ../common/share-sheet.yaml
+- runFlow:
+    file: ../common/celebration.yaml
+- assertVisible:
+    id: screen-wrapped
+- tapOn:
+    id: nav-back
+
+# ---- The dates, under the Radar ----
+- scrollUntilVisible:
+    element:
+      id: radar-dates
+    direction: UP
+- tapOn:
+    id: radar-dates
+- assertVisible:
+    id: screen-dates
+- tapOn:
+    id: nav-back
+- assertVisible:
+    id: screen-radar

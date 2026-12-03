@@ -61,7 +61,8 @@ export interface ConversationSignals {
 
 const SESSION_GAP = 6 * HOUR;
 
-function perMessageEngagement(m: Message): number {
+/** How much one of their messages gives: length, a question, warmth. 0..1. */
+export function perMessageEngagement(m: Message): number {
   const words = clamp(wordCount(m.text) / 14);
   const q = hasQuestion(m.text) ? 1 : 0;
   const warm = enthusiasm(m.text) / 3;

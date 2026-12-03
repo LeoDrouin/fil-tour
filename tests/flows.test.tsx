@@ -293,8 +293,13 @@ describe('settings & navigation', () => {
     expect(await screen.findByTestId('screen-people')).toBeTruthy();
     fireEvent.press(screen.getByTestId('tab-fil'));
     expect(await screen.findByTestId('screen-fil')).toBeTruthy();
-    fireEvent.press(screen.getByTestId('tab-dates'));
+    fireEvent.press(screen.getByTestId('tab-radar'));
+    expect(await screen.findByTestId('screen-radar')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('radar-dates'));
     expect(await screen.findByTestId('screen-dates')).toBeTruthy();
+    // Dates is a page above the tabs now: back leads to the Radar.
+    fireEvent.press(screen.getAllByTestId('nav-back').slice(-1)[0]!);
+    await waitFor(() => expect(screen.queryByTestId('screen-dates')).toBeNull());
     fireEvent.press(screen.getByTestId('tab-you'));
     expect(await screen.findByTestId('screen-you')).toBeTruthy();
     fireEvent.press(screen.getByTestId('settings-style'));

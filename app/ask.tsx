@@ -38,12 +38,13 @@ const AWAY_PX = 320;
 const dayOf = (iso: string) => new Date(iso);
 
 export default function AskFil(): React.ReactElement {
-  const params = useLocalSearchParams<{ personId?: string }>();
+  const params = useLocalSearchParams<{ personId?: string; q?: string }>();
   const chat = useHistoryStore((s) => s.chat);
   const clearChat = useHistoryStore((s) => s.clearChat);
   const people = usePeopleStore((s) => s.people);
   const [selectedId, setSelectedId] = useState<string | null>(params.personId ?? null);
-  const [draft, setDraftState] = useState(() => draftOf(params.personId ?? null));
+  // Opened with a question ready (from the Radar): it waits in the box, for the user to send or change.
+  const [draft, setDraftState] = useState(() => draftOf(params.personId ?? null) || (params.q ?? '').slice(0, MESSAGE_MAX));
   const [away, setAway] = useState(false);
   const doneBar = useKeyboardDoneBar();
   const access = useFeatureAccess('ask');

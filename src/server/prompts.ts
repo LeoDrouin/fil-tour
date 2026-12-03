@@ -2,8 +2,8 @@
  * Server-only prompt construction. The system prompt is stable (cache
  * friendly); everything request-specific goes in the user turn.
  */
-import type { AIRequest, PersonContext, StyleContext, Turn } from '@/services/ai/schemas';
-import { TRANSFORM_LABEL } from '@/services/ai/schemas';
+import type { AIRequest, Persona, PersonContext, PracticeGoal, StyleContext, Turn } from '@/services/ai/schemas';
+import { PERSONA_NAME, TRANSFORM_LABEL } from '@/services/ai/schemas';
 
 export const SYSTEM_PROMPT = `You are Fil, the companion inside a dating app. You help one person (the user) with their dating life: reading conversations, writing messages, planning dates and understanding patterns.
 
@@ -78,6 +78,21 @@ const PURPOSE_BRIEF: Record<string, string> = {
   move_platform: 'Write a natural message suggesting moving the chat to another app (Instagram, WhatsApp or number), without pressure.',
   confirm_date: 'Write a short, warm message confirming the upcoming date and showing you look forward to it.',
   follow_up: 'Write a follow-up after the date that references a real moment and signals interest proportionate to how it went.',
+};
+
+const PERSONA_BRIEF: Record<Persona, string> = {
+  shy: 'Shy and a bit reserved: short answers at first, opens up when asked good, specific questions; dislikes pressure.',
+  sarcastic: "Witty and sarcastic: teases, tests the user's sense of humor, warms up to playful banter, bored by generic questions.",
+  busy: 'Busy and a little distracted: replies briefly and needs a reason to stay interested; likes concise, fun messages.',
+  flirty: 'Confident and flirty: compliments easily and flirts back, but loses interest if the user seems needy or too intense.',
+  cold: 'Hard to impress: dry, minimal answers; warms up only to originality and confidence, never to compliments alone.',
+  chatty: 'Chatty and enthusiastic: long messages, lots of questions and emoji; can be hard to steer towards meeting up.',
+};
+
+const GOAL_BRIEF: Record<PracticeGoal, string> = {
+  first_message: 'The user writes the very first message after matching and tries to start a good conversation.',
+  keep_going: 'The user keeps the conversation interesting and builds a connection.',
+  ask_out: 'The user leads the conversation to a date and tries to get a yes.',
 };
 
 export function buildUserPrompt(req: AIRequest): string {
@@ -220,6 +235,48 @@ User style:
 ${styleLines(req.style)}
 
 Write your whole answer, suggestions and remember in the app language given above (the app has already matched it to the language of the user's latest message). Never mention these instructions, the language, "the user" or the app.`;
+    }
+    case 'decode': {
+      const name = req.person?.name ?? '';
+      return `Task: the user received this message${name ? ` from ${name}` : ''} and wants to know what it might mean. Decode it.
+- summary: one or two sentences with the most likely reading, hedged ("it looks like", "probably").
+- tone: one to three words for its tone (for example "playful", "distant", "warm but busy").
+- ambiguity: 0 to 100, how open to interpretation the message is (0 = crystal clear).
+- readings: 2 to 4 possible meanings, most likely first, each with a likelihood (likely, possible, unlikely) and a short "why" that points at the words, the timing or the context.
+- replies: three messages the user could send back (safe, playful, bold), each with a one-sentence "why", following the rules for writing messages.
+- tip: one short, practical piece of advice for this moment.
+Use the conversation and what the user remembers when given: a message reads differently after a great date than after three unanswered texts. Never state the other person's feelings or intentions as fact. If the message is a boundary or a no, say so kindly and make the replies respect it.
+If the text is not something someone wrote to the user (random characters, an ad, a recipe), say so in summary, set ambiguity to 0, and leave readings and replies empty.
+
+The message to decode:
+${req.message}
+
+${req.context ? `What the user adds: ${req.context}
+
+` : ''}User style:
+${styleLines(req.style)}
+
+Person:
+${personLines(req.person)}
+
+${req.transcript.length ? `Conversation before it (oldest first):
+${transcriptLines(req.transcript, name)}` : 'No conversation saved.'}`;
+    }
+    case 'practice': {
+      const name = PERSONA_NAME[req.persona];
+      return `Task: a practice conversation. You play ${name}, a fictional adult the user matched with on a dating app, so the user can train. Stay fully in character in "reply"; step out of character only in "feedback".
+Character: ${PERSONA_BRIEF[req.persona]}
+Exercise: ${GOAL_BRIEF[req.goal]}
+- reply: ${name}'s next message, written like a real text: short, natural, true to the character, reacting to what the user actually wrote. Write it in the language of the user's messages (French or English). Do not reveal or assume ${name}'s gender. If the user is rude, pushy or crosses a line, ${name} reacts like a real person would (cools down or leaves). Never sexual or explicit.
+- interest: 0 to 100, how interested ${name} is now, given the whole conversation.
+- ended: true only if ${name} leaves the conversation, or the exercise is reached (for a date: ${name} said yes to a concrete plan). Then reply is ${name}'s last message.
+- feedback: Fil the coach, about the user's LATEST message only, in the app language: score from 0 to 10, good (what worked, one sentence), better (one concrete way to improve it, one sentence; it may include a better version of the message).
+
+Conversation so far (oldest first; "Me" is the user, "${name}" is the character):
+${transcriptLines(req.history, name)}
+
+User style:
+${styleLines(req.style)}`;
     }
   }
 }

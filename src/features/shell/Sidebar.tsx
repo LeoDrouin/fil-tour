@@ -19,21 +19,22 @@ import { t, type Key } from '@/i18n';
 
 const FIL_PEEK = require('../../../assets/fil/fil-peek.png');
 
-type Section = 'home' | 'people' | 'fil' | 'dates' | 'you';
+type Section = 'home' | 'people' | 'fil' | 'radar' | 'you';
 
 const ITEMS: { id: Section; label: Key; icon: IconName; href: Href }[] = [
   { id: 'home', label: 'tab.home', icon: 'home', href: '/(tabs)' },
   { id: 'people', label: 'tab.people', icon: 'users', href: '/(tabs)/people' },
   { id: 'fil', label: 'tab.fil', icon: 'message-circle', href: '/(tabs)/fil' },
-  { id: 'dates', label: 'tab.dates', icon: 'calendar', href: '/(tabs)/dates' },
+  { id: 'radar', label: 'tab.radar', icon: 'crosshair', href: '/(tabs)/radar' },
   { id: 'you', label: 'tab.you', icon: 'user', href: '/(tabs)/you' },
 ];
 
 /** Which part of the app a page belongs to, so its item stays lit while deeper in. */
 export function sectionOf(pathname: string): Section {
   const p = pathname.replace(/\/+$/, '') || '/';
+  if (/^\/person\/[^/]+\/radar$/.test(p)) return 'radar';
   if (p === '/people' || p.startsWith('/person')) return 'people';
-  if (p === '/dates' || p.startsWith('/date')) return 'dates';
+  if (p === '/radar' || p.startsWith('/date') || ['/decode', '/practice', '/wrapped'].some((x) => p.startsWith(x))) return 'radar';
   if (p === '/fil' || ['/ask', '/reply', '/openers', '/profile-review', '/insights', '/import'].some((x) => p.startsWith(x))) return 'fil';
   if (p === '/you' || ['/account', '/settings', '/plans', '/goals', '/badges', '/history', '/admin', '/pseudo'].some((x) => p.startsWith(x))) return 'you';
   return 'home';

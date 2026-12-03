@@ -38,6 +38,7 @@ export const TASK_MIN_PLAN: Readonly<Record<string, Plan>> = {
   profileReview: 'gold',
   debrief: 'gold',
   ask: 'gold',
+  practice: 'gold',
 };
 
 /** The plan a task needs, or null when every plan can use it. */

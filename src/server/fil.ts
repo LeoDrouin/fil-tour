@@ -23,6 +23,8 @@ const EFFORT: Record<AITask, Effort> = {
   dateIdeas: 'low',
   debrief: 'low',
   ask: 'low',
+  decode: 'low',
+  practice: 'low',
 };
 
 export interface HandlerResult {
@@ -169,6 +171,11 @@ export function isComplete(task: AITask, output: unknown): boolean {
       return filled(o.read) && o.followUps.length > 0;
     case 'ask':
       return filled(o.answer);
+    case 'decode':
+      // Something that isn't a message comes back with a summary saying so and nothing else.
+      return filled(o.summary) && (o.readings.length === 0 || o.replies.length > 0);
+    case 'practice':
+      return filled(o.reply) && filled(o.feedback.better);
   }
 }
 

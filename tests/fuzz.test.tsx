@@ -230,7 +230,7 @@ it('every reading, brief, mood, insight, goal, timeline and notification stays r
   expect([...new Set(problems)].slice(0, 20)).toEqual([]);
 });
 
-const PAGES = ['/', '/people', '/fil', '/dates', '/you', '/history', '/insights', '/brief', '/ask', '/badges', '/goals', '/date/plan', '/reply', '/import'];
+const PAGES = ['/', '/people', '/fil', '/radar', '/dates', '/decode', '/practice', '/wrapped', '/you', '/history', '/insights', '/brief', '/ask', '/badges', '/goals', '/date/plan', '/reply', '/import'];
 
 it('opens every page, and the pages of random people and dates, in random worlds, in both languages', async () => {
   const problems: string[] = [];
@@ -250,7 +250,7 @@ it('opens every page, and the pages of random people and dates, in random worlds
     const people = usePeopleStore.getState().people;
     const dates = useDatesStore.getState().dates;
     const urls = [...PAGES];
-    for (const p of people.slice(0, 4)) urls.push(`/person/${p.id}`, `/person/${p.id}/conversation`, `/person/${p.id}/signals`, `/person/${p.id}/timeline`, `/person/${p.id}/memories`, `/ask?personId=${p.id}`, `/reply?personId=${p.id}`);
+    for (const p of people.slice(0, 4)) urls.push(`/person/${p.id}`, `/person/${p.id}/conversation`, `/person/${p.id}/signals`, `/person/${p.id}/timeline`, `/person/${p.id}/memories`, `/person/${p.id}/radar`, `/decode?personId=${p.id}`, `/ask?personId=${p.id}`, `/reply?personId=${p.id}`);
     for (const d of dates.slice(0, 4)) urls.push(`/date/${d.id}`, `/date/confirm?id=${d.id}`);
     for (const url of urls) {
       const before = logged.length;

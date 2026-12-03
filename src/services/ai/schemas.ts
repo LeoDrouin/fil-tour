@@ -183,6 +183,34 @@ export const AskRequest = z.object({
   style: StyleContextSchema,
 });
 
+export const DecodeRequest = z.object({
+  task: z.literal('decode'),
+  /** The message the user received and wants read. */
+  message: z.string().min(1).max(2000),
+  /** Anything the user adds ("we had a date yesterday"). */
+  context: z.string().max(600),
+  transcript,
+  person: PersonContextSchema.nullable(),
+  style: StyleContextSchema,
+});
+
+/** Characters the practice chat can play. */
+export const PERSONAS = ['shy', 'sarcastic', 'busy', 'flirty', 'cold', 'chatty'] as const;
+export type Persona = (typeof PERSONAS)[number];
+/** Each character's name: epicene, so no gender is assumed. */
+export const PERSONA_NAME: Record<Persona, string> = { shy: 'Camille', sarcastic: 'Alex', busy: 'Sam', flirty: 'Sasha', cold: 'Charlie', chatty: 'Noa' };
+export const PRACTICE_GOALS = ['first_message', 'keep_going', 'ask_out'] as const;
+export type PracticeGoal = (typeof PRACTICE_GOALS)[number];
+
+export const PracticeRequest = z.object({
+  task: z.literal('practice'),
+  persona: z.enum(PERSONAS),
+  goal: z.enum(PRACTICE_GOALS),
+  /** The practice chat so far; "me" is the user, "them" the character. Ends with the user's message. */
+  history: z.array(TurnSchema).min(1).max(40),
+  style: StyleContextSchema,
+});
+
 export const AIRequestSchema = z.discriminatedUnion('task', [
   AnalyzeRequest,
   RepliesRequest,
@@ -192,6 +220,8 @@ export const AIRequestSchema = z.discriminatedUnion('task', [
   DateIdeasRequest,
   DebriefRequest,
   AskRequest,
+  DecodeRequest,
+  PracticeRequest,
 ]);
 export type AIRequest = z.infer<typeof AIRequestSchema>;
 export type AITask = AIRequest['task'];
@@ -294,6 +324,32 @@ export const AskOutputSchema = z.object({
 });
 export type AskOutput = z.infer<typeof AskOutputSchema>;
 
+export const LIKELIHOOD = z.enum(['likely', 'possible', 'unlikely']);
+
+export const DecodeOutputSchema = z.object({
+  /** The most likely reading, hedged. */
+  summary: z.string(),
+  tone: z.string(),
+  /** 0 = crystal clear, 100 = could mean anything. */
+  ambiguity: z.number(),
+  readings: z.array(z.object({ meaning: z.string(), likelihood: LIKELIHOOD, why: z.string() })),
+  replies: z.array(ReplySchema),
+  tip: z.string(),
+});
+export type DecodeOutput = z.infer<typeof DecodeOutputSchema>;
+
+export const PracticeOutputSchema = z.object({
+  /** The character's next message. */
+  reply: z.string(),
+  /** How interested the character is now, 0..100. */
+  interest: z.number(),
+  /** The character left, or the goal was reached. */
+  ended: z.boolean(),
+  /** Fil's coaching on the user's latest message. */
+  feedback: z.object({ score: z.number(), good: z.string(), better: z.string() }),
+});
+export type PracticeOutput = z.infer<typeof PracticeOutputSchema>;
+
 export const OUTPUT_SCHEMAS = {
   analyze: AnalyzeOutputSchema,
   replies: RepliesOutputSchema,
@@ -303,6 +359,8 @@ export const OUTPUT_SCHEMAS = {
   dateIdeas: DateIdeasOutputSchema,
   debrief: DebriefOutputSchema,
   ask: AskOutputSchema,
+  decode: DecodeOutputSchema,
+  practice: PracticeOutputSchema,
 } as const;
 
 export interface AIOutputs {
@@ -314,6 +372,8 @@ export interface AIOutputs {
   dateIdeas: DateIdeasOutput;
   debrief: DebriefOutput;
   ask: AskOutput;
+  decode: DecodeOutput;
+  practice: PracticeOutput;
 }
 
 export type RequestFor<T extends AITask> = Extract<AIRequest, { task: T }>;

@@ -103,7 +103,7 @@ export default function DateDetail(): React.ReactElement {
   if (!date || !reading) {
     return (
       <Screen back>
-        <EmptyState mood="worried" title={t('date.notFound')} body={t('date.maybeDeleted')} action={{ label: t('date.backToDates'), onPress: () => router.replace('/(tabs)/dates') }} />
+        <EmptyState mood="worried" title={t('date.notFound')} body={t('date.maybeDeleted')} action={{ label: t('date.backToDates'), onPress: () => router.replace('/dates') }} />
       </Screen>
     );
   }
@@ -143,7 +143,7 @@ export default function DateDetail(): React.ReactElement {
     const ok = await confirm({ title: t('date.deleteTitle'), message: t('date.deleteMessage'), confirmLabel: t('common.delete'), destructive: true });
     if (ok) {
       deleting.current = true;
-      goBack('/(tabs)/dates');
+      goBack('/dates');
       removeDate(date.id);
       toast.info(t('date.deleted'));
     }

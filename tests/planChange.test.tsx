@@ -163,6 +163,20 @@ describe('what each plan sees', () => {
       expect(screen.queryByTestId('plan-gate-profileReview') !== null).toBe(!open);
       screen.unmount();
 
+      // The practice chat is Gold; the message decoder is for every plan.
+      renderRouter('./app', { initialUrl: '/practice' });
+      expect(await screen.findByTestId('screen-practice-setup')).toBeTruthy();
+      await settle();
+      expect(screen.queryByTestId('practice-start') !== null).toBe(open);
+      expect(screen.queryByTestId('plan-gate-practice') !== null).toBe(!open);
+      screen.unmount();
+
+      renderRouter('./app', { initialUrl: '/decode' });
+      expect(await screen.findByTestId('screen-decode')).toBeTruthy();
+      await settle();
+      expect(screen.getByTestId('decode-run')).toBeTruthy();
+      screen.unmount();
+
       renderRouter('./app', { initialUrl: '/reply' });
       expect(await screen.findByTestId('screen-reply')).toBeTruthy();
       await settle();

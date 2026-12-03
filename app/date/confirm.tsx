@@ -33,7 +33,7 @@ export default function ConfirmDate(): React.ReactElement {
   if (!date || !reading) {
     return (
       <Screen back>
-        <EmptyState mood="worried" title={t('date.notFound')} body={t('date.maybeDeleted')} action={{ label: t('date.backToDates'), onPress: () => router.replace('/(tabs)/dates') }} />
+        <EmptyState mood="worried" title={t('date.notFound')} body={t('date.maybeDeleted')} action={{ label: t('date.backToDates'), onPress: () => router.replace('/dates') }} />
       </Screen>
     );
   }

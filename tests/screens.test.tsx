@@ -90,7 +90,11 @@ describe('every screen opens with hand-added people', () => {
     ['/', 'screen-home'],
     ['/people', 'screen-people'],
     ['/fil', 'screen-fil'],
+    ['/radar', 'screen-radar'],
     ['/dates', 'screen-dates'],
+    ['/decode', 'screen-decode'],
+    ['/practice', 'screen-practice-setup'],
+    ['/wrapped', 'screen-wrapped'],
     ['/you', 'screen-you'],
     ['/brief', 'screen-brief'],
     ['/insights', 'screen-insights'],
@@ -119,6 +123,7 @@ describe('every screen opens with hand-added people', () => {
     ['/signals', 'screen-signals'],
     ['/timeline', 'screen-timeline'],
     ['/memories', 'screen-memories'],
+    ['/radar', 'screen-person-radar'],
   ];
   for (const who of ['empty', 'short', 'full'] as const) {
     it.each(perPerson)(`${who} person: /person/[id]%s`, async (suffix, testID) => {
@@ -314,7 +319,7 @@ describe('tab bar', () => {
     for (const [tab, testID] of [
       ['tab-people', 'screen-people'],
       ['tab-fil', 'screen-fil'],
-      ['tab-dates', 'screen-dates'],
+      ['tab-radar', 'screen-radar'],
       ['tab-you', 'screen-you'],
       ['tab-home', 'screen-home'],
     ] as const) {

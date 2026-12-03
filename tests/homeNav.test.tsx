@@ -136,7 +136,7 @@ const STEPS = [
   tab('Fil (mascotte)', async () => screen.getAllByLabelText(/Fil/).find((el) => el.props.accessibilityRole === 'button' || el.props.onClick || el.props.onPress) ?? screen.getByTestId('tab-fil'), 'screen-fil'),
   tab('Onglet Personnes', () => screen.findByTestId('tab-people'), 'screen-people'),
   tab('Onglet Fil', () => screen.findByTestId('tab-fil'), 'screen-fil'),
-  tab('Onglet Dates', () => screen.findByTestId('tab-dates'), 'screen-dates'),
+  tab('Onglet Radar', () => screen.findByTestId('tab-radar'), 'screen-radar'),
   tab('Onglet Toi', () => screen.findByTestId('tab-you'), 'screen-you'),
   viaGoals('Objectifs > Médailles', 'goals-badges', 'screen-badges'),
   viaGoals('Objectifs > objectif du jour (message)', 'daily-message', 'screen-people'),

@@ -107,8 +107,8 @@ function seed(): void {
   history.addChat({ role: 'fil', text: 'Réponse générale', personId: undefined });
 }
 
-const PAGES = ['/', '/people', '/fil', '/dates', '/you', '/history', '/insights', '/brief', '/ask', '/badges', '/goals'];
-const SCREEN_ID: Record<string, string> = { '/': 'screen-home', '/people': 'screen-people', '/fil': 'screen-fil', '/dates': 'screen-dates', '/you': 'screen-you', '/history': 'screen-history', '/insights': 'screen-insights', '/ask': 'screen-ask' };
+const PAGES = ['/', '/people', '/fil', '/radar', '/dates', '/you', '/history', '/insights', '/brief', '/ask', '/badges', '/goals', '/decode', '/wrapped'];
+const SCREEN_ID: Record<string, string> = { '/': 'screen-home', '/people': 'screen-people', '/fil': 'screen-fil', '/radar': 'screen-radar', '/dates': 'screen-dates', '/decode': 'screen-decode', '/wrapped': 'screen-wrapped', '/you': 'screen-you', '/history': 'screen-history', '/insights': 'screen-insights', '/ask': 'screen-ask' };
 
 async function open(url: string) {
   const view = renderRouter('./app', { initialUrl: url });

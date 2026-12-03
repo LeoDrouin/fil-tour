@@ -38,6 +38,8 @@ const REQUESTS: Record<AITask, object> = {
   dateIdeas: { task: 'dateIdeas', person },
   debrief: { task: 'debrief', person },
   ask: { task: 'ask', question: 'Comment proposer un date ?', person },
+  decode: { task: 'decode', message: 'haha on verra', person },
+  practice: { task: 'practice', persona: 'shy', goal: 'ask_out', history: [{ from: 'me', text: 'Salut !' }] },
 };
 
 it.each(Object.keys(REQUESTS) as AITask[])('%s: answers in the shape the app accepts', async (task) => {
@@ -51,6 +53,16 @@ it.each(Object.keys(REQUESTS) as AITask[])('%s: answers in the shape the app acc
 it('says it is configured, like the real server with its key', async () => {
   const res = await fetch(URL);
   expect(((await res.json()) as { configured: boolean }).configured).toBe(true);
+});
+
+it('practice: a date asked for well ends the exercise with a yes', async () => {
+  const { json } = await post({ task: 'practice', persona: 'flirty', goal: 'ask_out', history: [{ from: 'me', text: 'Salut' }, { from: 'them', text: 'Hey' }, { from: 'me', text: 'Un verre samedi ?' }] });
+  expect((json.data as { ended: boolean }).ended).toBe(true);
+});
+
+it('decode and practice with ERREUR answer a retryable server error', async () => {
+  expect((await post({ task: 'decode', message: 'ERREUR' })).status).toBe(502);
+  expect((await post({ task: 'practice', persona: 'shy', goal: 'keep_going', history: [{ from: 'me', text: 'ERREUR' }] })).status).toBe(502);
 });
 
 it('asking Fil something with ERREUR answers a retryable server error', async () => {

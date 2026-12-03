@@ -12,6 +12,7 @@ const ROUTES = [
   '/',
   '/people',
   '/fil',
+  '/radar',
   '/dates',
   '/you',
   '/person/ID',
@@ -19,6 +20,7 @@ const ROUTES = [
   '/person/ID/signals',
   '/person/ID/timeline',
   '/person/ID/memories',
+  '/person/ID/radar',
   '/person/ID/edit',
   '/person/new',
   '/import?mode=screenshot',
@@ -39,6 +41,9 @@ const ROUTES = [
   '/history',
   '/insights',
   '/pseudo',
+  '/decode',
+  '/practice',
+  '/wrapped',
 ];
 
 test('every page', async ({ page }, info) => {

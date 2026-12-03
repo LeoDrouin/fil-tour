@@ -38,6 +38,8 @@ const TOOLS: Tool[] = [
   { key: 'openers', title: 'hub.tool.openers', body: 'hub.tool.openersBody', icon: 'send', tint: colors.positive, href: '/openers' },
   { key: 'profile', title: 'hub.tool.profile', body: 'hub.tool.profileBody', icon: 'user-check', tint: '#8FC3FF', href: '/profile-review' },
   { key: 'date', title: 'hub.tool.date', body: 'hub.tool.dateBody', icon: 'calendar', tint: colors.warning, href: '/date/plan' },
+  { key: 'decode', title: 'radar.tool.decode', body: 'radar.tool.decodeBody', icon: 'search', tint: '#8FC3FF', href: '/decode' },
+  { key: 'practice', title: 'radar.tool.practice', body: 'radar.tool.practiceBody', icon: 'play-circle', tint: colors.accent, href: '/practice' },
 ];
 
 export default function FilHub(): React.ReactElement {

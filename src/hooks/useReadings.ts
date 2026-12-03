@@ -4,6 +4,7 @@ import { buildBrief, type DailyBrief } from '@/domain/brief';
 import { deriveFilPresence, type FilPresence } from '@/domain/filMood';
 import { buildInsights, type Insights } from '@/domain/insights';
 import { buildWeekGoals, type WeekGoals } from '@/domain/goals';
+import { radarAlerts, rankPeople, readRadar, type Radar, type RankedPerson } from '@/domain/radar';
 import { usePeopleStore } from '@/state/peopleStore';
 import { useDatesStore } from '@/state/datesStore';
 import { useHistoryStore } from '@/state/historyStore';
@@ -70,4 +71,22 @@ export function useWeekGoals(): WeekGoals {
   const aiEntries = useAIActivity();
   const now = useNow();
   return useMemo(() => buildWeekGoals({ people, dates, aiEntries }, now), [people, dates, aiEntries, now]);
+}
+
+/** Where the user stands with one person (friendzone, investment, flags…). */
+export function useRadar(personId: string | undefined): { reading: PersonReading; radar: Radar } | null {
+  const reading = useReading(personId);
+  const dates = useDatesStore((s) => s.dates);
+  const now = useNow();
+  return useMemo(() => (reading ? { reading, radar: readRadar(reading, dates, now) } : null), [reading, dates, now]);
+}
+
+/** Everyone ranked by how interested they seem, and the red flags across them. */
+export function useRanking(): { ranked: RankedPerson[]; alerts: ReturnType<typeof radarAlerts>; now: Date } {
+  const { readings, now } = useReadings();
+  const dates = useDatesStore((s) => s.dates);
+  return useMemo(() => {
+    const ranked = rankPeople(readings, dates, now);
+    return { ranked, alerts: radarAlerts(ranked), now };
+  }, [readings, dates, now]);
 }

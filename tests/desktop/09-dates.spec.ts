@@ -74,8 +74,12 @@ test('dates, from planning to debrief', async ({ page, context, realPhone }, inf
   await shot(page, info, 'date');
 
   // ---- Confirm message ----
-  await tap(page, 'date-confirm');
-  await expect(id(page, 'screen-confirm-date')).toBeVisible();
+  // The first date planned earns a "Bien joué !" that waits for the page to settle: on a
+  // slow screen it can land just as the button is tapped (a person then taps again).
+  await expect(async () => {
+    if (!(await id(page, 'screen-confirm-date').isVisible())) await tap(page, 'date-confirm');
+    await expect(id(page, 'screen-confirm-date')).toBeVisible({ timeout: 4000 });
+  }).toPass({ timeout: 30_000 });
   await txt(page, 'Simple').click();
   await tap(page, 'confirm-custom');
   await expect(id(page, 'screen-reply')).toBeVisible();

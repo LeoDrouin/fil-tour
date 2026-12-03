@@ -29,6 +29,8 @@ const TIMEOUT_MS: Record<AITask, number> = {
   dateIdeas: 60_000,
   debrief: 50_000,
   ask: 50_000,
+  decode: 50_000,
+  practice: 45_000,
 };
 
 /**

@@ -31,6 +31,7 @@ export function planBenefits(plan: Plan): PlanBenefit[] {
         { icon: 'send', key: 'plans.b.openers' },
         { icon: 'calendar', key: 'plans.b.dateIdeas' },
         { icon: 'clipboard', key: 'plans.b.brief' },
+        { icon: 'search', key: 'plans.b.decode' },
         { icon: 'lock', key: 'plans.b.private' },
         badge,
         cancel,
@@ -43,6 +44,7 @@ export function planBenefits(plan: Plan): PlanBenefit[] {
         { icon: 'user-check', key: 'plans.b.profile' },
         { icon: 'heart', key: 'plans.b.followUp' },
         { icon: 'help-circle', key: 'plans.b.ask' },
+        { icon: 'play-circle', key: 'plans.b.practice' },
         badge,
         cancel,
       ];

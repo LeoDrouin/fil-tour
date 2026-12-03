@@ -107,6 +107,38 @@ const ANSWERS = {
       remember: req.person ? [{ text: 'Aime les plans concrets', category: 'preferences' }] : [],
     };
   },
+  decode: (req) => {
+    if (/ERREUR|ERROR/i.test(req.message ?? '')) return null;
+    return {
+      summary: `Probablement une façon de garder la porte ouverte sans s’engager tout de suite${req.person ? ` : ${req.person.name} attend sans doute une proposition plus précise` : ''}.`,
+      tone: 'léger, un peu flou',
+      ambiguity: 64,
+      readings: [
+        { meaning: 'Intéressé mais pas encore sûr du moment', likelihood: 'likely', why: '« On verra » laisse la porte ouverte, avec un « haha » qui reste léger.' },
+        { meaning: 'Une façon polie de dire non', likelihood: 'possible', why: 'Aucune contre-proposition de jour.' },
+        { meaning: 'Un simple manque de temps cette semaine', likelihood: 'unlikely', why: 'Rien dans la conversation ne parle d’un emploi du temps chargé.' },
+      ],
+      replies: replies(' (décodé)'),
+      tip: 'Propose un jour précis : une vraie réponse arrivera vite.',
+    };
+  },
+  practice: (req) => {
+    const mine = (req.history ?? []).filter((t) => t.from === 'me');
+    const last = mine[mine.length - 1]?.text ?? '';
+    if (/ERREUR|ERROR/i.test(last)) return null;
+    const turn = mine.length;
+    const yes = req.goal === 'ask_out' && /verre|date|samedi|drink|dîner|diner|café/i.test(last);
+    return {
+      reply: yes ? 'Carrément, samedi ça me va ! 😊' : turn === 1 ? 'Haha salut ! Merci, c’était une sacrée journée 😅 Et toi, tu skies ?' : `Ah oui ? Raconte-moi (message ${turn}) !`,
+      interest: Math.min(95, 40 + turn * 12),
+      ended: yes,
+      feedback: {
+        score: Math.min(9, 5 + turn),
+        good: 'Tu rebondis sur un détail précis, c’est engageant.',
+        better: 'Ajoute une question ouverte pour donner une prise facile.',
+      },
+    };
+  },
 };
 
 function send(res, status, body) {

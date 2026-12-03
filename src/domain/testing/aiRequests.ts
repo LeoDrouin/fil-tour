@@ -18,6 +18,8 @@ export const SAMPLE_AI_REQUESTS = {
   dateIdeas: { task: 'dateIdeas', person, transcript, city: 'Paris', vibe: '', budget: 'medium', style },
   debrief: { task: 'debrief', person, date: { activity: 'Cinéma', place: 'MK2', vibe: 5, again: 'yes', notes: '' }, transcript, style },
   ask: { task: 'ask', question: 'Je lui écris en premier ?', history: [], person: null, style },
+  decode: { task: 'decode', message: 'haha on verra', context: '', transcript, person, style },
+  practice: { task: 'practice', persona: 'shy', goal: 'keep_going', history: [{ from: 'me', text: 'Salut ! Ta photo au ski m’a fait rire' }], style },
 } as const;
 
 export type SampleTask = keyof typeof SAMPLE_AI_REQUESTS;

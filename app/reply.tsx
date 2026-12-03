@@ -12,6 +12,8 @@ import { FilThinking, PHRASES } from '@/fil/FilThinking';
 import { Fil } from '@/fil/Fil';
 import { PlanGate } from '@/features/plans/PlanGate';
 import { DraftImprover } from '@/features/replies/DraftImprover';
+import { DoubleTextNote } from '@/features/radar/RadarParts';
+import { doubleTextAdvice } from '@/domain/doubleText';
 import { SuggestionDeck } from '@/features/replies/SuggestionDeck';
 import { useAITask } from '@/hooks/useAITask';
 import { useReading } from '@/hooks/useReadings';
@@ -61,6 +63,7 @@ export default function ReplyStudio(): React.ReactElement {
   const autoRan = useRef(false);
 
   const hasConversation = !!person && person.messages.length > 0;
+  const guard = reading ? doubleTextAdvice(reading.signals, reading.person.name) : null;
   const lastTheirs = person ? [...person.messages].reverse().find((m) => m.from === 'them') : undefined;
   const canGenerate = (p: ReplyPurpose) => !!person || !!theirMessage.trim() || p !== 'reply';
 
@@ -151,6 +154,29 @@ export default function ReplyStudio(): React.ReactElement {
             />
           ) : null}
 
+          {guard && guard.state !== 'none' && purpose !== 're_engage' && purpose !== 'confirm_date' && purpose !== 'follow_up' ? (
+            <DoubleTextNote
+              dt={guard}
+              testID="reply-double-text"
+              action={
+                guard.state === 'stop' ? undefined : (
+                  <Button
+                    testID="reply-switch-nudge"
+                    label={t('radar.dt.nudge')}
+                    size="sm"
+                    variant="ghost"
+                    icon="feather"
+                    style={styles.nudge}
+                    onPress={() => {
+                      setPurpose('re_engage');
+                      void generate(false, 're_engage');
+                    }}
+                  />
+                )
+              }
+            />
+          ) : null}
+
           <Section title={t('reply.suggestions')}>
             {task.status === 'loading' ? (
               <FilThinking phrases={PHRASES.replies} compact skeleton />
@@ -222,6 +248,7 @@ export default function ReplyStudio(): React.ReactElement {
 }
 
 const styles = StyleSheet.create({
+  nudge: { alignSelf: 'flex-start', marginTop: space.xs },
   bleed: { marginHorizontal: -space.xl },
   pad: { paddingHorizontal: space.xl },
   context: { gap: space.xs, padding: space.lg, borderRadius: radius.lg, backgroundColor: colors.surface, borderLeftWidth: 2, borderLeftColor: colors.primary },

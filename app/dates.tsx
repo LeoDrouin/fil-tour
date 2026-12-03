@@ -21,6 +21,7 @@ import { Screen } from '@/ui/Screen';
 import { Divider, Section } from '@/ui/Section';
 import { Text } from '@/ui/Text';
 import { t } from '@/i18n';
+import { goBack } from '@/utils/nav';
 
 export default function Dates(): React.ReactElement {
   const dates = useDatesStore((s) => s.dates);
@@ -38,7 +39,7 @@ export default function Dates(): React.ReactElement {
   const add = <IconButton icon="plus" label={t('dates.plan')} variant="filled" onPress={() => router.push('/date/plan')} testID="dates-add" />;
 
   return (
-    <Screen tab title={t('dates.title')} subtitle={upcoming.length ? t('dates.subtitle', { count: upcoming.length }) : undefined} actions={add} testID="screen-dates">
+    <Screen back onBack={() => goBack('/radar')} title={t('dates.title')} subtitle={upcoming.length ? t('dates.subtitle', { count: upcoming.length }) : undefined} actions={add} testID="screen-dates">
       {next && nextPerson ? (
         <Animated.View entering={FadeInDown.duration(360)}>
           <Pressable

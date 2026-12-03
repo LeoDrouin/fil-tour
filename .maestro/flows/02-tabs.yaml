@@ -299,9 +299,16 @@ name: 02-tabs
 - tapOn:
     id: nav-back
 
-# ---- Dates tab ----
+# ---- Radar tab, and the dates under it ----
 - tapOn:
-    id: tab-dates
+    id: tab-radar
+- assertVisible:
+    id: screen-radar
+- assertVisible:
+    id: rank-Maya
+- takeScreenshot: 02-radar
+- tapOn:
+    id: radar-dates
 - assertVisible:
     id: screen-dates
 - tapOn: Proposer un date
@@ -326,6 +333,10 @@ name: 02-tabs
     direction: DOWN
     centerElement: true
 - takeScreenshot: 02-dates
+- tapOn:
+    id: nav-back
+- assertVisible:
+    id: screen-radar
 
 # ---- You tab: every row opens its screen ----
 - tapOn:

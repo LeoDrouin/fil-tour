@@ -241,9 +241,14 @@ export function isPhone(page: Page): boolean {
   return page.viewportSize()!.width < 900;
 }
 
-type Section = 'home' | 'people' | 'fil' | 'dates' | 'you';
+type Section = 'home' | 'people' | 'fil' | 'radar' | 'dates' | 'you';
 /** To one of the five sections: the sidebar on a computer, the tab bar on a phone. */
 export async function go(page: Page, section: Section): Promise<void> {
+  // The dates live under the Radar: its "Tes dates" card.
+  if (section === 'dates') {
+    await go(page, 'radar');
+    return tap(page, 'radar-dates');
+  }
   if (!isPhone(page)) return tap(page, `side-${section}`);
   // A page opened on top hides the tab bar: back out first, like a person would.
   for (let i = 0; i < 6 && !(await id(page, `tab-${section}`).isVisible().catch(() => false)); i++) {

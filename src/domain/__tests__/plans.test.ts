@@ -7,7 +7,7 @@ import { SAMPLE_TASKS } from '@/domain/testing/aiRequests';
 import { planBenefits, planPrice, usageText } from '@/features/plans/planInfo';
 import { setLanguage } from '@/i18n';
 
-const GOLD_ONLY = ['transform', 'profileReview', 'debrief', 'ask'];
+const GOLD_ONLY = ['transform', 'profileReview', 'debrief', 'ask', 'practice'];
 
 describe('who can use what', () => {
   const expected: Record<Plan, (task: string) => boolean> = {
