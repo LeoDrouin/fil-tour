@@ -3,9 +3,11 @@
 # another one (default: the first).
 appId: com.fil.app
 ---
+# The iPhone's picker runs apart from the app: on a busy test machine it can take
+# more than 10 s to show its photos.
 - extendedWaitUntil:
     visible: "Photo(,| taken).*"
-    timeout: 10000
+    timeout: 30000
 - tapOn:
     text: "Photo(,| taken).*"
     index: ${INDEX || 0}

@@ -43,7 +43,8 @@ name: 13-radar
     id: screen-radar
 - assertVisible:
     id: rank-Maya
-- assertVisible: Rien de prévu. Le Radar te dira quand proposer.
+# On iPhone the card is one button: its words are read as one label.
+- assertVisible: .*Rien de prévu. Le Radar te dira quand proposer.*
 - takeScreenshot: 13-radar
 
 # ---- A person's Radar, section by section ----
@@ -89,7 +90,7 @@ name: 13-radar
     id: radar-decode
 - assertVisible:
     id: screen-decode
-- assertVisible: Le message de Maya
+- assertVisible: .*Le message de Maya.*
 - tapOn:
     id: decode-use-last
 - assertVisible: .*littéralement le plan.*
@@ -201,7 +202,7 @@ name: 13-radar
     id: composer-who
 - assertVisible:
     id: double-text-guard
-- assertVisible: Attends encore un peu
+- assertVisible: .*Attends encore un peu.*
 - takeScreenshot: 13-double-text
 - tapOn:
     id: nav-back
@@ -254,7 +255,7 @@ name: 13-radar
     id: practice-start
 - assertVisible:
     id: screen-practice
-- assertVisible: Alex
+- assertVisible: .*Alex.*
 - tapOn:
     id: practice-input
 - inputText: Ta photo au ski m'a fait rire
@@ -263,7 +264,8 @@ name: 13-radar
 - extendedWaitUntil:
     visible: .*sacrée journée.*
     timeout: 20000
-- assertVisible: "Fil : 6/10"
+# The score bubble is read as one label on iPhone ("Fil donne 6 sur 10…").
+- assertVisible: "(Fil : 6/10|Fil donne 6 sur 10.*)"
 - tapOn:
     id: practice-input
 - inputText: Un verre samedi ?
@@ -273,7 +275,7 @@ name: 13-radar
     visible:
       id: practice-result
     timeout: 20000
-- assertVisible: Bien joué !
+- assertVisible: .*Bien joué !.*
 # The chat is over: its field is gone, the keyboard with it (no "hide keyboard": on Android that's Back).
 - takeScreenshot: 13-practice
 - tapOn:
@@ -332,17 +334,20 @@ name: 13-radar
 # An empty chat starts on Lou's side: the user's line first, then the composer turns to Lou's answer.
 - tapOn:
     id: composer-who
-- assertVisible: Moi
+- assertVisible: .*Moi
 - tapOn:
     id: composer-input
 - inputText: Salut Lou, ton profil m'a fait sourire
 - tapOn:
     id: composer-send
+# (The phone's keyboard may correct a word as it's typed: only the start is checked.)
+- assertVisible: .*Salut Lou.*
 - tapOn:
     id: composer-input
 - inputText: Haha merci ! Tu fais quoi ce week-end ?
 - tapOn:
     id: composer-send
+- assertVisible: .*Haha merci.*
 - tapOn:
     id: nav-back
 - runFlow:
