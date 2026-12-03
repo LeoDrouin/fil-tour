@@ -91,13 +91,9 @@ name: 13-radar
 - assertVisible:
     id: screen-decode
 - assertVisible: .*Le message de Maya.*
-- tapOn:
-    id: decode-use-last
-- assertVisible: .*littéralement le plan.*
-# A server error first (the stand-in server fails on "ERREUR"), then the real one.
+# A server error first (the stand-in server fails on "ERREUR"), typed in the empty field.
 - tapOn:
     id: decode-message
-- eraseText: 200
 - inputText: ERREUR
 - runFlow:
     file: ../common/hide-keyboard.yaml
@@ -107,12 +103,12 @@ name: 13-radar
     visible: Réessayer
     timeout: 20000
 - takeScreenshot: 13-decode-error
+# Then Maya's last message takes its place (no erasing: on iPhone it starts where the
+# tap put the cursor, and leaves half the text).
 - tapOn:
-    id: decode-message
-- eraseText: 20
-- inputText: haha on verra
-- runFlow:
-    file: ../common/hide-keyboard.yaml
+    id: decode-use-last
+- assertNotVisible: .*ERREUR.*
+- assertVisible: .*littéralement le plan.*
 - tapOn:
     id: decode-run
 - extendedWaitUntil:
