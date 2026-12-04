@@ -4,6 +4,7 @@
  * walk. After each step home is back, intact, never stacked twice, with
  * nothing logged as an error. Then badges, challenges and celebrations.
  */
+import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import { celebrationSettings } from '@/features/goals/Celebration';
 import { msg, engagedThread, fadingThread } from '@/domain/testing/fixtures';
@@ -260,6 +261,31 @@ describe('badges, challenges and celebrations', () => {
     await press(await screen.findByTestId('goals-badges'));
     const challenge = await screen.findByTestId('challenge-month_people');
     expect(within(challenge).getByText('3/3')).toBeTruthy();
+    expect(logged).toEqual([]);
+  });
+
+  it('waits while the user looks at the plans (often right after "your trial is over"), then celebrates', async () => {
+    onboard();
+    renderRouter('./app', { initialUrl: '/' });
+    await atHome();
+    await settle(100);
+    celebrationSettings.enabled = true;
+    await act(async () => {
+      router.push('/plans');
+    });
+    expect(await screen.findByTestId('screen-plans')).toBeTruthy();
+    for (const name of ['Ana', 'Bea', 'Cleo']) {
+      await act(async () => {
+        usePeopleStore.getState().addPerson({ name, source: 'hinge' });
+      });
+    }
+    await settle(1000);
+    expect(screen.queryByTestId('celebration')).toBeNull();
+    await act(async () => {
+      router.back();
+    });
+    expect(await screen.findByTestId('celebration')).toBeTruthy();
+    expect(screen.getByText('Challenge complete!')).toBeTruthy();
     expect(logged).toEqual([]);
   });
 
