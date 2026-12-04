@@ -300,7 +300,7 @@ export default function AdminUser(): React.ReactElement {
           {!user.isAdmin ? (
             <StatTile
               label={t('admin.user.aiBonus')}
-              value={t('admin.user.bonusValue', {
+              value={t(aiIsTrial(user.plan) ? 'admin.user.bonusValueTrial' : 'admin.user.bonusValue', {
                 count: fmtNum(user.aiBonus),
               })}
             />

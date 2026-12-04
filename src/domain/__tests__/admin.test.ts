@@ -173,7 +173,7 @@ describe('formats', () => {
   it('words the change history', () => {
     expect(logLine({ at: 'x', action: 'plan', detail: { plan: 'gold', until: '2026-12-30T12:00:00Z' } })).toBe('Plan: Gold until 30 Dec');
     expect(logLine({ at: 'x', action: 'plan', detail: { plan: 'free', until: null } })).toBe('Plan: Free');
-    expect(logLine({ at: 'x', action: 'aiBonus', detail: { bonus: 25 } })).toBe('AI bonus: +25/day');
+    expect(logLine({ at: 'x', action: 'aiBonus', detail: { bonus: 25 } })).toBe('AI bonus: +25');
     expect(logLine({ at: 'x', action: 'username', detail: { username: null } })).toBe('Username removed');
     expect(logLine({ at: 'x', action: 'ban', detail: null })).toBe('Suspended');
     expect(logLine({ at: 'x', action: 'mystery', detail: null })).toBe('mystery');

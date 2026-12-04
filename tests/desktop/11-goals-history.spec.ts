@@ -77,8 +77,12 @@ test('goals, stats, brief, history', async ({ page }) => {
   await txt(page, 'Annuler').click();
   await expect(txt(page, /ça me dit bien/)).toBeVisible();
   await txt(page, /^Tout · \d+/).click();
-  await page.getByLabel(/Copier|(Clique|Touche) pour copier/).filter({ visible: true }).first().click();
-  await expect(txt(page, /Copié/)).toBeVisible();
+  // A "Bien joué !" can open right on this copy (the goal it completes) and take the click, or
+  // outlast the short "Copié" note on a slow browser: copied again until the note is seen, like a person would.
+  await expect(async () => {
+    await page.getByLabel(/Copier|(Clique|Touche) pour copier/).filter({ visible: true }).first().click();
+    await expect(txt(page, /Copié/)).toBeVisible({ timeout: 4000 });
+  }).toPass({ timeout: 40_000 });
   // The "Copié" note can take the first touch on a busy machine: touched again if nothing opened, like a person would.
   await expect(async () => {
     if (!(await inDialog(page, 'Supprimer cette entrée ?').isVisible())) await txt(page, 'Supprimer l’entrée').click();

@@ -210,11 +210,11 @@ name: 13-radar
     id: screen-person-radar
 
 # ---- The compatibility report (Gold; this test app has no accounts, so it's open) ----
+# Near the end of the page: no centering (the iPhone gives up when it can't center).
 - scrollUntilVisible:
     element:
       id: radar-compat
     direction: DOWN
-    centerElement: true
 - tapOn:
     id: radar-compat
 - assertVisible:
@@ -256,11 +256,11 @@ name: 13-radar
 - assertVisible:
     id: screen-person-radar
 # What the user wrote is kept for next time.
+# Near the end of the page: no centering (the iPhone gives up when it can't center).
 - scrollUntilVisible:
     element:
       id: radar-compat
     direction: DOWN
-    centerElement: true
 - tapOn:
     id: radar-compat
 - assertVisible: .*Je cherche du s.*

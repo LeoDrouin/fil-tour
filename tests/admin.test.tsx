@@ -388,6 +388,9 @@ describe('one account', () => {
     await waitFor(() => expect(screen.queryByTestId('admin-bonus-save')).toBeNull());
     expect(within(screen.getByTestId('admin-ai-today')).getByText('Free trial used')).toBeTruthy();
     expect(within(screen.getByTestId('admin-ai-today')).getByText('22 / 22')).toBeTruthy();
+    // The bonus tile says it too, never "/ day" on a free account.
+    expect(screen.getAllByText('+20 in all')).toHaveLength(2);
+    expect(screen.queryByText(/\/ day$/)).toBeNull();
   });
 
   it('resets today’s AI count', async () => {

@@ -299,7 +299,7 @@ name: 13-admin
 - tapOn:
     id: admin-give-plan
 - assertVisible: ".*Repassé en Gratuit.*"
-# Daily AI bonus, saved only when asked.
+# AI bonus (a free account: added to its trial), saved only when asked.
 - scrollUntilVisible:
     element:
       id: admin-bonus-more
@@ -388,7 +388,7 @@ name: 13-admin
     element:
       text: ".*Abonnement : Gratuit.*"
     direction: UP
-- assertVisible: "Bonus IA : \\+10/jour"
+- assertVisible: "Bonus IA : \\+10"
 - takeScreenshot: 13-history
 # Leaving with an unsaved note asks first.
 # The field's label, tapped like a person would: it focuses the field.

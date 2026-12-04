@@ -84,9 +84,9 @@ test('admin space', async ({ page, browser }, info) => {
   await expect(txt(page, /Repassé en Gratuit/)).toBeVisible();
   await tap(page, 'admin-bonus-more');
   await tap(page, 'admin-bonus-more');
-  await expect(txt(page, '+20 / jour')).toBeVisible();
+  await expect(txt(page, '+20 au total')).toBeVisible();
   await tap(page, 'admin-bonus-less');
-  await expect(txt(page, '+10 / jour')).toBeVisible();
+  await expect(txt(page, '+10 au total')).toBeVisible();
   await tap(page, 'admin-bonus-save');
   await expect(txt(page, /Bonus enregistré/)).toBeVisible();
   await tap(page, 'admin-reset-today');
@@ -104,6 +104,6 @@ test('admin space', async ({ page, browser }, info) => {
   await expect(txt(page, /Réactiver ce compte/)).toBeVisible();
   await tap(page, 'admin-ban');
   await expect(txt(page, /Compte réactivé/)).toBeVisible();
-  await expect(txt(page, /Bonus IA : \+10\/jour/)).toBeVisible();
+  await expect(txt(page, /Bonus IA : \+10$/)).toBeVisible();
   expectNoErrors(errors);
 });

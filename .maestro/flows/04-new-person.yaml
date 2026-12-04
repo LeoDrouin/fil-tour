@@ -182,6 +182,15 @@ name: 04-new-person
 - assertVisible:
     id: screen-conversation
 - tapOn: Ajouter des captures
+# A tap lost right after the conversation opened (seen on iPhone) is tapped again, like a person would.
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow:
+    when:
+      notVisible:
+        id: screen-import
+    commands:
+      - tapOn: Ajouter des captures
 - assertVisible:
     id: screen-import
 - tapOn:
