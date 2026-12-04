@@ -1,4 +1,7 @@
 # Back to the weekly goals, from wherever a goal led (a page or a tab).
+# The back tap is never repeated by Maestro (a repeat landing on the goals page
+# went back once more, to the You tab): if it was lost, the tab path below
+# opens the goals instead, once the screen has settled.
 appId: com.fil.app
 ---
 - runFlow:
@@ -8,6 +11,9 @@ appId: com.fil.app
     commands:
       - tapOn:
           id: nav-back
+          retryTapIfNoChange: false
+- waitForAnimationToEnd:
+    timeout: 3000
 - runFlow:
     file: celebration.yaml
 - runFlow:

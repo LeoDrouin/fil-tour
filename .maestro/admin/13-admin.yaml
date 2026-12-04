@@ -309,10 +309,10 @@ name: 13-admin
     id: admin-bonus-more
 - tapOn:
     id: admin-bonus-more
-- assertVisible: "\\+20 / jour"
+- assertVisible: "\\+20 au total"
 - tapOn:
     id: admin-bonus-less
-- assertVisible: "\\+10 / jour"
+- assertVisible: "\\+10 au total"
 - tapOn:
     id: admin-bonus-save
 - assertVisible: ".*Bonus enregistré.*"
