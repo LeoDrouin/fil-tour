@@ -3,7 +3,7 @@
  * reaching into several stores, so deletion stays complete and consistent.
  */
 import { kv } from './kv';
-import type { Person, StageId, UserProfile } from '@/domain/types';
+import type { DatePlan, Person, StageId, UserProfile } from '@/domain/types';
 import { APP_LABEL } from '@/domain/types';
 import { STAGE_LABEL } from '@/domain/stage';
 import { isUpcomingDate } from '@/domain/dateWindow';
@@ -111,6 +111,24 @@ function plannedDateOf(personId: string): string | undefined {
   if (!next) return undefined;
   const when = new Date(next.at).toLocaleString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
   return [when, next.activity, next.place].filter(Boolean).join(' · ').slice(0, 300);
+}
+
+/** A date written out for Fil, in English like the rest of the prompt. */
+function dateLine(d: DatePlan): string {
+  const when = d.at.slice(0, 10);
+  const what = [d.activity, d.place].filter(Boolean).join(' at ');
+  const debrief = d.debrief ? ` · vibe ${d.debrief.vibe}/5 · again: ${d.debrief.again}${d.debrief.notes ? ` · notes: ${d.debrief.notes}` : ''}` : '';
+  return `${d.status} · ${when}${what ? ` · ${what}` : ''}${debrief}`.slice(0, 200);
+}
+
+/** The last 10 dates with someone, oldest first, written out for Fil. */
+export function datesContext(personId: string): string[] {
+  return useDatesStore
+    .getState()
+    .dates.filter((d) => d.personId === personId)
+    .sort((a, b) => a.at.localeCompare(b.at))
+    .slice(-10)
+    .map(dateLine);
 }
 
 export function transcriptOf(person: Person, max = 40): Turn[] {

@@ -6,7 +6,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
 import { useEffect, useState } from 'react';
 import { AppState, Platform } from 'react-native';
-import { effectivePlan, type Plan } from '@/domain/plans';
+import { aiIsTrial, effectivePlan, type Plan } from '@/domain/plans';
 import { useAccountStore } from '@/state/accountStore';
 
 const URL = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
@@ -90,13 +90,30 @@ export async function signOut(): Promise<void> {
   await supabase?.auth.signOut();
 }
 
-/** Today's AI usage for the signed-in user (UTC day), or null. */
-export async function aiUsageToday(): Promise<number | null> {
+export interface AIUsageCounts {
+  /** Today's requests (UTC day): what a paid plan's daily quota counts. */
+  today: number;
+  /** Every request the account ever made: what the free trial counts. */
+  total: number;
+}
+
+/** The signed-in user's AI use, or null when it can't be read. */
+export async function aiUsageCounts(): Promise<AIUsageCounts | null> {
   if (!supabase) return null;
   const day = new Date().toISOString().slice(0, 10);
-  const { data, error } = await supabase.from('ai_usage').select('count').eq('day', day).maybeSingle();
+  const { data, error } = await supabase.from('ai_usage').select('day, count');
   if (error) return null;
-  return (data as { count: number } | null)?.count ?? 0;
+  const rows = (data ?? []) as { day: string; count: number }[];
+  return {
+    today: rows.find((r) => r.day === day)?.count ?? 0,
+    total: rows.reduce((sum, r) => sum + (r.count ?? 0), 0),
+  };
+}
+
+/** What the plan's quota counts: the trial's use in all on the free plan, today's on a paid plan. */
+export function usedForPlan(counts: AIUsageCounts | null, plan: Plan): number | null {
+  if (!counts) return null;
+  return aiIsTrial(plan) ? counts.total : counts.today;
 }
 
 /** The signed-in user's plan; free when signed out or not known yet. */

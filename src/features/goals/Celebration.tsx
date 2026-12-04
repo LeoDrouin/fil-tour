@@ -207,7 +207,9 @@ export const celebrationSettings = { enabled: process.env.NODE_ENV !== 'test' };
  * user is. On first run, what's already done is remembered without a party.
  */
 /** Screens where the user is reading or acting on an AI answer. */
-const WORK_SCREENS = ['/reply', '/import', '/openers', '/profile-review', '/ask', '/date/plan', '/decode', '/practice'];
+const WORK_SCREENS = ['/reply', '/import', '/openers', '/profile-review', '/ask', '/date/plan', '/decode', '/practice', '/photos'];
+/** A person's own work screens (Fil's friendzone read, the compatibility report). */
+const PERSON_WORK = /^\/person\/[^/]+\/(friendzone|compatibility)$/;
 /** After moving to another screen, how long to wait for it to settle (a field it focuses opens the keyboard). */
 const SETTLE_MS = 600;
 
@@ -254,7 +256,7 @@ export function CelebrationHost(): React.ReactElement | null {
   // Fresh AI results come first: the party waits until the user leaves the screen.
   // It never interrupts typing either (the keyboard would hide its button), and
   // waits for a screen just opened to settle, and for an open menu or question to close.
-  const busy = WORK_SCREENS.some((p) => pathname === p || pathname.startsWith(`${p}/`)) || keyboardOpen || sheetOpen || settledOn !== pathname;
+  const busy = WORK_SCREENS.some((p) => pathname === p || pathname.startsWith(`${p}/`)) || PERSON_WORK.test(pathname) || keyboardOpen || sheetOpen || settledOn !== pathname;
   if (!next || !celebrationSettings.enabled || busy) return null;
   return <Celebration key={next.key} item={next.item} onDone={() => setQueue((q) => q.slice(1))} />;
 }

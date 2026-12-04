@@ -48,16 +48,16 @@ export async function planOf(userId: string): Promise<Plan | null> {
 
 export type QuotaResult = { allowed: boolean; used: number; quota: number; plan: Plan; blocked: boolean } | null;
 
-/** Counts one request against today's quota. Null when the check itself failed. */
+/** Counts one request against the quota (today's, or the free trial's in all). Null when the check itself failed. */
 export async function consumeQuota(userId: string): Promise<QuotaResult> {
   const client = adminClient();
   if (!client) return null;
   const { data, error } = await client.rpc('consume_ai_quota', {
     p_user: userId,
-    p_free: PLAN_INFO.free.dailyAI,
-    p_plus: PLAN_INFO.plus.dailyAI,
-    p_gold: PLAN_INFO.gold.dailyAI,
-    p_vip: PLAN_INFO.vip.dailyAI,
+    p_free_total: PLAN_INFO.free.ai,
+    p_plus: PLAN_INFO.plus.ai,
+    p_gold: PLAN_INFO.gold.ai,
+    p_vip: PLAN_INFO.vip.ai,
   });
   const row = Array.isArray(data) ? (data[0] as Partial<NonNullable<QuotaResult>> | undefined) : undefined;
   if (error || !row) return null;

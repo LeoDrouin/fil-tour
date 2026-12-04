@@ -10,11 +10,11 @@ import { copyText } from '@/services/clipboard';
 import { haptics } from '@/services/haptics';
 import { SignIn } from '@/features/account/SignIn';
 import { usageText } from '@/features/plans/planInfo';
-import { dailyQuota } from '@/domain/plans';
+import { aiIsTrial, aiQuota } from '@/domain/plans';
 import { refreshAccount } from '@/services/account';
 import { confirmDeleteAccount } from '@/features/account/confirmDeleteAccount';
 import { useAccountStore } from '@/state/accountStore';
-import { aiUsageToday, signOut, supabase, usePlan, useSession } from '@/services/supabase';
+import { aiUsageCounts, usedForPlan, type AIUsageCounts, signOut, supabase, usePlan, useSession } from '@/services/supabase';
 import { toast } from '@/state/toastStore';
 import { relativeTime } from '@/utils/time';
 import { Button } from '@/ui/Button';
@@ -208,7 +208,7 @@ export default function Account(): React.ReactElement {
   const username = useAccountStore((st) => st.username);
   const isAdmin = useAccountStore((st) => st.isAdmin);
   const aiBonus = useAccountStore((st) => st.aiBonus);
-  const [usage, setUsage] = useState<number | null>(null);
+  const [usage, setUsage] = useState<AIUsageCounts | null>(null);
 
   // Fresh each time the page comes into view: the plan and the day's use may have changed
   // meanwhile (upgrade, cancellation, AI used elsewhere).
@@ -217,7 +217,7 @@ export default function Account(): React.ReactElement {
       if (!session) return;
       let alive = true;
       void refreshAccount();
-      void aiUsageToday().then((n) => alive && setUsage(n));
+      void aiUsageCounts().then((n) => alive && setUsage(n));
       return () => {
         alive = false;
       };
@@ -255,7 +255,7 @@ export default function Account(): React.ReactElement {
             <Divider inset={46} />
             <Row icon="award" label={t('plans.current')} value={isAdmin ? t('admin.badge') : t(`plan.${plan}`)} onPress={() => router.push('/plans')} />
             <Divider inset={46} />
-            <Row icon="cpu" label={t('account.usage')} value={usageText(usage, plan, ' / ', dailyQuota(plan, aiBonus, isAdmin))} />
+            <Row icon="cpu" label={t(aiIsTrial(plan) && !isAdmin ? 'account.usageTrial' : 'account.usage')} value={usageText(usedForPlan(usage, plan), plan, ' / ', aiQuota(plan, aiBonus, isAdmin))} />
           </View>
           <Section title={t('backup.title')}>
             <Backup />

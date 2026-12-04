@@ -8,7 +8,7 @@ import { Text } from '@/ui/Text';
 import { Fil } from './Fil';
 import { t, type Key } from '@/i18n';
 
-type PhraseSet = 'analyze' | 'replies' | 'transform' | 'openers' | 'profile' | 'dates' | 'debrief' | 'ask' | 'decode';
+type PhraseSet = 'analyze' | 'replies' | 'transform' | 'openers' | 'profile' | 'dates' | 'debrief' | 'ask' | 'decode' | 'friendzone' | 'compat' | 'photos';
 const phrases = (key: Key): string[] => t(key).split('|');
 
 /** Rotating loading lines per task, read in the current language. */
@@ -39,6 +39,15 @@ export const PHRASES: Record<PhraseSet, string[]> = {
   },
   get decode() {
     return phrases('thinking.decode');
+  },
+  get friendzone() {
+    return phrases('thinking.friendzone');
+  },
+  get compat() {
+    return phrases('thinking.compat');
+  },
+  get photos() {
+    return phrases('thinking.photos');
   },
 };
 

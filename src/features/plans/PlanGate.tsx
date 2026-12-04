@@ -44,17 +44,18 @@ export function PlanGate({ task, children }: { task: string; children: React.Rea
   if (access === 'allowed') return <>{children}</>;
   if (access === 'loading') return <Loading />;
   const needed = requiredPlan(task) ?? 'gold';
+  const vipOnly = needed === 'vip';
   const perks = planBenefits(needed).filter((b) => b.key !== 'plans.b.cancel' && b.key !== 'plans.b.badge').slice(0, 5);
   return (
     <View style={styles.card} testID={`plan-gate-${task}`}>
       <LinearGradient colors={['rgba(242,196,109,0.22)', 'rgba(255,143,184,0.08)', 'rgba(0,0,0,0)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} pointerEvents="none" />
       <View style={styles.badges}>
-        <PlanBadge plan="gold" size="md" />
+        {vipOnly ? null : <PlanBadge plan="gold" size="md" />}
         <PlanBadge plan="vip" size="md" />
       </View>
-      <Text variant="heading">{t('gate.title')}</Text>
+      <Text variant="heading">{t(vipOnly ? 'gate.titleVip' : 'gate.title')}</Text>
       <Text variant="small" color="textSecondary">
-        {t('gate.body')}
+        {t(vipOnly ? 'gate.bodyVip' : 'gate.body')}
       </Text>
       <View style={styles.perks}>
         {perks.map((b) => (

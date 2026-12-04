@@ -10,6 +10,7 @@ import { SLOT_SHORT } from '@/domain/bestTime';
 import type { DateReadyLevel } from '@/domain/dateReady';
 import { formatMins } from '@/domain/signals';
 import { EmptyState } from '@/fil/States';
+import { PlanBadge } from '@/features/plans/PlanBadge';
 import { BalanceBar, ClueRow, DoubleTextNote, FlagRow, FriendzoneGauge, VerdictBadge } from '@/features/radar/RadarParts';
 import { useRadar } from '@/hooks/useReadings';
 import { Avatar } from '@/ui/Avatar';
@@ -105,14 +106,23 @@ export default function PersonRadar(): React.ReactElement {
             </Text>
           </View>
         </View>
-        <Button
-          testID="radar-ask-fil"
-          label={t('radar.fz.askFil')}
-          icon="message-circle"
-          variant="secondary"
-          size="sm"
-          onPress={() => router.push({ pathname: '/ask', params: { personId: person.id, q: fz.askFil } })}
-        />
+        <View style={styles.fzActions}>
+          <Button
+            testID="radar-fz-deep"
+            label={t('radar.fz.deep')}
+            icon="heart"
+            size="sm"
+            onPress={() => router.push({ pathname: '/person/[id]/friendzone', params: { id: person.id } })}
+          />
+          <Button
+            testID="radar-ask-fil"
+            label={t('radar.fz.askFil')}
+            icon="message-circle"
+            variant="secondary"
+            size="sm"
+            onPress={() => router.push({ pathname: '/ask', params: { personId: person.id, q: fz.askFil } })}
+          />
+        </View>
       </Animated.View>
 
       {dt.state !== 'none' ? (
@@ -289,6 +299,26 @@ export default function PersonRadar(): React.ReactElement {
         </Card>
       </Section>
 
+      <Section title={t('radar.compat.title')}>
+        <Card
+          style={styles.card}
+          testID="radar-compat"
+          onPress={() => router.push({ pathname: '/person/[id]/compatibility', params: { id: person.id } })}
+          accessibilityLabel={`${t('radar.compat.title')}. ${t('radar.compat.body', { name })}`}
+        >
+          <View style={styles.rowHead}>
+            <Icon name="users" size={16} color="accent" />
+            <Text variant="subheading" style={styles.flex}>
+              {t('radar.compat.open')}
+            </Text>
+            <PlanBadge plan="gold" />
+          </View>
+          <Text variant="small" color="textSecondary">
+            {t('radar.compat.body', { name })}
+          </Text>
+        </Card>
+      </Section>
+
       <Button
         testID="radar-decode"
         label={t('radar.decodeThis', { name })}
@@ -312,6 +342,7 @@ const styles = StyleSheet.create({
   list: { gap: space.sm },
   advice: { flexDirection: 'row', gap: space.md, padding: space.md, borderRadius: radius.md, backgroundColor: colors.primarySoft },
   inlineButton: { alignSelf: 'flex-start', marginTop: space.xs },
+  fzActions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   card: { gap: space.md },
   rowHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   ends: { flexDirection: 'row', justifyContent: 'space-between', gap: space.md },

@@ -221,7 +221,7 @@ export default function Welcome(): React.ReactElement {
                       </View>
                       <View style={styles.perDay}>
                         <Icon name="cpu" size={14} tint={accent} />
-                        <Text variant="smallStrong">{t('plans.perDay', { count: PLAN_INFO[p].dailyAI })}</Text>
+                        <Text variant="smallStrong">{t('plans.perDay', { count: PLAN_INFO[p].ai })}</Text>
                       </View>
                       {selected
                         ? planBenefits(p).map((b, j) => (

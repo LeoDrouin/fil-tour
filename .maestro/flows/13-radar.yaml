@@ -154,6 +154,120 @@ name: 13-radar
     file: ../common/celebration.yaml
 - assertVisible:
     id: screen-person-radar
+
+# ---- Fil's friendzone read (every plan): what the messages don't show, then Fil's read ----
+- scrollUntilVisible:
+    element:
+      id: radar-fz-deep
+    direction: UP
+    centerElement: true
+- tapOn:
+    id: radar-fz-deep
+- assertVisible:
+    id: screen-friendzone
+- assertVisible:
+    id: fzai-radar
+- tapOn:
+    id: fzai-context
+- inputText: Un bisou samedi
+- runFlow:
+    file: ../common/hide-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: fzai-run
+    direction: DOWN
+- tapOn:
+    id: fzai-run
+- extendedWaitUntil:
+    visible:
+      id: fzai-result
+    timeout: 20000
+- assertVisible: .*Maya a l’air de bien t’aimer.*
+- scrollUntilVisible:
+    element:
+      id: fzai-nuance
+    direction: DOWN
+- scrollUntilVisible:
+    element:
+      id: fzai-plan
+    direction: DOWN
+- takeScreenshot: 13-friendzone-read
+# Like the decoder: a back tap lost right after the results land is tapped again.
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    id: nav-back
+- runFlow:
+    when:
+      visible:
+        id: screen-friendzone
+    commands:
+      - tapOn:
+          id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+- assertVisible:
+    id: screen-person-radar
+
+# ---- The compatibility report (Gold; this test app has no accounts, so it's open) ----
+- scrollUntilVisible:
+    element:
+      id: radar-compat
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: radar-compat
+- assertVisible:
+    id: screen-compatibility
+- tapOn:
+    id: compat-about-me
+- inputText: Je cherche du serieux
+- runFlow:
+    file: ../common/hide-keyboard.yaml
+- tapOn:
+    id: compat-run
+- extendedWaitUntil:
+    visible:
+      id: compat-result
+    timeout: 20000
+- assertVisible: .*Même humour, des week-ends différents.*
+- scrollUntilVisible:
+    element:
+      id: compat-question-0
+    direction: DOWN
+- tapOn:
+    id: compat-question-0
+- runFlow:
+    file: ../common/after-copy.yaml
+- takeScreenshot: 13-compatibility
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    id: nav-back
+- runFlow:
+    when:
+      visible:
+        id: screen-compatibility
+    commands:
+      - tapOn:
+          id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+- assertVisible:
+    id: screen-person-radar
+# What the user wrote is kept for next time.
+- scrollUntilVisible:
+    element:
+      id: radar-compat
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: radar-compat
+- assertVisible: .*Je cherche du s.*
+- tapOn:
+    id: nav-back
+- assertVisible:
+    id: screen-person-radar
 - tapOn:
     id: nav-back
 - assertVisible:
@@ -193,7 +307,7 @@ name: 13-radar
 - inputText: Je suis libre jeudi !
 - tapOn:
     id: composer-send
-- assertVisible: Je suis libre jeudi !
+- assertVisible: .*Je suis libre jeudi !.*
 # The composer turns to Maya's answer: no warning. Another one from the user: a word first.
 - assertNotVisible:
     id: double-text-guard
@@ -245,7 +359,7 @@ name: 13-radar
     id: screen-practice-setup
 - tapOn:
     id: practice-persona-sarcastic
-- tapOn: Obtenir un date
+- tapOn: .*Obtenir un date.*
 - scrollUntilVisible:
     element:
       id: practice-start
@@ -394,3 +508,60 @@ name: 13-radar
     id: nav-back
 - assertVisible:
     id: screen-radar
+
+# ---- Ranking photos (VIP; open in this test app): two photos, the best first ----
+- tapOn:
+    id: tab-fil
+- scrollUntilVisible:
+    element:
+      id: tool-photos
+    direction: DOWN
+- tapOn:
+    id: tool-photos
+- assertVisible:
+    id: screen-photos
+- tapOn:
+    id: pick-screenshots
+- runFlow:
+    file: ../common/pick-photo.yaml
+- assertVisible: Retirer la capture 1
+- assertVisible:
+    id: photos-need-two
+- tapOn:
+    id: shots-add-more
+- runFlow:
+    file: ../common/pick-photo.yaml
+    env:
+      INDEX: 1
+- assertVisible: Retirer la capture 2
+- scrollUntilVisible:
+    element:
+      id: photos-run
+    direction: DOWN
+- tapOn:
+    id: photos-run
+- extendedWaitUntil:
+    visible:
+      id: photos-result
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: photos-rank-1
+    direction: DOWN
+- assertVisible: .*En premier.*
+- takeScreenshot: 13-photos
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    id: nav-back
+- runFlow:
+    when:
+      visible:
+        id: screen-photos
+    commands:
+      - tapOn:
+          id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+- assertVisible:
+    id: screen-fil

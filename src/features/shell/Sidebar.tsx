@@ -32,10 +32,10 @@ const ITEMS: { id: Section; label: Key; icon: IconName; href: Href }[] = [
 /** Which part of the app a page belongs to, so its item stays lit while deeper in. */
 export function sectionOf(pathname: string): Section {
   const p = pathname.replace(/\/+$/, '') || '/';
-  if (/^\/person\/[^/]+\/radar$/.test(p)) return 'radar';
+  if (/^\/person\/[^/]+\/(radar|friendzone|compatibility)$/.test(p)) return 'radar';
   if (p === '/people' || p.startsWith('/person')) return 'people';
   if (p === '/radar' || p.startsWith('/date') || ['/decode', '/practice', '/wrapped'].some((x) => p.startsWith(x))) return 'radar';
-  if (p === '/fil' || ['/ask', '/reply', '/openers', '/profile-review', '/insights', '/import'].some((x) => p.startsWith(x))) return 'fil';
+  if (p === '/fil' || ['/ask', '/reply', '/openers', '/profile-review', '/photos', '/insights', '/import'].some((x) => p.startsWith(x))) return 'fil';
   if (p === '/you' || ['/account', '/settings', '/plans', '/goals', '/badges', '/history', '/admin', '/pseudo'].some((x) => p.startsWith(x))) return 'you';
   return 'home';
 }

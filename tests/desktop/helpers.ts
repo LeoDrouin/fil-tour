@@ -23,7 +23,9 @@ const handlers = new WeakMap<Page, ReturnType<Page['getByTestId']>>();
 function autoCloseCelebrations(page: Page): void {
   const button = page.getByTestId('celebration-continue').filter({ visible: true }).first();
   handlers.set(page, button);
-  void page.addLocatorHandler(button, (b) => b.click(), { noWaitAfter: true });
+  // Pressed on the button itself, not at a spot on the screen: a press sent late (a busy
+  // machine) once it's gone would land on whatever the next page has there.
+  void page.addLocatorHandler(button, (b) => b.dispatchEvent('click').catch(() => undefined), { noWaitAfter: true });
 }
 /** For a test about the celebration itself: no closing it automatically until `resume()`. */
 export async function pauseAutoClose(page: Page): Promise<() => void> {
@@ -206,8 +208,9 @@ export async function closeCelebration(page: Page): Promise<void> {
       .waitFor({ state: 'visible', timeout: 1200 })
       .then(() => true)
       .catch(() => false);
-    if (shown) await c.click({ timeout: 3000 }).catch(() => undefined);
-    else return;
+    if (!shown) return;
+    await c.dispatchEvent('click', undefined, { timeout: 3000 }).catch(() => undefined);
+    await id(page, 'celebration').waitFor({ state: 'hidden', timeout: 5000 }).catch(() => undefined);
   }
 }
 

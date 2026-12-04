@@ -227,7 +227,7 @@ describe('what the profile changes', () => {
   function signedIn(): void {
     jest.spyOn(supabaseService, 'useSession').mockReturnValue({ user: { id: 'u1', email: 'leo@example.com' } } as never);
     jest.spyOn(supabaseService, 'fetchAccount').mockResolvedValue({ plan: 'gold', username: 'leo', isAdmin: false, aiBonus: 0 });
-    jest.spyOn(supabaseService, 'aiUsageToday').mockResolvedValue(3);
+    jest.spyOn(supabaseService, 'aiUsageCounts').mockResolvedValue({ today: 3, total: 9 });
   }
 
   it('edits the username with a way back, prefilled, and returns to the profile', async () => {

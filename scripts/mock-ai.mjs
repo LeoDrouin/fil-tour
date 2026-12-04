@@ -122,6 +122,51 @@ const ANSWERS = {
       tip: 'Propose un jour précis : une vraie réponse arrivera vite.',
     };
   },
+  friendzone: (req) => {
+    if (/ERREUR|ERROR/i.test(req.context ?? '')) return null;
+    const name = req.person?.name || 'Cette personne';
+    return {
+      verdict: 'ambiguous',
+      interest: 52,
+      summary: `${name} a l’air de bien t’aimer, mais rien ne montre encore une envie de plus. C’est le moment de rendre les choses plus claires.`,
+      nuance: req.context ? 'Ce que tu ajoutes change la lecture : il y a eu un vrai rapprochement.' : '',
+      signals: [
+        { good: true, text: `${name} te répond vite et longuement`, quote: '' },
+        { good: false, text: 'Pas de compliment ni de sous-entendu', quote: 'haha t’es un vrai pote' },
+      ],
+      plan: ['Propose un date à deux, clairement romantique (un verre en soirée).', 'Regarde sa réponse : un oui franc, ou un évitement ?', 'Si c’est flou deux fois, prends du recul.'],
+      replies: replies(' (friendzone)'),
+    };
+  },
+  compatibility: (req) => {
+    if (/ERREUR|ERROR/i.test(req.aboutMe ?? '')) return null;
+    const name = req.person?.name || 'Cette personne';
+    return {
+      enough: true,
+      score: 74,
+      headline: 'Même humour, des week-ends différents',
+      summary: `${name} et toi avez l’air de partager le goût des plans simples et de l’humour. Le rythme de vie pourrait demander un peu d’ajustement.`,
+      together: [
+        { text: 'Vous aimez les sorties simples', evidence: '« un verre en terrasse, c’est parfait »' },
+        { text: 'Le même humour', evidence: 'Vous vous renvoyez les blagues' },
+      ],
+      frictions: [{ text: 'Des rythmes différents le week-end', evidence: `${name} sort beaucoup, toi tu aimes les dimanches calmes` }],
+      questions: ['C’est quoi ton week-end idéal ?', 'Tu te vois où dans 5 ans ?', 'Qu’est-ce qui compte le plus pour toi chez quelqu’un ?'],
+      tip: 'Pose une question à la fois, au fil de la conversation.',
+    };
+  },
+  photoRank: (req) => {
+    const n = (req.images ?? []).length || 2;
+    const ranking = Array.from({ length: n }, (_, i) => ({
+      photo: n - i,
+      score: Math.max(3, 9 - i * 2),
+      role: i === 0 ? 'lead' : i === n - 1 && n > 2 ? 'drop' : 'keep',
+      vibe: i === 0 ? 'souriant, chaleureux' : 'détendu',
+      good: i === 0 ? 'Le visage est net et le sourire naturel.' : 'Une photo qui montre ta vie.',
+      fix: i === 0 ? '' : 'Recadre un peu plus serré sur ton visage.',
+    }));
+    return { readable: true, issue: '', ranking, summary: `La photo ${n} en premier : c’est celle où on te voit le mieux.`, missing: 'Une photo avec des amis' };
+  },
   practice: (req) => {
     const mine = (req.history ?? []).filter((t) => t.from === 'me');
     const last = mine[mine.length - 1]?.text ?? '';

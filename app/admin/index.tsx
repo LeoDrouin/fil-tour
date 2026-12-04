@@ -9,6 +9,7 @@ import {
   monthlyRevenueEUR,
   paidCount,
   planCounts,
+  planMonthlyEUR,
   share,
   sumTokens,
   tokenCostUSD,
@@ -105,7 +106,7 @@ function Dashboard({ data }: { data: AdminOverview }): React.ReactElement {
     label: t(`plan.${plan}`),
     value: count,
     color: PLAN_STYLE[plan].fg,
-    extra: PLAN_INFO[plan].monthlyEUR ? t('admin.plans.perMonth', { amount: fmtEUR(count * (PLAN_INFO[plan].monthlyEUR ?? 0)) }) : undefined,
+    extra: PLAN_INFO[plan].weeklyEUR ? t('admin.plans.perMonth', { amount: fmtEUR(count * planMonthlyEUR(plan)) }) : undefined,
   }));
 
   const taskRows = useMemo(

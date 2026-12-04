@@ -93,6 +93,7 @@ describe('every screen opens with hand-added people', () => {
     ['/radar', 'screen-radar'],
     ['/dates', 'screen-dates'],
     ['/decode', 'screen-decode'],
+    ['/photos', 'screen-photos'],
     ['/practice', 'screen-practice-setup'],
     ['/wrapped', 'screen-wrapped'],
     ['/you', 'screen-you'],
@@ -124,6 +125,8 @@ describe('every screen opens with hand-added people', () => {
     ['/timeline', 'screen-timeline'],
     ['/memories', 'screen-memories'],
     ['/radar', 'screen-person-radar'],
+    ['/friendzone', 'screen-friendzone'],
+    ['/compatibility', 'screen-compatibility'],
   ];
   for (const who of ['empty', 'short', 'full'] as const) {
     it.each(perPerson)(`${who} person: /person/[id]%s`, async (suffix, testID) => {
@@ -568,7 +571,8 @@ describe('goals, tiers and celebrations', () => {
   });
 
   // Reading what Fil said (a decoded message, a practice chat) isn't cut by a popup: it waits for the way out.
-  it.each(['/decode', '/practice', '/reply', '/ask'])('waits until the user leaves %s', async (url) => {
+  it.each(['/decode', '/practice', '/reply', '/ask', '/photos', 'a person’s friendzone read', 'a compatibility report'])('waits until the user leaves %s', async (page) => {
+    const url = page.startsWith('/') ? page : `/person/${ids.full}/${page.includes('friendzone') ? 'friendzone' : 'compatibility'}`;
     celebrationSettings.enabled = true;
     renderRouter('./app', { initialUrl: '/radar' });
     await screen.findByTestId('screen-radar');

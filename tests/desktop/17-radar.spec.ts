@@ -7,6 +7,7 @@
  * practice chat behind Gold, the month in review and its sharing, and the
  * dates now found under the Radar.
  */
+import path from 'path';
 import { expect, test } from './fixtures';
 import { clipboard, closeCelebration, expectNoErrors, expectNoHorizontalOverflow, go, id, isPhone, longPress, onboard, resetMock, setPlan, shot, signIn, tap, touchOnly, txt, watchErrors } from './helpers';
 
@@ -50,6 +51,38 @@ test('radar, button by button', async ({ page }, info) => {
   await expect(id(page, 'screen-ask')).toBeVisible();
   // Ask Fil is Gold: the question waits, but the page says what unlocks it.
   await expect(id(page, 'plan-gate-ask')).toBeVisible();
+  await tap(page, 'nav-back');
+  await closeCelebration(page);
+  await expect(id(page, 'screen-person-radar')).toBeVisible();
+
+  // ---- Fil's friendzone read: open to every plan ----
+  await tap(page, 'radar-fz-deep');
+  await expect(id(page, 'screen-friendzone')).toBeVisible();
+  if (!isPhone(page)) await expect(id(page, 'side-radar')).toHaveAttribute('aria-current', 'page');
+  await expect(id(page, 'fzai-radar')).toBeVisible();
+  // A server error, then a retry.
+  await id(page, 'fzai-context').fill('ERREUR');
+  await tap(page, 'fzai-run');
+  await expect(txt(page, 'Réessayer')).toBeVisible({ timeout: 20_000 });
+  await id(page, 'fzai-context').fill('on s’est embrassés samedi');
+  await tap(page, 'fzai-run');
+  await expect(id(page, 'fzai-result')).toBeVisible({ timeout: 20_000 });
+  await expect(txt(page, /Maya a l’air de bien t’aimer/)).toBeVisible();
+  await expect(id(page, 'fzai-nuance')).toBeVisible();
+  await expect(id(page, 'fzai-plan')).toContainText('Propose un date à deux');
+  await expect(txt(page, 'Redemander')).toBeVisible();
+  await shot(page, info, 'friendzone-read');
+  await expectNoHorizontalOverflow(page);
+  await tap(page, 'nav-back');
+  await closeCelebration(page);
+  await expect(id(page, 'screen-person-radar')).toBeVisible();
+
+  // ---- The compatibility report is Gold: on Free, what unlocks it ----
+  await id(page, 'radar-compat').scrollIntoViewIfNeeded();
+  await tap(page, 'radar-compat');
+  await expect(id(page, 'screen-compatibility')).toBeVisible();
+  await expect(id(page, 'plan-gate-compatibility')).toBeVisible();
+  await expect(txt(page, 'Réservé à Gold et VIP')).toBeVisible();
   await tap(page, 'nav-back');
   await closeCelebration(page);
   await expect(id(page, 'screen-person-radar')).toBeVisible();
@@ -157,6 +190,57 @@ test('radar, button by button', async ({ page }, info) => {
   await expect(id(page, 'screen-practice-setup')).toBeVisible();
   await tap(page, 'nav-back');
   await closeCelebration(page);
+  await expect(id(page, 'screen-radar')).toBeVisible();
+
+  // ---- On Gold: the compatibility report, what matters to the user kept for next time ----
+  await tap(page, 'rank-Maya');
+  await expect(id(page, 'screen-person-radar')).toBeVisible();
+  await id(page, 'radar-compat').scrollIntoViewIfNeeded();
+  await tap(page, 'radar-compat');
+  await expect(id(page, 'screen-compatibility')).toBeVisible();
+  await id(page, 'compat-about-me').fill('Je cherche du sérieux');
+  await tap(page, 'compat-run');
+  await expect(id(page, 'compat-result')).toBeVisible({ timeout: 20_000 });
+  await expect(txt(page, 'Même humour, des week-ends différents')).toBeVisible();
+  await expect(id(page, 'compat-frictions')).toBeVisible();
+  await expect(txt(page, 'À demander à Maya')).toBeVisible();
+  await tap(page, 'compat-question-0');
+  await expect(txt(page, /Copié/)).toBeVisible();
+  await shot(page, info, 'compatibility');
+  await expectNoHorizontalOverflow(page);
+  await tap(page, 'nav-back');
+  await closeCelebration(page);
+  await expect(id(page, 'screen-person-radar')).toBeVisible();
+  await tap(page, 'radar-compat');
+  await expect(id(page, 'compat-about-me')).toHaveValue('Je cherche du sérieux');
+  await tap(page, 'nav-back');
+  await closeCelebration(page);
+  await tap(page, 'nav-back');
+  await closeCelebration(page);
+  await expect(id(page, 'screen-radar')).toBeVisible();
+
+  // ---- Ranking photos is VIP: on Gold, what unlocks it; on VIP, the ranking ----
+  await go(page, 'fil');
+  await tap(page, 'tool-photos');
+  await expect(id(page, 'screen-photos')).toBeVisible();
+  await expect(id(page, 'plan-gate-photoRank')).toBeVisible();
+  await expect(txt(page, 'Réservé à VIP')).toBeVisible();
+  await setPlan('membre@fil.test', 'vip');
+  await page.reload();
+  await expect(id(page, 'photos-run')).toBeVisible({ timeout: 30_000 });
+  const chooser = page.waitForEvent('filechooser');
+  await tap(page, 'pick-screenshots');
+  await (await chooser).setFiles([path.resolve('.maestro/media/profile.png'), path.resolve('.maestro/media/conversation.png')]);
+  await expect(txt(page, 'Retirer la capture 2')).toBeVisible({ timeout: 20_000 });
+  await tap(page, 'photos-run');
+  await expect(id(page, 'photos-result')).toBeVisible({ timeout: 20_000 });
+  await expect(id(page, 'photos-rank-1')).toContainText('En premier');
+  await expect(id(page, 'photos-missing')).toBeVisible();
+  await shot(page, info, 'photos');
+  await expectNoHorizontalOverflow(page);
+  await tap(page, 'nav-back');
+  await closeCelebration(page);
+  await go(page, 'radar');
   await expect(id(page, 'screen-radar')).toBeVisible();
 
   // ---- The month in review: the example doesn't count ----

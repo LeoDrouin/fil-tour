@@ -229,8 +229,8 @@ describe('the dashboard', () => {
     await waitFor(() => expect(screen.getByTestId('kpi-users')).toBeTruthy());
     expect(within(screen.getByTestId('kpi-users')).getByText('14')).toBeTruthy();
     expect(within(screen.getByTestId('kpi-online')).getByText('2')).toBeTruthy();
-    // 2 Plus + 2 Gold + 1 VIP = 2×9.99 + 2×19.99 + 29.99
-    expect(within(screen.getByTestId('kpi-revenue')).getByText('€89.95')).toBeTruthy();
+    // 2 Plus + 2 Gold + 1 VIP a week = 2×8.99 + 2×19.99 + 29.99 = 87.95, over a month's 52/12 weeks.
+    expect(within(screen.getByTestId('kpi-revenue')).getByText('€381.12')).toBeTruthy();
     expect(within(screen.getByTestId('kpi-revenue')).getByText('5 paying accounts')).toBeTruthy();
     expect(within(screen.getByTestId('kpi-active')).getByText('+50%')).toBeTruthy();
     expect(within(screen.getByTestId('kpi-time')).getByText('−10%')).toBeTruthy();
@@ -381,11 +381,13 @@ describe('one account', () => {
     expect(screen.queryByTestId('admin-bonus-save')).toBeNull();
     await press(screen.getByTestId('admin-bonus-more'));
     await press(screen.getByTestId('admin-bonus-more'));
-    expect(screen.getByTestId('admin-bonus-value').props.children).toBe('+20 / day');
+    // Inès is on the free plan: the bonus adds to the trial, in all.
+    expect(screen.getByTestId('admin-bonus-value').props.children).toBe('+20 in all');
     await press(screen.getByTestId('admin-bonus-save'));
     await waitFor(() => expect(mockDb.updates[0]?.changes).toEqual({ aiBonus: 20 }));
     await waitFor(() => expect(screen.queryByTestId('admin-bonus-save')).toBeNull());
-    expect(within(screen.getByTestId('admin-ai-today')).getByText('0 / 40')).toBeTruthy();
+    expect(within(screen.getByTestId('admin-ai-today')).getByText('Free trial used')).toBeTruthy();
+    expect(within(screen.getByTestId('admin-ai-today')).getByText('22 / 22')).toBeTruthy();
   });
 
   it('resets today’s AI count', async () => {

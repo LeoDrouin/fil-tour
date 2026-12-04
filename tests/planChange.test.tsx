@@ -12,6 +12,7 @@ import { deleteAllData } from '@/state/actions';
 import { useAccountStore } from '@/state/accountStore';
 import { threadOf, useHistoryStore } from '@/state/historyStore';
 import { useIntroStore } from '@/state/introStore';
+import { usePeopleStore } from '@/state/peopleStore';
 import { useProfileStore } from '@/state/profileStore';
 import { useToastStore } from '@/state/toastStore';
 
@@ -21,6 +22,8 @@ type Session = { user: { id: string; email: string } };
 const mockServer = {
   plans: {} as Record<string, Plan>,
   usage: 0,
+  /** Every request ever (what the free trial counts); null: the same as today's. */
+  total: null as number | null,
   online: true,
   session: null as Session | null,
   aiReply: null as null | { status: number; code: string },
@@ -32,7 +35,7 @@ jest.mock('@/services/supabase', () => ({
   useSession: () => mockServer.session,
   accessToken: () => Promise.resolve(mockServer.session ? 'token' : null),
   fetchAccount: (id: string) => Promise.resolve(mockServer.online ? { plan: mockServer.plans[id] ?? 'free', username: 'Leo' } : null),
-  aiUsageToday: () => Promise.resolve(mockServer.online ? mockServer.usage : null),
+  aiUsageCounts: () => Promise.resolve(mockServer.online ? { today: mockServer.usage, total: mockServer.total ?? mockServer.usage } : null),
 }));
 
 jest.mock('@/services/backup', () => ({
@@ -113,6 +116,7 @@ beforeEach(async () => {
   useProfileStore.getState().completeOnboarding();
   mockServer.plans = {};
   mockServer.usage = 0;
+  mockServer.total = null;
   mockServer.online = true;
   mockServer.session = null;
   mockServer.aiReply = null;
@@ -128,12 +132,15 @@ describe('what each plan sees', () => {
   for (const plan of PLANS) {
     it(`${plan}: its badge, its quota, its card marked as current`, async () => {
       signIn('u1', plan);
+      // The trial counts every request ever (1 here); a paid plan counts today's (3).
       mockServer.usage = 3;
+      mockServer.total = 1;
       renderRouter('./app', { initialUrl: '/you' });
       expect(await screen.findByTestId('screen-you')).toBeTruthy();
       await settle();
       expect(screen.getAllByText(NAMES[plan]).length).toBeGreaterThan(0);
-      expect(screen.getByText(`3/${PLAN_INFO[plan].dailyAI}`)).toBeTruthy();
+      expect(screen.getByText(plan === 'free' ? '1/2' : `3/${PLAN_INFO[plan].ai}`)).toBeTruthy();
+      expect(screen.getByText(plan === 'free' ? 'AI trial' : 'AI today')).toBeTruthy();
       expect(screen.getByText(plan === 'free' ? 'Upgrade to Gold' : 'My plan')).toBeTruthy();
 
       fireEvent.press(screen.getByTestId('you-plan'));
@@ -177,6 +184,28 @@ describe('what each plan sees', () => {
       expect(screen.getByTestId('decode-run')).toBeTruthy();
       screen.unmount();
 
+      // The compatibility report is Gold.
+      const lou = usePeopleStore.getState().addPerson({ name: 'Lou', source: 'hinge' });
+      usePeopleStore.getState().addMessages(lou, [{ from: 'them', text: 'Salut !', at: '2026-11-20T10:00:00.000Z' }] as never);
+      renderRouter('./app', { initialUrl: `/person/${lou}/compatibility` });
+      expect(await screen.findByTestId('screen-compatibility')).toBeTruthy();
+      await settle();
+      expect(screen.queryByTestId('compat-run') !== null).toBe(open);
+      expect(screen.queryByTestId('plan-gate-compatibility') !== null).toBe(!open);
+      screen.unmount();
+
+      // Ranking photos is VIP only: its gate says VIP, not Gold.
+      renderRouter('./app', { initialUrl: '/photos' });
+      expect(await screen.findByTestId('screen-photos')).toBeTruthy();
+      await settle();
+      expect(screen.queryByTestId('photos-run') !== null).toBe(plan === 'vip');
+      expect(screen.queryByTestId('plan-gate-photoRank') !== null).toBe(plan !== 'vip');
+      if (plan !== 'vip') {
+        expect(screen.getByText('Part of VIP')).toBeTruthy();
+        expect(screen.queryByText('Part of Gold and VIP')).toBeNull();
+      }
+      screen.unmount();
+
       renderRouter('./app', { initialUrl: '/reply' });
       expect(await screen.findByTestId('screen-reply')).toBeTruthy();
       await settle();
@@ -205,7 +234,7 @@ describe('changing plan while the app is open', () => {
     signIn('u1', 'free');
     mockServer.usage = 20;
     renderRouter('./app', { initialUrl: '/you' });
-    expect(await screen.findByText('20/20')).toBeTruthy();
+    expect(await screen.findByText('2/2')).toBeTruthy();
 
     mockServer.plans.u1 = 'vip';
     fireEvent.press(screen.getByTestId('you-plan'));
@@ -227,11 +256,11 @@ describe('changing plan while the app is open', () => {
     expect(await screen.findByTestId('screen-account')).toBeTruthy();
     await settle();
     const expected: [Plan, string][] = [
-      ['free', '20 / 20'],
+      ['free', '2 / 2'],
       ['plus', '30 / 50'],
       ['gold', '30 / 100'],
       ['vip', '30 / 400'],
-      ['free', '20 / 20'],
+      ['free', '2 / 2'],
     ];
     for (const [plan, usage] of expected) {
       mockServer.plans.u1 = plan;
@@ -253,7 +282,7 @@ describe('changing plan while the app is open', () => {
       mockServer.plans.u1 = to;
       await backToApp();
       await waitFor(() => expect(useAccountStore.getState().plan).toBe(to));
-      const quota = PLAN_INFO[to].dailyAI;
+      const quota = PLAN_INFO[to].ai;
       expect([`${from} → ${to}`, screen.queryByText(NAMES[to]) !== null, screen.queryByText(`${Math.min(30, quota)} / ${quota}`) !== null]).toEqual([`${from} → ${to}`, true, true]);
     }
   });

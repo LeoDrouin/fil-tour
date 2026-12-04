@@ -12,7 +12,7 @@ import {
   UserDetailSchema,
   UserListSchema,
 } from '@/domain/admin';
-import { ADMIN_DAILY_AI, dailyQuota, effectivePlan, PLAN_INFO } from '@/domain/plans';
+import { ADMIN_DAILY_AI, aiQuota, effectivePlan, PLAN_INFO } from '@/domain/plans';
 import { dayLabel, fmtBytes, fmtCompact, fmtEUR, fmtMinutes, fmtNum, fmtPct, fmtUSD, logLine, taskName } from '@/features/admin/format';
 import { usageText } from '@/features/plans/planInfo';
 import { setLanguage } from '@/i18n';
@@ -38,26 +38,27 @@ describe('the plan that counts', () => {
 
 describe('the daily quota', () => {
   it('adds the bonus to the plan, never below the plan', () => {
-    expect(dailyQuota('plus', 25)).toBe(PLAN_INFO.plus.dailyAI + 25);
-    expect(dailyQuota('free', -5)).toBe(PLAN_INFO.free.dailyAI);
-    expect(dailyQuota('gold', Number.NaN)).toBe(PLAN_INFO.gold.dailyAI);
+    expect(aiQuota('plus', 25)).toBe(PLAN_INFO.plus.ai + 25);
+    expect(aiQuota('free', -5)).toBe(PLAN_INFO.free.ai);
+    expect(aiQuota('gold', Number.NaN)).toBe(PLAN_INFO.gold.ai);
   });
   it('has no limit for the admin, shown as infinity', () => {
-    expect(dailyQuota('vip', 0, true)).toBeNull();
+    expect(aiQuota('vip', 0, true)).toBeNull();
     expect(usageText(42, 'vip', '/', null)).toBe('42/∞');
     expect(usageText(null, 'vip', ' / ', null)).toBe('— / ∞');
-    expect(ADMIN_DAILY_AI).toBeGreaterThan(PLAN_INFO.vip.dailyAI);
+    expect(ADMIN_DAILY_AI).toBeGreaterThan(PLAN_INFO.vip.ai);
   });
   it('shows the bonus in the count', () => {
-    expect(usageText(60, 'plus', ' / ', dailyQuota('plus', 20))).toBe('60 / 70');
-    expect(usageText(90, 'plus', ' / ', dailyQuota('plus', 20))).toBe('70 / 70');
+    expect(usageText(60, 'plus', ' / ', aiQuota('plus', 20))).toBe('60 / 70');
+    expect(usageText(90, 'plus', ' / ', aiQuota('plus', 20))).toBe('70 / 70');
   });
 });
 
 describe('money and change', () => {
   it('estimates monthly revenue from paid plans only', () => {
     const plans = { free: 10, plus: 2, gold: 1, vip: 1 };
-    expect(monthlyRevenueEUR(plans)).toBeCloseTo(2 * 9.99 + 19.99 + 29.99, 5);
+    // Weekly prices, over an average month's 52/12 weeks.
+    expect(monthlyRevenueEUR(plans)).toBeCloseTo((2 * 8.99 + 19.99 + 29.99) * (52 / 12), 5);
     expect(paidCount(plans)).toBe(4);
     expect(monthlyRevenueEUR({})).toBe(0);
   });

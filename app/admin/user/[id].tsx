@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { colors } from '@/design/colors';
 import { radius, space } from '@/design/layout';
 import { GRANT_DURATIONS, grantUntil, tokenCostUSD, sumTokens, type AdminChanges, type AdminUserDetail, type GrantDays } from '@/domain/admin';
-import { dailyQuota, PLANS, type Plan } from '@/domain/plans';
+import { aiIsTrial, aiQuota, PLANS, type Plan } from '@/domain/plans';
 import { APP_LABEL, type AppSource } from '@/domain/types';
 import { AdminError, AdminSkeleton, Presence, accountName } from '@/features/admin/AdminParts';
 import { BarList, DailyColumns, StatTile, TileGrid } from '@/features/admin/Charts';
@@ -97,7 +97,7 @@ export default function AdminUser(): React.ReactElement {
 
   const name = accountName(user);
   const now = Date.now();
-  const quota = dailyQuota(user.plan, user.aiBonus, user.isAdmin);
+  const quota = aiQuota(user.plan, user.aiBonus, user.isAdmin);
   const cost30 = tokenCostUSD(sumTokens(user.tasks));
   const s = user.stats;
   const ended = user.basePlan !== 'free' && user.plan === 'free' && user.planUntil;
@@ -289,7 +289,12 @@ export default function AdminUser(): React.ReactElement {
 
       <Section title={t('admin.user.aiTitle')}>
         <TileGrid>
-          <StatTile testID="admin-ai-today" label={t('admin.user.aiToday')} value={quota === null ? fmtNum(user.aiToday) : `${fmtNum(Math.min(user.aiToday, quota))} / ${fmtNum(quota)}`} />
+          {/* The free plan is a trial counted in all; a paid plan counts the day. */}
+          {quota !== null && aiIsTrial(user.plan) ? (
+            <StatTile testID="admin-ai-today" label={t('admin.user.aiTrial')} value={`${fmtNum(Math.min(user.aiTotal, quota))} / ${fmtNum(quota)}`} />
+          ) : (
+            <StatTile testID="admin-ai-today" label={t('admin.user.aiToday')} value={quota === null ? fmtNum(user.aiToday) : `${fmtNum(Math.min(user.aiToday, quota))} / ${fmtNum(quota)}`} />
+          )}
           <StatTile label={t('admin.user.aiTotal')} value={fmtNum(user.aiTotal)} />
           <StatTile label={t('admin.user.cost30')} value={fmtUSD(cost30)} />
           {!user.isAdmin ? (
@@ -310,7 +315,7 @@ export default function AdminUser(): React.ReactElement {
               <View style={styles.stepper}>
                 <IconButton icon="minus" variant="filled" label={t('admin.user.bonusLess')} disabled={bonus <= 0} onPress={() => setBonus((b) => Math.max(0, b - BONUS_STEP))} testID="admin-bonus-less" />
                 <Text variant="heading" style={styles.stepValue} testID="admin-bonus-value">
-                  {t('admin.user.bonusValue', { count: fmtNum(bonus) })}
+                  {t(aiIsTrial(user.plan) ? 'admin.user.bonusValueTrial' : 'admin.user.bonusValue', { count: fmtNum(bonus) })}
                 </Text>
                 <IconButton icon="plus" variant="filled" label={t('admin.user.bonusMore')} disabled={bonus >= BONUS_MAX} onPress={() => setBonus((b) => Math.min(BONUS_MAX, b + BONUS_STEP))} testID="admin-bonus-more" />
               </View>

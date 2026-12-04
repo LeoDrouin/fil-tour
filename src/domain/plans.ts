@@ -1,6 +1,7 @@
 /**
- * Subscription plans. The server enforces the daily AI quota from here, and
- * the app shows the same numbers, so they can never disagree.
+ * Subscription plans. The server enforces the AI quota from here, and the app
+ * shows the same numbers, so they can never disagree. The free plan is a trial
+ * (a few AI requests in all); paid plans have a daily quota and a weekly price.
  */
 export const PLANS = ['free', 'plus', 'gold', 'vip'] as const;
 export type Plan = (typeof PLANS)[number];
@@ -9,18 +10,26 @@ export type Plan = (typeof PLANS)[number];
 export const PAID_PLANS = ['plus', 'gold', 'vip'] as const satisfies readonly Plan[];
 
 export interface PlanInfo {
-  /** AI requests per day (UTC). */
-  dailyAI: number;
-  /** Monthly price shown in the app, in euros; null for the free plan. */
-  monthlyEUR: number | null;
+  /** AI requests: per day (UTC) on a paid plan, in all on the free plan (see aiIsTrial). */
+  ai: number;
+  /** Weekly price shown in the app, in euros; null for the free plan. */
+  weeklyEUR: number | null;
 }
 
 export const PLAN_INFO: Record<Plan, PlanInfo> = {
-  free: { dailyAI: 20, monthlyEUR: null },
-  plus: { dailyAI: 50, monthlyEUR: 9.99 },
-  gold: { dailyAI: 100, monthlyEUR: 19.99 },
-  vip: { dailyAI: 400, monthlyEUR: 29.99 },
+  free: { ai: 2, weeklyEUR: null },
+  plus: { ai: 50, weeklyEUR: 8.99 },
+  gold: { ai: 100, weeklyEUR: 19.99 },
+  vip: { ai: 400, weeklyEUR: 29.99 },
 };
+
+/** The free plan's AI is a trial: its requests are counted in all, never given back each day. */
+export function aiIsTrial(plan: Plan): boolean {
+  return plan === 'free';
+}
+
+/** Weeks in a month, on average: a weekly price times this is what it makes in a month. */
+export const WEEKS_PER_MONTH = 52 / 12;
 
 export function isPlan(v: unknown): v is Plan {
   return typeof v === 'string' && (PLANS as readonly string[]).includes(v);
@@ -39,6 +48,8 @@ export const TASK_MIN_PLAN: Readonly<Record<string, Plan>> = {
   debrief: 'gold',
   ask: 'gold',
   practice: 'gold',
+  compatibility: 'gold',
+  photoRank: 'vip',
 };
 
 /** The plan a task needs, or null when every plan can use it. */
@@ -69,8 +80,11 @@ export function effectivePlan(plan: unknown, until: string | null | undefined, i
   return base;
 }
 
-/** Today's AI quota: the plan's, plus any bonus; null means no limit (admin). */
-export function dailyQuota(plan: Plan, bonus = 0, isAdmin = false): number | null {
+/**
+ * The AI quota: the plan's (per day, or in all for the free trial), plus any
+ * bonus from the admin; null means no limit (admin).
+ */
+export function aiQuota(plan: Plan, bonus = 0, isAdmin = false): number | null {
   if (isAdmin) return null;
-  return PLAN_INFO[plan].dailyAI + Math.max(0, Math.floor(bonus) || 0);
+  return PLAN_INFO[plan].ai + Math.max(0, Math.floor(bonus) || 0);
 }

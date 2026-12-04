@@ -623,7 +623,7 @@ await section('07 reply with the keyboard', async () => {
 
 await section('08 every page', async () => {
   const id = personUrl.split('/person/')[1]?.split(/[/?#]/)[0] ?? '';
-  const routes = ['/', '/people', '/fil', '/radar', '/dates', '/you', `/person/${id}`, `/person/${id}/conversation`, `/person/${id}/radar`, `/person/${id}/signals`, `/person/${id}/timeline`, `/person/${id}/memories`, `/person/${id}/edit`, '/person/new', '/import?mode=screenshot', '/import?mode=paste', '/reply', '/openers', '/profile-review', '/ask', '/date/plan', '/brief', '/account', '/settings/style', '/settings/notifications', '/settings/privacy', '/plans', '/goals', '/badges', '/history', '/insights', '/pseudo', '/decode', '/practice', '/wrapped'];
+  const routes = ['/', '/people', '/fil', '/radar', '/dates', '/you', `/person/${id}`, `/person/${id}/conversation`, `/person/${id}/radar`, `/person/${id}/friendzone`, `/person/${id}/compatibility`, `/person/${id}/signals`, `/person/${id}/timeline`, `/person/${id}/memories`, `/person/${id}/edit`, '/person/new', '/import?mode=screenshot', '/import?mode=paste', '/reply', '/openers', '/profile-review', '/photos', '/ask', '/date/plan', '/brief', '/account', '/settings/style', '/settings/notifications', '/settings/privacy', '/plans', '/goals', '/badges', '/history', '/insights', '/pseudo', '/decode', '/practice', '/wrapped'];
   const bad = [];
   for (const r of routes) {
     await go(r);

@@ -558,7 +558,8 @@ export function handleSupabase(req, res, raw) {
     }
     return send(res, 200, [profileRow(me, url.searchParams.get('select'))]), true;
   }
-  if (table === 'ai_usage') return send(res, 200, me.aiUsage[today()] ? [{ count: me.aiUsage[today()] }] : []), true;
+  // Every day's row (the app adds them up for the free trial, and picks today's for a paid plan).
+  if (table === 'ai_usage') return send(res, 200, Object.entries(me.aiUsage).map(([day, count]) => ({ day, count }))), true;
   if (table === 'backups') {
     const b = me.backup;
     if (req.method === 'GET') return send(res, 200, b ? [{ updated_at: b.updatedAt, size_bytes: b.size, rev: b.rev ?? 0, ciphertext: b.ciphertext, nonce: b.nonce, format: b.format ?? 1 }] : []), true;

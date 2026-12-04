@@ -25,6 +25,9 @@ const EFFORT: Record<AITask, Effort> = {
   ask: 'low',
   decode: 'low',
   practice: 'low',
+  friendzone: 'medium',
+  compatibility: 'medium',
+  photoRank: 'medium',
 };
 
 export interface HandlerResult {
@@ -176,6 +179,12 @@ export function isComplete(task: AITask, output: unknown): boolean {
       return filled(o.summary) && (o.readings.length === 0 || o.replies.length > 0);
     case 'practice':
       return filled(o.reply) && filled(o.feedback.better);
+    case 'friendzone':
+      return filled(o.summary) && o.plan.some(filled);
+    case 'compatibility':
+      return filled(o.summary) && (!o.enough || (filled(o.headline) && o.questions.some(filled)));
+    case 'photoRank':
+      return !o.readable || (o.ranking.length > 0 && filled(o.summary));
   }
 }
 

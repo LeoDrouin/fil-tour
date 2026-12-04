@@ -194,6 +194,48 @@ export const DecodeRequest = z.object({
   style: StyleContextSchema,
 });
 
+/** The verdicts of the friendzone reading, on the device and by Fil. */
+export const FZ_VERDICTS = ['romantic', 'ambiguous', 'friendzone', 'cold'] as const;
+export const FZ_VERDICT = z.enum(FZ_VERDICTS);
+
+export const FriendzoneRequest = z.object({
+  task: z.literal('friendzone'),
+  transcript,
+  person: PersonContextSchema,
+  /** What the Radar read on the device, for Fil to confirm or correct. */
+  radar: z.object({
+    verdict: z.enum(['unknown', ...FZ_VERDICTS]),
+    score: z.number().min(0).max(100).nullable(),
+    clues: z.array(z.string().max(300)).max(8),
+  }),
+  /** Dates with them, written out ("done · vibe 4/5 · again: yes"). */
+  dates: z.array(z.string().max(200)).max(10),
+  /** What the user knows that the messages don't show ("we kissed at the party"). */
+  context: z.string().max(600),
+  style: StyleContextSchema,
+});
+
+export const CompatibilityRequest = z.object({
+  task: z.literal('compatibility'),
+  transcript,
+  person: PersonContextSchema,
+  /** What matters to the user, in their words ("I want kids someday, I'm a homebody"). */
+  aboutMe: z.string().max(1000),
+  /** Dates with them, written out, like the friendzone read. */
+  dates: z.array(z.string().max(200)).max(10),
+  style: StyleContextSchema,
+});
+
+/** The user's own photos to rank: two at least, to compare. */
+export const PHOTO_RANK_MAX = 10;
+export const PhotoRankRequest = z.object({
+  task: z.literal('photoRank'),
+  images: z.array(ImageInputSchema).min(2).max(PHOTO_RANK_MAX),
+  /** Where the photos will go ("Hinge", "Tinder"), or empty. */
+  app: z.string().max(40),
+  style: StyleContextSchema,
+});
+
 /** Characters the practice chat can play. */
 export const PERSONAS = ['shy', 'sarcastic', 'busy', 'flirty', 'cold', 'chatty'] as const;
 export type Persona = (typeof PERSONAS)[number];
@@ -222,6 +264,9 @@ export const AIRequestSchema = z.discriminatedUnion('task', [
   AskRequest,
   DecodeRequest,
   PracticeRequest,
+  FriendzoneRequest,
+  CompatibilityRequest,
+  PhotoRankRequest,
 ]);
 export type AIRequest = z.infer<typeof AIRequestSchema>;
 export type AITask = AIRequest['task'];
@@ -338,6 +383,66 @@ export const DecodeOutputSchema = z.object({
 });
 export type DecodeOutput = z.infer<typeof DecodeOutputSchema>;
 
+export const FriendzoneOutputSchema = z.object({
+  verdict: FZ_VERDICT,
+  /** How romantic the signals look, 0 (friends) .. 100 (romantic). */
+  interest: z.number(),
+  /** Fil's read in two or three hedged sentences. */
+  summary: z.string(),
+  /** Where Fil's read differs from the Radar's, or an empty string when it agrees. */
+  nuance: z.string(),
+  /** The clues, each with their words that show it (empty string when none). */
+  signals: z.array(z.object({ good: z.boolean(), text: z.string(), quote: z.string() })),
+  /** Two to four concrete steps, in order. */
+  plan: z.array(z.string()),
+  /** Messages the user could send now (empty when the best move is to wait or step back). */
+  replies: z.array(ReplySchema),
+});
+export type FriendzoneOutput = z.infer<typeof FriendzoneOutputSchema>;
+
+export const CompatibilityOutputSchema = z.object({
+  /** False when there is too little to go on: then a score of 0 and empty lists, and summary says what's missing. */
+  enough: z.boolean(),
+  /** 0..100. */
+  score: z.number(),
+  /** One line, the gist ("Same pace, different weekends"). */
+  headline: z.string(),
+  summary: z.string(),
+  /** What you share, each with what shows it. */
+  together: z.array(Obs),
+  /** Where you might rub, each with what shows it. */
+  frictions: z.array(Obs),
+  /** Questions to ask them, to check what the messages can't tell. */
+  questions: z.array(z.string()),
+  tip: z.string(),
+});
+export type CompatibilityOutput = z.infer<typeof CompatibilityOutputSchema>;
+
+export const PHOTO_ROLE = z.enum(['lead', 'keep', 'drop']);
+export const PhotoRankOutputSchema = z.object({
+  /** False when the images aren't photos of a person (screenshots, memes): issue says so. */
+  readable: z.boolean(),
+  issue: z.string(),
+  /** Every photo once, best first. photo is its number in the order sent (1-based). */
+  ranking: z.array(
+    z.object({
+      photo: z.number(),
+      /** 0..10. */
+      score: z.number(),
+      role: PHOTO_ROLE,
+      /** What it says about the user, in a few words ("warm, outdoorsy"). */
+      vibe: z.string(),
+      good: z.string(),
+      fix: z.string(),
+    }),
+  ),
+  /** Why this order, in one or two sentences. */
+  summary: z.string(),
+  /** A photo the set is missing ("one of you with friends"), or empty. */
+  missing: z.string(),
+});
+export type PhotoRankOutput = z.infer<typeof PhotoRankOutputSchema>;
+
 export const PracticeOutputSchema = z.object({
   /** The character's next message. */
   reply: z.string(),
@@ -361,6 +466,9 @@ export const OUTPUT_SCHEMAS = {
   ask: AskOutputSchema,
   decode: DecodeOutputSchema,
   practice: PracticeOutputSchema,
+  friendzone: FriendzoneOutputSchema,
+  compatibility: CompatibilityOutputSchema,
+  photoRank: PhotoRankOutputSchema,
 } as const;
 
 export interface AIOutputs {
@@ -374,13 +482,16 @@ export interface AIOutputs {
   ask: AskOutput;
   decode: DecodeOutput;
   practice: PracticeOutput;
+  friendzone: FriendzoneOutput;
+  compatibility: CompatibilityOutput;
+  photoRank: PhotoRankOutput;
 }
 
 export type RequestFor<T extends AITask> = Extract<AIRequest, { task: T }>;
 
 /* ------------------------------ Envelope ------------------------------- */
 
-export const AI_ERROR_CODES = ['not_configured', 'bad_request', 'rate_limited', 'overloaded', 'refused', 'upstream', 'timeout', 'offline', 'invalid_response', 'auth_required', 'quota_exceeded', 'plan_required'] as const;
+export const AI_ERROR_CODES = ['not_configured', 'bad_request', 'rate_limited', 'overloaded', 'refused', 'upstream', 'timeout', 'offline', 'invalid_response', 'auth_required', 'quota_exceeded', 'trial_over', 'plan_required'] as const;
 export type AIErrorCode = (typeof AI_ERROR_CODES)[number];
 
 export interface AIError {

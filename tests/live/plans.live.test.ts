@@ -70,6 +70,15 @@ describeLive('Plans — live', () => {
     return rows[0]?.count ?? 0;
   }
 
+  /** Every day's count gone: a fresh account as far as the AI goes (the free trial counts them all). */
+  async function clearUsage(): Promise<void> {
+    const res = await fetch(`${URL_}/rest/v1/ai_usage?user_id=eq.${userId}`, { method: 'DELETE', headers: admin });
+    expect(res.status).toBeLessThan(300);
+  }
+
+  /** How a plan says its quota is reached: the free trial is over, a paid plan's day is done. */
+  const refusal = (plan: Plan) => (plan === 'free' ? 'trial_over' : 'quota_exceeded');
+
   /** Sets today's count directly, to reach a quota without hundreds of requests. */
   async function setUsed(count: number, day = today()): Promise<void> {
     const res = await fetch(`${URL_}/rest/v1/ai_usage?on_conflict=user_id,day`, { method: 'POST', headers: { ...admin, Prefer: 'resolution=merge-duplicates' }, body: JSON.stringify({ user_id: userId, day, count }) });
@@ -103,7 +112,7 @@ describeLive('Plans — live', () => {
   beforeEach(async () => {
     mockClaude.mockReset().mockResolvedValue({ status: 200, body: { ok: true, data: {} } });
     await setPlan('free');
-    await setUsed(0);
+    await clearUsage();
   });
 
   it('starts a new account on the free plan', () => {
@@ -124,7 +133,7 @@ describeLive('Plans — live', () => {
     for (const plan of PLANS) {
       await setPlan(plan);
       for (const task of SAMPLE_TASKS) {
-        await setUsed(0);
+        await clearUsage();
         const res = await call(task);
         if (planAllows(plan, task)) {
           expect([plan, task, res.status]).toEqual([plan, task, 200]);
@@ -138,20 +147,20 @@ describeLive('Plans — live', () => {
   });
 
   for (const plan of PLANS) {
-    it(`${plan}: the last request of the day passes, the next one is refused`, async () => {
+    it(`${plan}: the last request ${plan === 'free' ? 'of the trial' : 'of the day'} passes, the next one is refused`, async () => {
       await setPlan(plan);
-      const quota = PLAN_INFO[plan].dailyAI;
+      const quota = PLAN_INFO[plan].ai;
       await setUsed(quota - 1);
       expect((await call('replies')).status).toBe(200);
       expect(await used()).toBe(quota);
-      expect(await call('replies')).toEqual({ status: 429, code: 'quota_exceeded' });
+      expect(await call('replies')).toEqual({ status: 429, code: refusal(plan) });
       expect(await used()).toBe(quota);
     });
   }
 
   it('upgrades during the day: the new quota applies at once, the day’s count carries over', async () => {
     const steps: [Plan, number][] = [
-      ['free', 20],
+      ['free', 2],
       ['plus', 50],
       ['gold', 100],
       ['vip', 400],
@@ -160,18 +169,18 @@ describeLive('Plans — live', () => {
       await setPlan(plan);
       await setUsed(quota - 1);
       expect((await call('replies')).status).toBe(200);
-      expect((await call('replies')).code).toBe('quota_exceeded');
+      expect((await call('replies')).code).toBe(refusal(plan));
       expect(await used()).toBe(quota);
     }
   });
 
-  it('downgrade or cancellation after using more than the new quota: refused until tomorrow, count untouched', async () => {
+  it('downgrade or cancellation after using more than the new quota: refused (the free trial is over), count untouched', async () => {
     await setPlan('vip');
     await setUsed(150);
     expect((await call('ask')).status).toBe(200);
     for (const plan of ['gold', 'plus', 'free'] as const) {
       await setPlan(plan);
-      expect((await call('replies')).code).toBe('quota_exceeded');
+      expect((await call('replies')).code).toBe(refusal(plan));
       expect(await used()).toBe(151);
     }
     // Gold features answer with the plan, not the quota.
@@ -204,24 +213,47 @@ describeLive('Plans — live', () => {
     for (let i = 1; i < walk.length; i++) {
       const [from, to] = [walk[i - 1]!, walk[i]!];
       expect(await setPlan(to)).toBeLessThan(300);
-      await setUsed(10);
+      // The free trial has 2 requests in all: there, each feature is tried on a fresh account.
+      const trial = to === 'free';
+      await clearUsage();
+      await setUsed(trial ? 0 : 10);
       for (const task of SAMPLE_TASKS) {
+        if (trial) await clearUsage();
         expect([`${from} → ${to}`, task, (await call(task)).code]).toEqual([`${from} → ${to}`, task, planAllows(to, task) ? undefined : 'plan_required']);
+        if (trial) expect([`${from} → ${to}`, task, await used()]).toEqual([`${from} → ${to}`, task, planAllows(to, task) ? 1 : 0]);
       }
-      expect([`${from} → ${to}`, await used()]).toEqual([`${from} → ${to}`, 10 + SAMPLE_TASKS.filter((t) => planAllows(to, t)).length]);
+      if (!trial) expect([`${from} → ${to}`, await used()]).toEqual([`${from} → ${to}`, 10 + SAMPLE_TASKS.filter((t) => planAllows(to, t)).length]);
       // The new plan's quota, exactly.
-      await setUsed(PLAN_INFO[to].dailyAI - 1);
+      await clearUsage();
+      await setUsed(PLAN_INFO[to].ai - 1);
       expect((await call('replies')).status).toBe(200);
-      expect([`${from} → ${to}`, (await call('replies')).code]).toEqual([`${from} → ${to}`, 'quota_exceeded']);
+      expect([`${from} → ${to}`, (await call('replies')).code]).toEqual([`${from} → ${to}`, refusal(to)]);
     }
   });
 
-  it('yesterday’s use doesn’t count today', async () => {
+  it('on a paid plan, yesterday’s use doesn’t count today', async () => {
+    await setPlan('plus');
     const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
-    await setUsed(20, yesterday);
+    await setUsed(50, yesterday);
     expect((await call('replies')).status).toBe(200);
     expect(await used()).toBe(1);
-    expect(await used(yesterday)).toBe(20);
+    expect(await used(yesterday)).toBe(50);
+  });
+
+  it('on the free plan, the trial counts every day: yesterday’s request leaves one, then it’s over for good', async () => {
+    const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+    await setUsed(1, yesterday);
+    expect((await call('replies')).status).toBe(200);
+    expect(await call('replies')).toEqual({ status: 429, code: 'trial_over' });
+    expect(await used()).toBe(1);
+  });
+
+  it('two requests at the same moment can’t both take the trial’s last one', async () => {
+    await setUsed(1);
+    const results = await Promise.all([call('replies'), call('replies'), call('replies')]);
+    expect(results.filter((r) => r.status === 200)).toHaveLength(1);
+    expect(results.filter((r) => r.code === 'trial_over')).toHaveLength(2);
+    expect(await used()).toBe(2);
   });
 
   it('a user can’t change their own plan or their own count', async () => {
@@ -233,7 +265,7 @@ describeLive('Plans — live', () => {
     await fetch(`${URL_}/rest/v1/ai_usage?user_id=eq.${userId}`, { method: 'DELETE', headers: asUser });
     expect(await used()).toBe(20);
     // Nor call the quota function directly.
-    const rpc = await fetch(`${URL_}/rest/v1/rpc/consume_ai_quota`, { method: 'POST', headers: asUser, body: JSON.stringify({ p_user: userId, p_free: 999, p_plus: 999, p_gold: 999, p_vip: 999 }) });
+    const rpc = await fetch(`${URL_}/rest/v1/rpc/consume_ai_quota`, { method: 'POST', headers: asUser, body: JSON.stringify({ p_user: userId, p_free_total: 999, p_plus: 999, p_gold: 999, p_vip: 999 }) });
     expect(rpc.status).toBeGreaterThanOrEqual(400);
     expect(await used()).toBe(20);
   });

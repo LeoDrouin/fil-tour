@@ -77,7 +77,7 @@ export function ScreenshotPicker({ images, onAdd, onRemove, max = MAX_SCREENSHOT
         </View>
       ))}
       {images.length + preparing < max && preparing === 0 ? (
-        <Pressable onPress={onAdd} accessibilityLabel={t('shots.addMore')} style={[styles.thumbWrap, styles.add]}>
+        <Pressable testID="shots-add-more" onPress={onAdd} accessibilityLabel={t('shots.addMore')} style={[styles.thumbWrap, styles.add]}>
           <Icon name="plus" size={22} color="textSecondary" />
         </Pressable>
       ) : null}

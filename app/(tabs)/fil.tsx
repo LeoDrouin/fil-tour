@@ -30,6 +30,8 @@ interface Tool {
   icon: IconName;
   tint: string;
   href: Href;
+  /** Reserved to a plan: its badge on the tile. */
+  plan?: 'gold' | 'vip';
 }
 
 const TOOLS: Tool[] = [
@@ -39,7 +41,8 @@ const TOOLS: Tool[] = [
   { key: 'profile', title: 'hub.tool.profile', body: 'hub.tool.profileBody', icon: 'user-check', tint: '#8FC3FF', href: '/profile-review' },
   { key: 'date', title: 'hub.tool.date', body: 'hub.tool.dateBody', icon: 'calendar', tint: colors.warning, href: '/date/plan' },
   { key: 'decode', title: 'radar.tool.decode', body: 'radar.tool.decodeBody', icon: 'search', tint: '#8FC3FF', href: '/decode' },
-  { key: 'practice', title: 'radar.tool.practice', body: 'radar.tool.practiceBody', icon: 'play-circle', tint: colors.accent, href: '/practice' },
+  { key: 'practice', title: 'radar.tool.practice', body: 'radar.tool.practiceBody', icon: 'play-circle', tint: colors.accent, href: '/practice', plan: 'gold' },
+  { key: 'photos', title: 'hub.tool.photos', body: 'hub.tool.photosBody', icon: 'camera', tint: colors.gold, href: '/photos', plan: 'vip' },
 ];
 
 export default function FilHub(): React.ReactElement {
@@ -100,8 +103,11 @@ export default function FilHub(): React.ReactElement {
           {TOOLS.map((tool, i) => (
             <Animated.View key={tool.key} entering={FadeInDown.delay(i * stagger).duration(300)} style={styles.cell}>
               <Pressable testID={`tool-${tool.key}`} depth="normal" onPress={() => router.push(tool.href)} accessibilityLabel={`${t(tool.title)}. ${t(tool.body)}`} style={styles.tool}>
-                <View style={[styles.toolIcon, { backgroundColor: `${tool.tint}1F` }]}>
-                  <Icon name={tool.icon} size={20} tint={tool.tint} />
+                <View style={styles.toolHead}>
+                  <View style={[styles.toolIcon, { backgroundColor: `${tool.tint}1F` }]}>
+                    <Icon name={tool.icon} size={20} tint={tool.tint} />
+                  </View>
+                  {tool.plan ? <PlanBadge plan={tool.plan} /> : null}
                 </View>
                 <Text variant="subheading">{t(tool.title)}</Text>
                 <Text variant="caption" color="textSecondary" numberOfLines={2}>
@@ -140,6 +146,7 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
   cell: { width: '47.5%', flexGrow: 1 },
   tool: { padding: space.lg, gap: space.xs, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, minHeight: 138 },
-  toolIcon: { width: 40, height: 40, borderRadius: radius.sm + 2, alignItems: 'center', justifyContent: 'center', marginBottom: space.sm },
+  toolHead: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: space.sm, marginBottom: space.sm },
+  toolIcon: { width: 40, height: 40, borderRadius: radius.sm + 2, alignItems: 'center', justifyContent: 'center' },
   recent: { gap: 2, paddingVertical: space.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
 });

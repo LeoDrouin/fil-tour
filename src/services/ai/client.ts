@@ -31,6 +31,9 @@ const TIMEOUT_MS: Record<AITask, number> = {
   ask: 50_000,
   decode: 50_000,
   practice: 45_000,
+  friendzone: 60_000,
+  compatibility: 60_000,
+  photoRank: 120_000,
 };
 
 /**
@@ -112,7 +115,7 @@ export async function callAI<T extends AITask>(req: RequestFor<T>, opts: CallOpt
     if (isEnvelopeError(payload)) {
       // The server read the plan just now: if it disagrees with the app (changed meanwhile),
       // the app catches up, so gates and counters match what the server enforces.
-      if (payload.error.code === 'plan_required' || payload.error.code === 'quota_exceeded') void refreshAccount();
+      if (payload.error.code === 'plan_required' || payload.error.code === 'quota_exceeded' || payload.error.code === 'trial_over') void refreshAccount();
       return { ok: false, error: { ...payload.error, retryable: Boolean(payload.error.retryable) } };
     }
 

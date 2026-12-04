@@ -262,6 +262,72 @@ ${personLines(req.person)}
 ${req.transcript.length ? `Conversation before it (oldest first):
 ${transcriptLines(req.transcript, name)}` : 'No conversation saved.'}`;
     }
+    case 'compatibility': {
+      const name = req.person.name;
+      const them = name || 'the other person';
+      return `Task: a compatibility report between the user and ${them}, to help the user see whether they are a good match beyond the chemistry. Base it on what the conversation, the user's memories about ${them}, the dates and what the user says about themselves actually show.
+- enough: false when there is too little to go on (a few small-talk messages, nothing about values, habits or plans). Then score 0, empty together, frictions and questions, headline empty, and summary says in one or two sentences what is missing and what to talk about to find out.
+- score: 0 to 100, how compatible they look on what matters for a relationship (values, pace, lifestyle, plans, humour, how they communicate). Not a measure of attraction.
+- headline: one short line with the gist (for example "Same humour, different weekends").
+- summary: two or three hedged sentences.
+- together: 2 to 4 things they share, strongest first, each with text and evidence (the words or facts that show it).
+- frictions: 1 to 3 possible friction points, each with text and evidence; say kindly why it could matter, and never present it as a deal-breaker unless the user said it is one.
+- questions: 3 natural questions the user could ask ${them} to check what the messages can't tell, written to be sent as they are, following the rules for writing messages.
+- tip: one short, practical piece of advice.
+Never state ${them}'s feelings or intentions as fact, and never judge either person. The user's dating objective is in User style: weigh frictions against it.
+
+What the user says matters to them: ${req.aboutMe || '(nothing given)'}
+
+${req.dates.length ? `Dates with ${name || 'them'}:\n${req.dates.map((d) => `- ${d}`).join('\n')}` : 'No dates saved.'}
+
+User style:
+${styleLines(req.style)}
+
+Person:
+${personLines(req.person)}
+
+${req.transcript.length ? `Conversation (oldest first):
+${transcriptLines(req.transcript, name)}` : 'No conversation saved.'}`;
+    }
+    case 'photoRank':
+      return `Task: rank the user's OWN dating profile photos (${req.images.length} photos, numbered from 1 in the order sent)${req.app ? ` for ${req.app}` : ''}, so they know which to use and in what order.
+- ranking: every usable photo exactly once, best first. photo is its number; score 0 to 10 for how well it works as a dating photo (face clearly visible, light, smile or warmth, framing, authenticity, what it says about their life); role: lead for the single best first photo, keep for the ones worth using, drop for those that hurt the profile; vibe: a few words on what it conveys ("warm, outdoorsy"); good: what works, one sentence; fix: one concrete improvement (retake, crop, light), one sentence, or an empty string if none.
+- summary: one or two sentences on why this order.
+- missing: one kind of photo the set lacks (for example a full-body shot, one with friends, one doing a hobby), or an empty string.
+Be honest and kind: comment on the photo (light, framing, expression, setting), never on the person's body, looks or weight. Leave out any image that is not a photo of a person (a screenshot, a meme, a landscape alone) and say so in issue. Set readable=false only when no image is a usable photo of the user, with the issue; otherwise issue is one short heads-up, or empty.
+
+User style:
+${styleLines(req.style)}`;
+    case 'friendzone': {
+      const name = req.person.name;
+      const radar = req.radar.verdict === 'unknown' ? 'not enough messages yet for a reading' : `${req.radar.verdict}${req.radar.score === null ? '' : `, ${req.radar.score}/100 on a friends-to-romantic scale`}`;
+      return `Task: the user wants to know whether they are in the friendzone with ${name || 'this person'}. Give an honest, careful reading of where things stand and what to do.
+The app's own on-device reading (word lists and counts, no understanding) is below: confirm it or correct it with what you understand from the conversation (irony, context, what the user remembers).
+- verdict: romantic (clear romantic interest), ambiguous (friendly, romance unclear), friendzone (kept on a friendly footing) or cold (little warmth or interest).
+- interest: 0 to 100, how romantic the signals look (0 = clearly friends, 100 = clearly romantic).
+- summary: two or three hedged sentences on where things stand, with the main reason.
+- nuance: one sentence on where your reading differs from the app's and why; an empty string when you agree.
+- signals: 2 to 6 clues, the strongest first, each with good (true when it points to romance), a short text, and quote: the other person's exact words that show it (an empty string when the clue is not a quote, such as a date or a pattern).
+- plan: 2 to 4 short, concrete steps in order. For friendzone or cold, include an honest way to find out (for example proposing a clearly romantic date) and when to let go; never push past a no.
+- replies: up to three messages the user could send now (safe, playful, bold), each with a one-sentence "why", following the rules for writing messages; leave it empty when the best move is to wait, or when ${name || 'the other person'} set a boundary.
+Never state ${name || 'the other person'}'s feelings as fact. A friendzone reading is not a judgment of the user: say it kindly.
+
+The app's reading: ${radar}
+${req.radar.clues.length ? `The app's clues:\n${req.radar.clues.map((c) => `- ${c}`).join('\n')}` : 'No clues from the app.'}
+
+${req.context ? `What the user adds: ${req.context}
+
+` : ''}${req.dates.length ? `Dates with ${name || 'them'}:\n${req.dates.map((d) => `- ${d}`).join('\n')}` : 'No dates saved.'}
+
+User style:
+${styleLines(req.style)}
+
+Person:
+${personLines(req.person)}
+
+${req.transcript.length ? `Conversation (oldest first):
+${transcriptLines(req.transcript, name)}` : 'No conversation saved.'}`;
+    }
     case 'practice': {
       const name = PERSONA_NAME[req.persona];
       return `Task: a practice conversation. You play ${name}, a fictional adult the user matched with on a dating app, so the user can train. Stay fully in character in "reply"; step out of character only in "feedback".

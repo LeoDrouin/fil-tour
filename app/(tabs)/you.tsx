@@ -8,13 +8,13 @@ import { radius, space } from '@/design/layout';
 import type { Plan } from '@/domain/plans';
 import { PlanBadge } from '@/features/plans/PlanBadge';
 import { usageText } from '@/features/plans/planInfo';
-import { dailyQuota } from '@/domain/plans';
+import { aiIsTrial, aiQuota } from '@/domain/plans';
 import { useBadges } from '@/hooks/useBadges';
 import { useReadings, useWeekGoals } from '@/hooks/useReadings';
 import { getLanguage, LANG_LABEL, LANGS, t, type Lang } from '@/i18n';
 import { refreshAccount } from '@/services/account';
 import { checkAIStatus, type AIStatus } from '@/services/ai/client';
-import { aiUsageToday, signOut, usePlan, useSession } from '@/services/supabase';
+import { aiUsageCounts, usedForPlan, type AIUsageCounts, signOut, usePlan, useSession } from '@/services/supabase';
 import { removeSamplePeople } from '@/state/actions';
 import { useAccountStore } from '@/state/accountStore';
 import { usePeopleStore } from '@/state/peopleStore';
@@ -94,7 +94,7 @@ export default function You(): React.ReactElement {
   const isAdmin = useAccountStore((s) => s.isAdmin);
   const aiBonus = useAccountStore((s) => s.aiBonus);
   const [ai, setAi] = useState<AIStatus | null>(null);
-  const [usage, setUsage] = useState<number | null>(null);
+  const [usage, setUsage] = useState<AIUsageCounts | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -111,7 +111,7 @@ export default function You(): React.ReactElement {
       let alive = true;
       // The plan too: it may have changed since (upgrade, cancellation).
       void refreshAccount();
-      void aiUsageToday().then((n) => alive && setUsage(n));
+      void aiUsageCounts().then((n) => alive && setUsage(n));
       return () => {
         alive = false;
       };
@@ -180,7 +180,7 @@ export default function You(): React.ReactElement {
             <View style={styles.statDivider} />
             <Stat value={String(peopleCount)} label={t('you.stat.people')} />
             <View style={styles.statDivider} />
-            <Stat value={usageText(usage, plan, '/', dailyQuota(plan, aiBonus, isAdmin))} label={t('you.stat.ai')} />
+            <Stat value={usageText(usedForPlan(usage, plan), plan, '/', aiQuota(plan, aiBonus, isAdmin))} label={t(aiIsTrial(plan) && !isAdmin ? 'you.stat.aiTrial' : 'you.stat.ai')} />
           </View>
 
           <Pressable testID="you-plan" depth="subtle" onPress={() => router.push('/plans')} accessibilityLabel={plan === 'free' ? t('you.upgrade') : t('you.myPlan')} style={styles.cta}>

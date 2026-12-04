@@ -41,7 +41,7 @@ export default function Plans(): React.ReactElement {
         <View style={styles.currentFree} testID="plan-free">
           <PlanBadge plan="free" size="md" />
           <Text variant="small" color="textSecondary" style={styles.flex}>
-            {t('plans.currentFree', { count: PLAN_INFO.free.dailyAI })}
+            {t('plans.currentFree', { count: PLAN_INFO.free.ai })}
           </Text>
         </View>
       ) : null}
@@ -64,7 +64,7 @@ export default function Plans(): React.ReactElement {
             <Text variant="title">{planPrice(plan)}</Text>
             <View style={styles.perDay}>
               <Icon name="cpu" size={16} tint={accent} />
-              <Text variant="bodyStrong">{t('plans.perDay', { count: PLAN_INFO[plan].dailyAI })}</Text>
+              <Text variant="bodyStrong">{t('plans.perDay', { count: PLAN_INFO[plan].ai })}</Text>
             </View>
             <View style={styles.benefits}>
               {planBenefits(plan).map((b) => (

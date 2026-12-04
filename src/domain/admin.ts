@@ -6,7 +6,7 @@
  * Figures only: the server never holds a user's conversations, people or notes.
  */
 import { z } from 'zod';
-import { isPlan, PAID_PLANS, PLAN_INFO, PLANS, type Plan } from './plans';
+import { isPlan, PAID_PLANS, PLAN_INFO, PLANS, WEEKS_PER_MONTH, type Plan } from './plans';
 
 /** "Online" = the app sent its once-a-minute signal in the last 3 minutes. */
 export const ONLINE_MS = 3 * 60_000;
@@ -189,12 +189,17 @@ export function planCounts(plans: Record<string, number>): { plan: Plan; count: 
   return PLANS.map((p) => ({ plan: p, count: Math.max(0, Math.round(plans[p] ?? 0)) }));
 }
 
+/** What one account on a plan pays in a month: its weekly price over an average month's weeks. */
+export function planMonthlyEUR(plan: Plan): number {
+  return (PLAN_INFO[plan].weeklyEUR ?? 0) * WEEKS_PER_MONTH;
+}
+
 /**
  * Monthly revenue if every paid account paid the listed price. An estimate:
  * payments aren't wired yet, and plans given by the admin count as paid.
  */
 export function monthlyRevenueEUR(plans: Record<string, number>): number {
-  return PAID_PLANS.reduce((sum, p) => sum + (plans[p] ?? 0) * (PLAN_INFO[p].monthlyEUR ?? 0), 0);
+  return PAID_PLANS.reduce((sum, p) => sum + (plans[p] ?? 0) * planMonthlyEUR(p), 0);
 }
 
 export function paidCount(plans: Record<string, number>): number {

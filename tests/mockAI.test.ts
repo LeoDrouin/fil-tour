@@ -40,6 +40,9 @@ const REQUESTS: Record<AITask, object> = {
   ask: { task: 'ask', question: 'Comment proposer un date ?', person },
   decode: { task: 'decode', message: 'haha on verra', person },
   practice: { task: 'practice', persona: 'shy', goal: 'ask_out', history: [{ from: 'me', text: 'Salut !' }] },
+  friendzone: { task: 'friendzone', person, radar: { verdict: 'ambiguous', score: 48, clues: [] }, dates: [], context: '' },
+  compatibility: { task: 'compatibility', person, aboutMe: '' },
+  photoRank: { task: 'photoRank', images: [{}, {}, {}] },
 };
 
 it.each(Object.keys(REQUESTS) as AITask[])('%s: answers in the shape the app accepts', async (task) => {
@@ -60,8 +63,10 @@ it('practice: a date asked for well ends the exercise with a yes', async () => {
   expect((json.data as { ended: boolean }).ended).toBe(true);
 });
 
-it('decode and practice with ERREUR answer a retryable server error', async () => {
+it('decode, practice and the friendzone reading with ERREUR answer a retryable server error', async () => {
   expect((await post({ task: 'decode', message: 'ERREUR' })).status).toBe(502);
+  expect((await post({ task: 'friendzone', person, context: 'ERREUR' })).status).toBe(502);
+  expect((await post({ task: 'compatibility', person, aboutMe: 'ERREUR' })).status).toBe(502);
   expect((await post({ task: 'practice', persona: 'shy', goal: 'keep_going', history: [{ from: 'me', text: 'ERREUR' }] })).status).toBe(502);
 });
 

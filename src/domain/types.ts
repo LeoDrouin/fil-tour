@@ -246,6 +246,8 @@ export interface UserProfile {
   helpWith: HelpArea[];
   apps: AppSource[];
   objective: Objective;
+  /** What matters to the user in a relationship, in their words: for compatibility reports. */
+  aboutMe?: string;
   style: StylePrefs;
   notifications: NotificationPrefs;
   onboardedAt?: ISODate;

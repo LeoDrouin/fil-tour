@@ -41,6 +41,47 @@ const DECODE = {
   tip: 'Propose un jour précis.',
 };
 
+const FZ = {
+  verdict: 'ambiguous',
+  interest: 47.6,
+  summary: 'Lou t’aime bien, mais rien ne montre encore une envie de plus.',
+  nuance: 'Le baiser dont tu parles change la lecture : ce n’est pas une friendzone franche.',
+  signals: [
+    { good: false, text: 'Lou parle de son crush', quote: 'mon crush m’a enfin répondu' },
+    { good: true, text: 'Un vrai rapprochement à la soirée', quote: '' },
+  ],
+  plan: ['Propose un verre à deux, en soirée.', 'Regarde si Lou propose un autre jour.', ''],
+  replies: [reply('safe', 'Un verre jeudi, juste nous deux ?')],
+};
+
+/** Lou keeps things friendly: the Radar reads a friendzone. */
+function seedLou(): string {
+  onboard();
+  const id = usePeopleStore.getState().addPerson({ name: 'Lou', source: 'hinge' });
+  usePeopleStore.getState().addMessages(id, [
+    msg('me', 900, 'Ça te dit un verre samedi ?'),
+    msg('them', 890, 'Ah pas dispo désolé, une autre fois mon pote'),
+    msg('me', 700, 'Et dimanche ?'),
+    msg('them', 690, 'Je sais pas trop, on verra'),
+    msg('me', 500, 'Ok !'),
+    msg('them', 490, 'Au fait mon crush m’a enfin répondu haha'),
+    msg('me', 300, 'Ah cool'),
+    msg('them', 290, 'T’es trop gentil, t’es un vrai ami'),
+  ]);
+  return id;
+}
+
+const COMPAT = {
+  enough: true,
+  score: 73.6,
+  headline: 'Même humour, des week-ends différents',
+  summary: 'Vous partagez le goût des plans simples ; le rythme du week-end pourrait coincer.',
+  together: [{ text: 'Les sorties simples', evidence: '« un verre, c’est parfait »' }],
+  frictions: [{ text: 'Des week-ends différents', evidence: 'Lou sort beaucoup' }],
+  questions: ['C’est quoi ton week-end idéal ?', ' ', 'Tu te vois où dans 5 ans ?'],
+  tip: 'Une question à la fois.',
+};
+
 function onboard(): void {
   useIntroStore.getState().finish(null);
   useProfileStore.getState().update({ name: 'Leo' });
@@ -305,6 +346,171 @@ describe('message decoder', () => {
   });
 });
 
+describe('Fil’s friendzone read', () => {
+  it('opens from the Radar, sends the Radar’s reading, the dates and what the user adds, and shows Fil’s read', async () => {
+    const id = seedLou();
+    const dateId = useDatesStore.getState().addDate({ personId: id, at: '2026-11-20T19:00:00.000Z', activity: 'Verre', place: 'Le Perchoir', notes: '' });
+    useDatesStore.getState().completeDate(dateId, { vibe: 3, again: 'maybe', notes: 'bisou à la fin' });
+    const spy = mockAI({ friendzone: { body: { ok: true, data: FZ } } });
+    renderRouter('./app', { initialUrl: `/person/${id}/radar` });
+    fireEvent.press(within(await screen.findByTestId('screen-person-radar')).getByTestId('radar-fz-deep'));
+    const page = await screen.findByTestId('screen-friendzone');
+    expect(within(screen.getByTestId('fzai-radar')).getByText('Looks like the friendzone')).toBeTruthy();
+    expect(screen.getByTestId('fzai-run').props.accessibilityState?.disabled).toBeFalsy();
+    fireEvent.changeText(screen.getByTestId('fzai-context'), 'on s’est embrassés samedi');
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('fzai-run'));
+    });
+    const result = await screen.findByTestId('fzai-result');
+    expect(within(result).getByText(FZ.summary)).toBeTruthy();
+    expect(within(result).getByText('Ambiguous')).toBeTruthy();
+    expect(within(result).getByText('Somewhere between friends and more')).toBeTruthy();
+    expect(within(result).getByTestId('fzai-nuance')).toBeTruthy();
+    expect(within(result).getByText(/^Lou parle de son crush/)).toBeTruthy();
+    expect(within(result).getByText('Un vrai rapprochement à la soirée')).toBeTruthy();
+    expect(within(result).getByText(/mon crush m’a enfin répondu/)).toBeTruthy();
+    // The gauge reads Fil's figure, rounded; an empty step is left out.
+    expect(within(result).getByLabelText(/48/)).toBeTruthy();
+    expect(within(result).getByLabelText('Step 2: Regarde si Lou propose un autre jour.')).toBeTruthy();
+    expect(within(result).queryByLabelText(/^Step 3/)).toBeNull();
+    expect(within(result).getByText('Un verre jeudi, juste nous deux ?')).toBeTruthy();
+    expect(screen.getByTestId('fzai-run')).toBeTruthy();
+    expect(within(page).getByText('Ask again')).toBeTruthy();
+
+    const sent = requests(spy)[0]!;
+    expect(sent).toMatchObject({ task: 'friendzone', context: 'on s’est embrassés samedi', person: { name: 'Lou' } });
+    const radar = sent.radar as { verdict: string; score: number; clues: string[] };
+    expect(radar.verdict).toBe('friendzone');
+    expect(radar.clues.some((c) => c.startsWith('- Lou mentions someone else'))).toBe(true);
+    expect(sent.dates).toEqual(['done · 2026-11-20 · Verre at Le Perchoir · vibe 3/5 · again: maybe · notes: bisou à la fin']);
+    expect((sent.transcript as unknown[]).length).toBe(8);
+    expect(useHistoryStore.getState().entries[0]).toMatchObject({ kind: 'friendzone', personId: id, title: 'Friendzone · Lou' });
+  });
+
+  it('says when there is nothing to send, and shows no nuance when Fil agrees', async () => {
+    const id = seedLou();
+    mockAI({ friendzone: { body: { ok: true, data: { ...FZ, verdict: 'friendzone', nuance: ' ', replies: [] } } } });
+    renderRouter('./app', { initialUrl: `/person/${id}/friendzone` });
+    await screen.findByTestId('screen-friendzone');
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('fzai-run'));
+    });
+    const result = await screen.findByTestId('fzai-result');
+    expect(within(result).getByText('No message to send for now: the best move is to wait.')).toBeTruthy();
+    expect(within(result).queryByTestId('fzai-nuance')).toBeNull();
+  });
+
+  it('shows the error and retries', async () => {
+    const id = seedLou();
+    let calls = 0;
+    mockAI({ friendzone: () => (++calls === 1 ? { status: 502, body: { ok: false, error: { code: 'upstream', message: 'Oops', retryable: true } } } : { body: { ok: true, data: FZ } }) });
+    renderRouter('./app', { initialUrl: `/person/${id}/friendzone` });
+    await screen.findByTestId('screen-friendzone');
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('fzai-run'));
+    });
+    await act(async () => {
+      fireEvent.press(await screen.findByText('Try again'));
+    });
+    expect(await screen.findByTestId('fzai-result')).toBeTruthy();
+    expect(calls).toBe(2);
+  });
+
+  it('asks for messages when there are none, and back leads to the person’s Radar', async () => {
+    onboard();
+    const id = usePeopleStore.getState().addPerson({ name: 'Noé', source: 'hinge' });
+    renderRouter('./app', { initialUrl: `/person/${id}/friendzone` });
+    expect(await screen.findByText('Nothing to read yet')).toBeTruthy();
+    expect(screen.queryByTestId('fzai-run')).toBeNull();
+    fireEvent.press(screen.getByTestId('nav-back'));
+    expect(await screen.findByTestId('screen-person-radar')).toBeTruthy();
+  });
+
+  it('says so when the person was deleted', async () => {
+    onboard();
+    renderRouter('./app', { initialUrl: '/person/nobody/friendzone' });
+    expect(await screen.findByText('Person not found')).toBeTruthy();
+  });
+});
+
+describe('compatibility report (Gold)', () => {
+  it('opens from the Radar, keeps what matters to the user, and shows the report', async () => {
+    const id = seedLou();
+    useProfileStore.getState().update({ aboutMe: 'Je cherche du sérieux' });
+    const spy = mockAI({ compatibility: { body: { ok: true, data: COMPAT } } });
+    renderRouter('./app', { initialUrl: `/person/${id}/radar` });
+    const radar = await screen.findByTestId('screen-person-radar');
+    fireEvent.press(within(radar).getByTestId('radar-compat'));
+    await screen.findByTestId('screen-compatibility');
+    // What the user wrote last time is there.
+    expect(screen.getByDisplayValue('Je cherche du sérieux')).toBeTruthy();
+    fireEvent.changeText(screen.getByTestId('compat-about-me'), 'Je cherche du sérieux, j’aime les dimanches calmes');
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('compat-run'));
+    });
+    const result = await screen.findByTestId('compat-result');
+    expect(within(result).getByText(COMPAT.headline)).toBeTruthy();
+    expect(within(result).getByLabelText('Compatibility: 74 out of 100')).toBeTruthy();
+    expect(within(result).getByText('Les sorties simples')).toBeTruthy();
+    expect(within(result).getByText('Des week-ends différents')).toBeTruthy();
+    expect(within(result).getByText('To ask Lou')).toBeTruthy();
+    // A blank question is left out.
+    expect(within(result).getByTestId('compat-question-1')).toBeTruthy();
+    expect(within(result).queryByTestId('compat-question-2')).toBeNull();
+    expect(within(result).getByText('Une question à la fois.')).toBeTruthy();
+
+    const sent = requests(spy)[0]!;
+    expect(sent).toMatchObject({ task: 'compatibility', aboutMe: 'Je cherche du sérieux, j’aime les dimanches calmes', person: { name: 'Lou' }, dates: [] });
+    expect((sent.transcript as unknown[]).length).toBe(8);
+    expect(useProfileStore.getState().profile.aboutMe).toBe('Je cherche du sérieux, j’aime les dimanches calmes');
+    expect(useHistoryStore.getState().entries[0]).toMatchObject({ kind: 'compatibility', personId: id, title: 'Compatibility · Lou' });
+  });
+
+  it('says what’s missing when there isn’t enough to go on', async () => {
+    const id = seedLou();
+    mockAI({ compatibility: { body: { ok: true, data: { ...COMPAT, enough: false, score: 0, headline: '', together: [], frictions: [], questions: [], summary: 'Parlez de vos projets pour en savoir plus.' } } } });
+    renderRouter('./app', { initialUrl: `/person/${id}/compatibility` });
+    await screen.findByTestId('screen-compatibility');
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('compat-run'));
+    });
+    const result = await screen.findByTestId('compat-result');
+    expect(within(result).getByTestId('compat-not-enough')).toBeTruthy();
+    expect(within(result).getByText('Parlez de vos projets pour en savoir plus.')).toBeTruthy();
+    expect(within(result).queryByText('To ask Lou')).toBeNull();
+    expect(within(result).queryByLabelText(/^Compatibility:/)).toBeNull();
+  });
+
+  it('shows the error and retries', async () => {
+    const id = seedLou();
+    let calls = 0;
+    mockAI({ compatibility: () => (++calls === 1 ? { status: 502, body: { ok: false, error: { code: 'upstream', message: 'Oops', retryable: true } } } : { body: { ok: true, data: COMPAT } }) });
+    renderRouter('./app', { initialUrl: `/person/${id}/compatibility` });
+    await screen.findByTestId('screen-compatibility');
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('compat-run'));
+    });
+    await act(async () => {
+      fireEvent.press(await screen.findByText('Try again'));
+    });
+    expect(await screen.findByTestId('compat-result')).toBeTruthy();
+    expect(calls).toBe(2);
+  });
+
+  it('asks for messages when there are none, back leads to the person’s Radar; a deleted person says so', async () => {
+    onboard();
+    const id = usePeopleStore.getState().addPerson({ name: 'Noé', source: 'hinge' });
+    renderRouter('./app', { initialUrl: `/person/${id}/compatibility` });
+    expect(await screen.findByText('Nothing to read yet')).toBeTruthy();
+    expect(screen.queryByTestId('compat-run')).toBeNull();
+    fireEvent.press(screen.getByTestId('nav-back'));
+    expect(await screen.findByTestId('screen-person-radar')).toBeTruthy();
+    screen.unmount();
+    renderRouter('./app', { initialUrl: '/person/nobody/compatibility' });
+    expect(await screen.findByText('Person not found')).toBeTruthy();
+  });
+});
+
 describe('practice chat', () => {
   it('plays a character, scores each message, and ends on a yes', async () => {
     onboard();
@@ -389,8 +595,9 @@ describe('month in review', () => {
 
 describe('computer sidebar', () => {
   it('lights the Radar for every page under it', () => {
-    for (const p of ['/radar', '/dates', '/date/abc', '/date/plan', '/decode', '/practice', '/wrapped', '/person/x/radar']) expect([p, sectionOf(p)]).toEqual([p, 'radar']);
+    for (const p of ['/radar', '/dates', '/date/abc', '/date/plan', '/decode', '/practice', '/wrapped', '/person/x/radar', '/person/x/friendzone', '/person/x/compatibility']) expect([p, sectionOf(p)]).toEqual([p, 'radar']);
     expect(sectionOf('/person/x')).toBe('people');
     expect(sectionOf('/person/x/conversation')).toBe('people');
+    expect(sectionOf('/photos')).toBe('fil');
   });
 });

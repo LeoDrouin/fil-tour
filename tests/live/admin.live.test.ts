@@ -74,7 +74,7 @@ async function patchProfile(id: string, patch: Record<string, unknown>): Promise
 }
 
 async function quota(id: string): Promise<{ allowed: boolean; used: number; quota: number; plan: string; blocked: boolean }> {
-  const res = await rpc('consume_ai_quota', { p_user: id, p_free: PLAN_INFO.free.dailyAI, p_plus: PLAN_INFO.plus.dailyAI, p_gold: PLAN_INFO.gold.dailyAI, p_vip: PLAN_INFO.vip.dailyAI }, 'service');
+  const res = await rpc('consume_ai_quota', { p_user: id, p_free_total: PLAN_INFO.free.ai, p_plus: PLAN_INFO.plus.ai, p_gold: PLAN_INFO.gold.ai, p_vip: PLAN_INFO.vip.ai }, 'service');
   expect(res.status).toBe(200);
   return (res.data as never[])[0]!;
 }
@@ -224,7 +224,7 @@ describeLive('Admin — live', () => {
       expect(u.log[0]?.action).toBe('plan');
       const q = await quota(user.id);
       expect(q.plan).toBe('gold');
-      expect(q.quota).toBe(PLAN_INFO.gold.dailyAI);
+      expect(q.quota).toBe(PLAN_INFO.gold.ai);
     });
 
     it('ends a given plan on its date: back to free, everywhere', async () => {
@@ -247,11 +247,23 @@ describeLive('Admin — live', () => {
     it('adds a daily AI bonus on top of the plan, and resets today’s count', async () => {
       await rpc('admin_update_user', { p_id: user.id, p_changes: { plan: 'plus', planUntil: null, aiBonus: 25 } }, admin.token);
       const q = await quota(user.id);
-      expect(q.quota).toBe(PLAN_INFO.plus.dailyAI + 25);
+      expect(q.quota).toBe(PLAN_INFO.plus.ai + 25);
       expect(q.used).toBeGreaterThanOrEqual(1);
       const reset = UserDetailSchema.parse((await rpc('admin_update_user', { p_id: user.id, p_changes: { resetToday: true } }, admin.token)).data);
       expect(reset.aiToday).toBe(0);
       expect(reset.aiBonus).toBe(25);
+    });
+
+    it('on the free plan, a bonus adds to the trial (in all), and resetting today gives that day back', async () => {
+      await rpc('admin_update_user', { p_id: user.id, p_changes: { plan: 'free', planUntil: null, aiBonus: 1 } }, admin.token);
+      const first = await quota(user.id);
+      expect(first).toMatchObject({ allowed: true, plan: 'free', quota: PLAN_INFO.free.ai + 1 });
+      // Used up: 2 + 1 in all.
+      while ((await quota(user.id)).allowed);
+      expect((await quota(user.id)).allowed).toBe(false);
+      await rpc('admin_update_user', { p_id: user.id, p_changes: { resetToday: true } }, admin.token);
+      expect((await quota(user.id)).allowed).toBe(true);
+      await rpc('admin_update_user', { p_id: user.id, p_changes: { aiBonus: 0 } }, admin.token);
     });
 
     it('renames, and keeps a private note only the admin can read', async () => {

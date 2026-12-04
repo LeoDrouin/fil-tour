@@ -1,7 +1,7 @@
 /**
  * Critical flows rendered through the real router and screens.
  */
-import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import { usePeopleStore } from '@/state/peopleStore';
 import { useDatesStore } from '@/state/datesStore';
 import { useProfileStore } from '@/state/profileStore';
@@ -348,15 +348,21 @@ describe('weekly goals & plans', () => {
     expect(screen.getAllByText(/1\/2/).length).toBeGreaterThan(0);
   });
 
-  it('offers the three paid plans with their daily AI quota and what each includes', async () => {
+  it('offers the three paid plans with their weekly price, daily AI quota and what each includes', async () => {
     onboard();
     renderRouter('./app', { initialUrl: '/plans' });
-    // The free plan is only shown as where you are now, never pitched.
-    expect(await screen.findByText('You’re on the free plan: 20 AI requests a day.')).toBeTruthy();
+    // The free plan is only shown as where you are now, never pitched: a trial.
+    expect(await screen.findByText('You’re on the free plan: 2 AI requests in all, to try Fil.')).toBeTruthy();
     for (const plan of ['plus', 'gold', 'vip']) expect(screen.getByTestId(`plan-${plan}`)).toBeTruthy();
+    expect(within(screen.getByTestId('plan-plus')).getByText('€8.99 / week')).toBeTruthy();
+    expect(within(screen.getByTestId('plan-gold')).getByText('€19.99 / week')).toBeTruthy();
+    expect(within(screen.getByTestId('plan-vip')).getByText('€29.99 / week')).toBeTruthy();
     expect(screen.getByText('100 AI requests a day')).toBeTruthy();
-    expect(screen.getByText('5× more AI than the free plan')).toBeTruthy();
-    expect(screen.getByText('20× more AI than the free plan')).toBeTruthy();
     expect(screen.getByText('A detailed review of your own dating profile')).toBeTruthy();
+    // What each plan adds: the compatibility report with Gold, the photo ranking with VIP.
+    expect(within(screen.getByTestId('plan-gold')).getByText('A compatibility report for each match')).toBeTruthy();
+    expect(within(screen.getByTestId('plan-plus')).queryByText('A compatibility report for each match')).toBeNull();
+    expect(within(screen.getByTestId('plan-vip')).getByText('Your profile photos ranked, best first')).toBeTruthy();
+    expect(within(screen.getByTestId('plan-gold')).queryByText('Your profile photos ranked, best first')).toBeNull();
   });
 });

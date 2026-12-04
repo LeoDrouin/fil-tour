@@ -1,4 +1,4 @@
-import { planAllows, requiredPlan } from '@/domain/plans';
+import { aiIsTrial, planAllows, requiredPlan } from '@/domain/plans';
 import { authMode, consumeQuota, planOf, recordAICall, userFromRequest } from '@/server/auth';
 import { MODEL, handleAIRequest, rateLimited } from '@/server/fil';
 import { AIRequestSchema } from '@/services/ai/schemas';
@@ -55,7 +55,7 @@ export async function POST(request: Request): Promise<Response> {
         return json({ ok: false, error: { code: 'upstream', message: 'Couldn’t check your account. Try again.', retryable: true } }, 503);
       }
       if (parsed.success && !planAllows(plan, parsed.data.task)) {
-        return json({ ok: false, error: { code: 'plan_required', message: 'This feature is part of the Gold and VIP plans.', retryable: false } }, 403);
+        return json({ ok: false, error: { code: 'plan_required', message: needed === 'vip' ? 'This feature is part of the VIP plan.' : 'This feature is part of the Gold and VIP plans.', retryable: false } }, 403);
       }
     }
     // Only requests that can succeed count against the quota.
@@ -68,6 +68,10 @@ export async function POST(request: Request): Promise<Response> {
         return json({ ok: false, error: { code: 'auth_required', message: 'This account has been suspended.', retryable: false } }, 403);
       }
       if (!quota.allowed) {
+        // The free plan is a trial: nothing comes back tomorrow, a plan is the way on.
+        if (aiIsTrial(quota.plan)) {
+          return json({ ok: false, error: { code: 'trial_over', message: `You’ve used the free plan’s ${quota.quota} AI requests. A plan brings them back.`, retryable: false } }, 429);
+        }
         return json({ ok: false, error: { code: 'quota_exceeded', message: `You’ve used today’s ${quota.quota} AI requests. They come back tomorrow.`, retryable: false } }, 429);
       }
       counted = { userId, task: parsed.data.task };
