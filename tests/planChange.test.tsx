@@ -176,6 +176,8 @@ describe('what each plan sees', () => {
       await settle();
       expect(screen.queryByTestId('practice-start') !== null).toBe(open);
       expect(screen.queryByTestId('plan-gate-practice') !== null).toBe(!open);
+      // A gate names the feature it locks first (it was past the 5 shown, so never listed).
+      if (!open) expect(within(screen.getByTestId('plan-gate-this')).getByText('Practice chats with a fictional match')).toBeTruthy();
       screen.unmount();
 
       renderRouter('./app', { initialUrl: '/decode' });
@@ -192,6 +194,7 @@ describe('what each plan sees', () => {
       await settle();
       expect(screen.queryByTestId('compat-run') !== null).toBe(open);
       expect(screen.queryByTestId('plan-gate-compatibility') !== null).toBe(!open);
+      if (!open) expect(within(screen.getByTestId('plan-gate-this')).getByText('A compatibility report for each match')).toBeTruthy();
       screen.unmount();
 
       // Ranking photos is VIP only: its gate says VIP, not Gold.
@@ -203,6 +206,7 @@ describe('what each plan sees', () => {
       if (plan !== 'vip') {
         expect(screen.getByText('Part of VIP')).toBeTruthy();
         expect(screen.queryByText('Part of Gold and VIP')).toBeNull();
+        expect(within(screen.getByTestId('plan-gate-this')).getByText('Your profile photos ranked, best first')).toBeTruthy();
       }
       screen.unmount();
 

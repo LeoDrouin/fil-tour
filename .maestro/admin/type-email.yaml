@@ -1,0 +1,15 @@
+# Types EMAIL in the sign-in form's email field, and checks it: on a freshly
+# started Android emulator the keyboard once doubled the first letter
+# ("mmembre@..."). Typed again then, like a person who sees the typo.
+appId: com.fil.app
+---
+- tapOn:
+    id: account-email
+- inputText: ${EMAIL}
+- runFlow:
+    when:
+      notVisible: ${EMAIL}
+    commands:
+      - eraseText: 40
+      - inputText: ${EMAIL}
+- assertVisible: ${EMAIL}

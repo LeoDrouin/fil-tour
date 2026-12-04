@@ -118,3 +118,52 @@ it('records the app’s activity signal', async () => {
   expect(u.stats.people).toBe(2);
   expect(u.opensTotal).toBe(1);
 });
+
+describe('the AI server’s plan rules, for the phone tour', () => {
+  const ai = async (token: string | null, body: object) => {
+    const res = await fetch(`${BASE}/api/ai`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body) });
+    return { status: res.status, json: (await res.json()) as { ok: boolean; error?: { code: string } } };
+  };
+  const tokenOf = async (c: SupabaseClient) => (await c.auth.getSession()).data.session!.access_token;
+  const set = (body: object) => fetch(`${BASE}/__mock/set`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'membre@fil.test', ...body }) });
+  const person = { name: 'Maya', stage: 'talking', channel: 'Hinge', memories: [], notes: '' };
+  const decode = { task: 'decode', message: 'haha on verra', person };
+  const compat = { task: 'compatibility', person, aboutMe: '' };
+  const photos = { task: 'photoRank', images: [{}, {}] };
+
+  it('Plus: Gold and VIP features refused, the others answered', async () => {
+    const token = await tokenOf(await signedIn('membre@fil.test', 'fil-membre-2026'));
+    expect(await ai(token, compat)).toMatchObject({ status: 403, json: { ok: false, error: { code: 'plan_required' } } });
+    expect(await ai(token, photos)).toMatchObject({ status: 403, json: { error: { code: 'plan_required' } } });
+    expect(await ai(token, decode)).toMatchObject({ status: 200, json: { ok: true } });
+  });
+
+  it('VIP: everything answered', async () => {
+    await set({ plan: 'vip' });
+    const token = await tokenOf(await signedIn('membre@fil.test', 'fil-membre-2026'));
+    for (const body of [compat, photos, decode]) expect((await ai(token, body)).status).toBe(200);
+  });
+
+  it('free: 2 requests in all, then the trial is over (refusals don’t count)', async () => {
+    await set({ plan: 'free', aiUsed: 1 });
+    const c = await signedIn('membre@fil.test', 'fil-membre-2026');
+    const token = await tokenOf(c);
+    expect(await ai(token, compat)).toMatchObject({ status: 403, json: { error: { code: 'plan_required' } } });
+    expect((await ai(token, decode)).status).toBe(200);
+    expect(await ai(token, decode)).toMatchObject({ status: 429, json: { error: { code: 'trial_over' } } });
+    const { data } = await c.from('ai_usage').select('day, count');
+    expect((data as { count: number }[]).reduce((s, r) => s + r.count, 0)).toBe(2);
+  });
+
+  it('a paid plan’s daily quota, then quota_exceeded', async () => {
+    await set({ plan: 'plus', aiUsed: 50 });
+    const token = await tokenOf(await signedIn('membre@fil.test', 'fil-membre-2026'));
+    expect(await ai(token, decode)).toMatchObject({ status: 429, json: { error: { code: 'quota_exceeded' } } });
+  });
+
+  it('the admin has no limit; signed out (the tour build) everything stays open', async () => {
+    const token = await tokenOf(await signedIn('admin@fil.test', 'fil-admin-2026'));
+    expect((await ai(token, photos)).status).toBe(200);
+    expect((await ai(null, photos)).status).toBe(200);
+  });
+});

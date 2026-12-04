@@ -38,6 +38,17 @@ export function useFeatureAllowed(task: string): boolean {
   return useFeatureAccess(task) === 'allowed';
 }
 
+/** The plan benefit that is the locked feature itself: listed first, so the gate says what it opens. */
+const TASK_PERK: Readonly<Record<string, string>> = {
+  transform: 'plans.b.rewrite',
+  profileReview: 'plans.b.profile',
+  debrief: 'plans.b.followUp',
+  ask: 'plans.b.ask',
+  practice: 'plans.b.practice',
+  compatibility: 'plans.b.compat',
+  photoRank: 'plans.b.photoRank',
+};
+
 /** Shows the feature when the plan includes it; otherwise, what it takes to unlock it. */
 export function PlanGate({ task, children }: { task: string; children: React.ReactNode }): React.ReactElement {
   const access = useFeatureAccess(task);
@@ -45,7 +56,9 @@ export function PlanGate({ task, children }: { task: string; children: React.Rea
   if (access === 'loading') return <Loading />;
   const needed = requiredPlan(task) ?? 'gold';
   const vipOnly = needed === 'vip';
-  const perks = planBenefits(needed).filter((b) => b.key !== 'plans.b.cancel' && b.key !== 'plans.b.badge').slice(0, 5);
+  const own = TASK_PERK[task];
+  const all = planBenefits(needed).filter((b) => b.key !== 'plans.b.cancel' && b.key !== 'plans.b.badge');
+  const perks = [...all.filter((b) => b.key === own), ...all.filter((b) => b.key !== own)].slice(0, 5);
   return (
     <View style={styles.card} testID={`plan-gate-${task}`}>
       <LinearGradient colors={['rgba(242,196,109,0.22)', 'rgba(255,143,184,0.08)', 'rgba(0,0,0,0)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} pointerEvents="none" />
@@ -59,9 +72,9 @@ export function PlanGate({ task, children }: { task: string; children: React.Rea
       </Text>
       <View style={styles.perks}>
         {perks.map((b) => (
-          <View key={b.key} style={styles.perk}>
+          <View key={b.key} style={styles.perk} testID={b.key === own ? 'plan-gate-this' : undefined}>
             <Icon name={b.icon} size={14} tint={colors.gold} />
-            <Text variant="small" style={styles.flex}>
+            <Text variant={b.key === own ? 'smallStrong' : 'small'} style={styles.flex}>
               {t(b.key, b.params)}
             </Text>
           </View>

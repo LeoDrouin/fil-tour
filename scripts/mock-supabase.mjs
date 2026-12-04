@@ -16,7 +16,6 @@
  */
 
 const DAY = 86_400_000;
-const PRICES = { free: 0, plus: 9.99, gold: 19.99, vip: 29.99 };
 const TASKS = ['replies', 'analyze', 'openers', 'ask', 'dateIdeas', 'transform', 'debrief', 'profileReview'];
 const NAMES = ['Maya', 'Inès', 'Tom', 'Sarah', 'Karim', 'Léa', 'Nico', 'Julie', 'Hugo', 'Chloé', 'Yanis', 'Emma', 'Louis', 'Jade', 'Noah', 'Lina', 'Adam', 'Zoé', 'Sacha', 'Manon'];
 const APPS = ['hinge', 'tinder', 'bumble', 'happn', 'instagram'];
@@ -166,6 +165,39 @@ function effectivePlan(a) {
 }
 
 const sum = (list, f) => list.reduce((s, x) => s + f(x), 0);
+
+/* ------------------------ The AI server's plan rules ------------------------ */
+// Mirrors app/api/ai+api.ts with src/domain/plans.ts and consume_ai_quota
+// (supabase/migrations/0007_trial.sql), so the phone tour sees the same refusals.
+const MIN_PLAN = { transform: 'gold', profileReview: 'gold', debrief: 'gold', ask: 'gold', practice: 'gold', compatibility: 'gold', photoRank: 'vip' };
+const RANK = { free: 0, plus: 1, gold: 2, vip: 3 };
+const PLAN_AI = { free: 2, plus: 50, gold: 100, vip: 400 }; // free: in all (a trial); paid: per day
+
+/**
+ * For an AI request: null when it may go on (and it then counts), or the
+ * refusal to send. Without a signed-in caller (the tour build has no accounts)
+ * every feature stays open and nothing is counted.
+ */
+export function aiGate(req, task) {
+  const a = caller(req);
+  if (!a) return null;
+  const plan = effectivePlan(a);
+  const need = MIN_PLAN[task];
+  if (need && RANK[plan] < RANK[need]) {
+    return { status: 403, error: { code: 'plan_required', message: need === 'vip' ? 'This feature is part of the VIP plan.' : 'This feature is part of the Gold and VIP plans.', retryable: false } };
+  }
+  if (!a.isAdmin) {
+    const quota = PLAN_AI[plan] + (a.aiBonus ?? 0);
+    const used = plan === 'free' ? Object.values(a.aiUsage).reduce((s, n) => s + n, 0) : (a.aiUsage[today()] ?? 0);
+    if (used >= quota) {
+      return plan === 'free'
+        ? { status: 429, error: { code: 'trial_over', message: `You’ve used the free plan’s ${quota} AI requests. A plan brings them back.`, retryable: false } }
+        : { status: 429, error: { code: 'quota_exceeded', message: `You’ve used today’s ${quota} AI requests. They come back tomorrow.`, retryable: false } };
+    }
+  }
+  a.aiUsage[today()] = (a.aiUsage[today()] ?? 0) + 1;
+  return null;
+}
 
 function taskRows(entries) {
   const by = {};
@@ -498,6 +530,8 @@ export function handleSupabase(req, res, raw) {
     const a = [...accounts.values()].find((x) => x.email === String(body.email ?? '').toLowerCase());
     if (!a) return send(res, 404, { ok: false }), true;
     if (body.plan) a.plan = body.plan;
+    // AI requests already used: all on today (so the free trial and today's count both see them).
+    if (typeof body.aiUsed === 'number') a.aiUsage = body.aiUsed > 0 ? { [today()]: body.aiUsed } : {};
     if ('backup' in body && body.backup === null) a.backup = null;
     return send(res, 200, { ok: true }), true;
   }

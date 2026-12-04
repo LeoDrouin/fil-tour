@@ -1,5 +1,6 @@
 # Onboarding right after signing in: the name comes from the account, so
-# the first step has no field. Lands on the home tab.
+# the first step has no field. Lands on the home tab, or with THEN=example
+# on the sample person Maya (then back on the home tab).
 appId: com.fil.app
 ---
 - repeat:
@@ -10,7 +11,17 @@ appId: com.fil.app
 - tapOn:
     id: onb-notif-skip
 - tapOn:
-    id: onb-home
+    id: onb-${THEN || 'home'}
+- runFlow:
+    when:
+      true: ${THEN == 'example'}
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: screen-person
+          timeout: 15000
+      - tapOn:
+          id: nav-back
 - extendedWaitUntil:
     visible:
       id: tab-home

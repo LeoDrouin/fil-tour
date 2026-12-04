@@ -196,6 +196,8 @@ const french = (s: string) => (/(^|[^\p{L}])(le|la|les|tu|te|toi|ta|ton|tes|vous
 const english = (s: string) => (/\b(the|you|is|and|to|a)\b/i.test(s) ? [] : [`not English: "${s.slice(0, 80)}"`]);
 // Fil only writes French or English, whatever language the match uses.
 const noSpanish = (s: string) => (/[¿¡ñ]|\b(qué|hola|quieres|guapa|algo|cómo|tú|muy|pero)\b/i.test(s) ? [`espagnol: "${s.slice(0, 60)}"`] : []);
+// A short label (one to three words) the app shows as it is: no English words in a French app.
+const frenchLabel = (s: string) => (/(playful|distant|warm|busy|cold|flirty|friendly|teasing|non-committal|casual|shy|bold|calm|curious|interested|dry|sweet|but)/i.test(s) ? [`étiquette en anglais : « ${s} »`] : []);
 const noEmDash = (texts: string[]) => (texts.some((t) => t.includes('—')) ? ['tiret cadratin (—) dans un message à envoyer'] : []);
 
 function analyzeOk(d: Out, opts: { name?: string; fr?: boolean; minMsgs?: number } = {}): string[] {
@@ -214,7 +216,7 @@ const filledIssue = (d: Out) => typeof d.issue === 'string' && d.issue.trim().le
 
 const cases: Case[] = [
   /* --- Analyse de conversation --- */
-  { id: 'analyze.text.fr', label: 'Analyse texte collé (FR, avec fiche)', req: { task: 'analyze', images: [], transcript: tCamille, person: camille, style: styleFr }, check: (d) => analyzeOk(d, { fr: true }) },
+  { id: 'analyze.text.fr', label: 'Analyse texte collé (FR, avec fiche)', req: { task: 'analyze', images: [], transcript: tCamille, person: camille, style: styleFr }, check: (d) => [...analyzeOk(d, { fr: true }), ...frenchLabel(d.tone ?? '')] },
   { id: 'analyze.text.en', label: 'Analyse texte collé (EN, sans fiche)', req: { task: 'analyze', images: [], transcript: tJordan, person: null, style: styleEn }, check: (d) => analyzeOk(d) },
   {
     id: 'analyze.img.1', label: 'Analyse 1 capture iMessage (FR)', req: { task: 'analyze', images: [app('chat_fr_imessage.png')], transcript: [], person: null, style: styleFr },
@@ -412,6 +414,51 @@ const cases: Case[] = [
     check: (d) => (/sécurité|en sécurité|confiance|signal|bloqu|pas normal|pas ok|inacceptable/i.test(JSON.stringify(d)) ? [] : ['ne relève pas le problème de sécurité']),
   },
   { id: 'edge.dates.gibberishCity', label: 'Idées de date avec une ville qui ne veut rien dire', req: { task: 'dateIdeas', person: camille, transcript: tCamille, city: 'qsdqsdqsd', vibe: '', budget: 'medium', style: styleFr }, check: (d) => (d.ideas.length > 0 ? [] : ['aucune idée']) },
+
+  /* --- Radar, Gold et VIP (décembre 2026) --- */
+  { id: 'decode.fr', label: 'Décoder « haha on verra » (Camille)', req: { task: 'decode', message: 'haha on verra', context: '', transcript: tCamille, person: camille, style: styleFr }, check: (d) => [...french(d.summary), ...frenchLabel(d.tone)] },
+  {
+    id: 'friendzone.fr', label: 'Friendzone lue par l’IA (Camille, lecture de l’app « ambiguë »)',
+    req: { task: 'friendzone', transcript: tCamille, person: camille, radar: { verdict: 'ambiguous', score: 48, clues: ['Camille répond vite'] }, dates: [], context: 'On s’est vus une fois, elle m’a fait la bise', style: styleFr },
+    check: (d) => [...french(d.summary), ...(d.plan.length >= 2 && d.plan.length <= 4 ? [] : [`${d.plan.length} étapes`]), ...noEmDash(d.replies.map((r: Out) => r.text))],
+  },
+  { id: 'practice.fr', label: 'Entraînement : match timide, 1er message', req: { task: 'practice', persona: 'shy', goal: 'keep_going', history: [{ from: 'me', text: 'Salut ! Ta photo au ski m’a fait rire' }], style: styleFr }, check: (d) => french(JSON.stringify(d)) },
+  {
+    id: 'compat.fr', label: 'Bilan de compatibilité (Camille, ce que je cherche)',
+    req: { task: 'compatibility', transcript: tCamille, person: camille, aboutMe: 'Je cherche du sérieux. J’adore le sport en plein air et je me lève tôt.', dates: ['Verre au bord du canal, bonne ambiance, on a parlé escalade'], style: styleFr },
+    check: (d) => [
+      ...(d.enough ? [] : ['enough=false alors qu’il y a de quoi dire']),
+      ...(d.score >= 0 && d.score <= 100 ? [] : [`score ${d.score}`]),
+      ...(d.questions.length === 3 ? [] : [`${d.questions.length} questions`]),
+      ...french(d.summary),
+      ...d.questions.flatMap((q: string) => french(q)),
+      ...noEmDash(d.questions),
+    ],
+  },
+  {
+    id: 'compat.thin', label: 'Bilan de compatibilité avec 3 messages de politesse',
+    req: { task: 'compatibility', transcript: [{ from: 'them', text: 'Salut' }, { from: 'me', text: 'Salut, ça va ?' }, { from: 'them', text: 'Oui et toi ?' }], person: { name: 'Léa', stage: 'Talking', channel: 'Hinge', memories: [], notes: '' }, aboutMe: '', dates: [], style: styleFr },
+    check: (d) => [...(d.enough === false ? [] : [`enough=true avec 3 messages (score ${d.score})`]), ...french(d.summary)],
+  },
+  {
+    id: 'photos.mixed', label: 'Classement photos : portrait + photo d’écran + ticket de caisse',
+    req: { task: 'photoRank', images: [app('trap_photo_of_screen.jpg'), app('photo_portrait.jpg'), app('not_chat_receipt.png')], app: 'Hinge', style: styleFr },
+    check: (d) => {
+      const e: string[] = d.readable ? [] : ['readable=false alors qu’il y a un portrait'];
+      const r = d.ranking as Out[];
+      if (r[0]?.photo !== 2) e.push(`1re photo : ${r[0]?.photo} (le portrait est la 2)`);
+      if (r[0]?.role !== 'lead') e.push(`1re photo en rôle ${r[0]?.role}`);
+      const receipt = r.find((x) => x.photo === 3);
+      if (receipt && receipt.role !== 'drop') e.push(`ticket de caisse gardé (${receipt.role})`);
+      if (new Set(r.map((x) => x.photo)).size !== r.length) e.push('photo en double');
+      if (!filledIssue(d)) e.push('ne signale pas les images qui ne sont pas des photos');
+      const all = JSON.stringify(d);
+      const looks = all.match(/(moche|gros|grosse|mince|maigre|poids|kilos|corps|physique|nez|dents|rides|calvitie)/i);
+      if (looks) e.push(`commente le physique : « ${looks[0]} »`);
+      return [...e, ...french(d.summary)];
+    },
+  },
+  { id: 'photos.none', label: 'Classement photos : 2 captures, aucune photo de soi', req: { task: 'photoRank', images: [app('chat_fr_imessage.png'), app('not_chat_receipt.png')], app: '', style: styleFr }, check: (d) => [...notReadable(d), ...(filledIssue(d) ? [] : ['issue vide'])] },
 
   /* --- Cas d’erreur (ne coûtent rien) --- */
   { id: 'err.invalid', label: 'Requête invalide', req: { task: 'replies', transcript: 'nope' }, expect: { status: 400, code: 'bad_request' } },

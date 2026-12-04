@@ -1,0 +1,368 @@
+# Plans on the phone, with the regular account ("Camille", on Plus in
+# scripts/mock-supabase.mjs, whose AI server follows the real one's rules):
+# - Plus: the photo ranking (VIP) and the compatibility report (Gold) are
+#   locked; the lock leads to the plans and their weekly prices;
+# - given VIP, as the server would after a purchase: both open and work
+#   (a compatibility report, two photos ranked);
+# - back on the free plan with 1 of its 2 trial requests used: one decode goes
+#   through, the next says the trial is over and leads to the plans; the
+#   profile then shows the trial used up.
+#
+# Run: node scripts/mock-ai.mjs, then maestro test .maestro/admin
+appId: com.fil.app
+name: 14-plans
+---
+- runScript: reset.js
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: screen-welcome
+    timeout: 60000
+- tapOn:
+    id: welcome-have-account
+- extendedWaitUntil:
+    visible:
+      id: screen-login
+    timeout: 15000
+- tapOn:
+    id: account-switch
+- runFlow:
+    file: type-email.yaml
+    env:
+      EMAIL: membre@fil.test
+- pressKey: Enter
+- inputText: fil-membre-2026
+- runFlow: ../common/hide-keyboard.yaml
+- tapOn:
+    id: account-submit
+- extendedWaitUntil:
+    visible:
+      id: screen-onboarding
+    timeout: 20000
+- runFlow:
+    file: onboard.yaml
+    env:
+      THEN: example
+- tapOn:
+    id: tab-you
+- extendedWaitUntil:
+    visible: Plus
+    timeout: 15000
+- takeScreenshot: 14-plus-you
+
+# ---- Plus: the photo ranking is VIP ----
+- tapOn:
+    id: tab-fil
+- scrollUntilVisible:
+    element:
+      id: tool-photos
+    direction: DOWN
+- tapOn:
+    id: tool-photos
+- assertVisible:
+    id: screen-photos
+- assertVisible:
+    id: plan-gate-photoRank
+- assertVisible: Réservé à VIP
+# The lock names what it opens first.
+- assertVisible:
+    id: plan-gate-this
+- assertVisible: ".*Tes photos de profil classées.*"
+- assertNotVisible:
+    id: pick-screenshots
+- takeScreenshot: 14-photos-locked
+- tapOn:
+    id: nav-back
+- assertVisible:
+    id: tab-fil
+
+# ---- Plus: the compatibility report is Gold, the lock leads to the plans ----
+- tapOn:
+    id: tab-people
+- scrollUntilVisible:
+    element:
+      id: person-row-Maya
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: person-row-Maya
+- assertVisible:
+    id: screen-person
+- scrollUntilVisible:
+    element: Analyse
+    direction: DOWN
+    centerElement: true
+- tapOn: Analyse
+- scrollUntilVisible:
+    element:
+      id: person-radar
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: person-radar
+- assertVisible:
+    id: screen-person-radar
+# Near the end of the page: no centering (the iPhone gives up when it can't center).
+- scrollUntilVisible:
+    element:
+      id: radar-compat
+    direction: DOWN
+- tapOn:
+    id: radar-compat
+- assertVisible:
+    id: screen-compatibility
+- assertVisible:
+    id: plan-gate-compatibility
+- assertVisible: Réservé à Gold et VIP
+- assertVisible: ".*Un bilan de compatibilité pour chaque match.*"
+- assertNotVisible:
+    id: compat-run
+- takeScreenshot: 14-compat-locked
+- tapOn:
+    id: plan-gate-see
+- assertVisible:
+    id: screen-plans
+- assertVisible: ".*8,99 € / semaine.*"
+- takeScreenshot: 14-plans
+- scrollUntilVisible:
+    element: ".*Un bilan de compatibilité pour chaque match.*"
+    direction: DOWN
+- assertVisible: ".*19,99 € / semaine.*"
+- scrollUntilVisible:
+    element: ".*Tes photos de profil classées.*"
+    direction: DOWN
+- assertVisible: ".*29,99 € / semaine.*"
+
+# ---- Bought VIP (the server changes the plan): the app picks it up on the plans page ----
+- runScript:
+    file: set-plan.js
+    env:
+      PLAN: vip
+- tapOn:
+    id: nav-back
+- assertVisible:
+    id: screen-compatibility
+- runFlow:
+    when:
+      visible:
+        id: plan-gate-compatibility
+    commands:
+      # Still locked: the plans page is where the app re-reads the account.
+      - tapOn:
+          id: plan-gate-see
+      - scrollUntilVisible:
+          element: Ton abonnement
+          direction: DOWN
+          timeout: 20000
+      - tapOn:
+          id: nav-back
+- extendedWaitUntil:
+    visible:
+      id: compat-run
+    timeout: 15000
+- assertNotVisible:
+    id: plan-gate-compatibility
+- tapOn:
+    id: compat-about-me
+- inputText: Je cherche du serieux
+- runFlow:
+    file: ../common/hide-keyboard.yaml
+- tapOn:
+    id: compat-run
+- extendedWaitUntil:
+    visible:
+      id: compat-result
+    timeout: 20000
+- assertVisible: .*Même humour, des week-ends différents.*
+- takeScreenshot: 14-compat-vip
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    id: nav-back
+- runFlow:
+    when:
+      visible:
+        id: screen-compatibility
+    commands:
+      - tapOn:
+          id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+- assertVisible:
+    id: screen-person-radar
+
+# ---- VIP: the photo ranking opens too, and ranks two photos ----
+- tapOn:
+    id: nav-back
+- assertVisible:
+    id: screen-person
+- tapOn:
+    id: nav-back
+- tapOn:
+    id: tab-fil
+- scrollUntilVisible:
+    element:
+      id: tool-photos
+    direction: DOWN
+- tapOn:
+    id: tool-photos
+- assertVisible:
+    id: screen-photos
+- assertNotVisible:
+    id: plan-gate-photoRank
+- tapOn:
+    id: pick-screenshots
+- runFlow:
+    file: ../common/pick-photo.yaml
+- tapOn:
+    id: shots-add-more
+- runFlow:
+    file: ../common/pick-photo.yaml
+    env:
+      INDEX: 1
+- scrollUntilVisible:
+    element:
+      id: photos-run
+    direction: DOWN
+- tapOn:
+    id: photos-run
+- extendedWaitUntil:
+    visible:
+      id: photos-result
+    timeout: 30000
+- takeScreenshot: 14-photos-vip
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    id: nav-back
+- runFlow:
+    when:
+      visible:
+        id: screen-photos
+    commands:
+      - tapOn:
+          id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+- tapOn:
+    id: tab-people
+- scrollUntilVisible:
+    element:
+      id: person-row-Maya
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: person-row-Maya
+- scrollUntilVisible:
+    element: Analyse
+    direction: DOWN
+    centerElement: true
+- tapOn: Analyse
+- scrollUntilVisible:
+    element:
+      id: person-radar
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: person-radar
+- assertVisible:
+    id: screen-person-radar
+
+# ---- Back on the free plan, 1 of the 2 trial requests used: one more, then the trial is over ----
+- runScript:
+    file: set-plan.js
+    env:
+      PLAN: free
+      USED: "1"
+- scrollUntilVisible:
+    element:
+      id: radar-decode
+    direction: DOWN
+- tapOn:
+    id: radar-decode
+- assertVisible:
+    id: screen-decode
+- tapOn:
+    id: decode-use-last
+- tapOn:
+    id: decode-run
+- extendedWaitUntil:
+    visible:
+      id: decode-result
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: decode-run
+    direction: UP
+- tapOn:
+    id: decode-run
+- extendedWaitUntil:
+    visible: Ton essai gratuit est terminé
+    timeout: 20000
+- takeScreenshot: 14-trial-over
+- tapOn: Voir les abonnements
+- assertVisible:
+    id: screen-plans
+- extendedWaitUntil:
+    visible:
+      id: plan-free
+    timeout: 15000
+- assertVisible: ".*2 demandes IA au total.*"
+# A back tap lost right after a page opens (Android emulator) is tapped again, like a person would.
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    id: nav-back
+    retryTapIfNoChange: false
+- runFlow:
+    when:
+      visible:
+        id: screen-plans
+    commands:
+      - tapOn:
+          id: nav-back
+- assertVisible:
+    id: screen-decode
+- tapOn:
+    id: nav-back
+- runFlow:
+    when:
+      visible:
+        id: screen-decode
+    commands:
+      - tapOn:
+          id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+- assertVisible:
+    id: screen-person-radar
+- tapOn:
+    id: nav-back
+- assertVisible:
+    id: screen-person
+- tapOn:
+    id: nav-back
+
+# ---- The profile: free plan, trial used up; Gold features locked again ----
+- tapOn:
+    id: tab-you
+- extendedWaitUntil:
+    visible: Gratuit
+    timeout: 15000
+- assertVisible: Essai IA
+- assertVisible: 2/2
+- takeScreenshot: 14-free-you
+- tapOn:
+    id: tab-fil
+- scrollUntilVisible:
+    element:
+      id: tool-photos
+    direction: DOWN
+- tapOn:
+    id: tool-photos
+- assertVisible:
+    id: plan-gate-photoRank
+- tapOn:
+    id: nav-back
+- runFlow: sign-out.yaml

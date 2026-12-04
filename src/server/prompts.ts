@@ -240,7 +240,7 @@ Write your whole answer, suggestions and remember in the app language given abov
       const name = req.person?.name ?? '';
       return `Task: the user received this message${name ? ` from ${name}` : ''} and wants to know what it might mean. Decode it.
 - summary: one or two sentences with the most likely reading, hedged ("it looks like", "probably").
-- tone: one to three words for its tone (for example "playful", "distant", "warm but busy").
+- tone: one to three words for its tone, shown as a label, so in the app language (for example "taquin", "distant", "chaleureux mais occupé" in French; "playful", "distant", "warm but busy" in English).
 - ambiguity: 0 to 100, how open to interpretation the message is (0 = crystal clear).
 - readings: 2 to 4 possible meanings, most likely first, each with a likelihood (likely, possible, unlikely) and a short "why" that points at the words, the timing or the context.
 - replies: three messages the user could send back (safe, playful, bold), each with a one-sentence "why", following the rules for writing messages.

@@ -3,5 +3,6 @@
 # Run: maestro test .maestro/admin
 flows:
   - 13-*
+  - 14-*
 executionOrder:
   continueOnFailure: true

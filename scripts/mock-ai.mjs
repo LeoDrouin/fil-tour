@@ -11,10 +11,12 @@
  * Answers match src/services/ai/schemas.ts (the app checks them again).
  *
  * It also stands in for Supabase (sign-in, profile, admin space) for the
- * "accounts" tour: see scripts/mock-supabase.mjs.
+ * "accounts" tour: see scripts/mock-supabase.mjs. Signed in, AI requests follow
+ * the real server's rules: Gold and VIP features, the free plan's 2-request
+ * trial, paid plans' daily quotas.
  */
 import http from 'node:http';
-import { handleSupabase } from './mock-supabase.mjs';
+import { aiGate, handleSupabase } from './mock-supabase.mjs';
 
 const PORT = Number(process.argv[2] ?? process.env.PORT ?? 8787);
 const DELAY_MS = Number(process.env.MOCK_AI_DELAY_MS ?? 700);
@@ -204,6 +206,12 @@ const server = http.createServer((req, res) => {
       body = JSON.parse(raw);
     } catch {
       return send(res, 400, { ok: false, error: { code: 'bad_request', message: 'That request could not be read.', retryable: false } });
+    }
+    // Signed in (the "accounts" tour): the real server's plan rules and quotas.
+    const refused = aiGate(req, body?.task);
+    if (refused) {
+      console.log(new Date().toISOString(), body?.task, refused.error.code);
+      return setTimeout(() => send(res, refused.status, { ok: false, error: refused.error }), DELAY_MS);
     }
     const make = ANSWERS[body?.task];
     const data = make ? make(body) : null;
