@@ -15,6 +15,8 @@
  * its date, the admin can't be suspended or deleted.
  */
 
+import nacl from 'tweetnacl';
+
 const DAY = 86_400_000;
 const TASKS = ['replies', 'analyze', 'openers', 'ask', 'dateIdeas', 'transform', 'debrief', 'profileReview'];
 const NAMES = ['Maya', 'Inès', 'Tom', 'Sarah', 'Karim', 'Léa', 'Nico', 'Julie', 'Hugo', 'Chloé', 'Yanis', 'Emma', 'Louis', 'Jade', 'Noah', 'Lina', 'Adam', 'Zoé', 'Sacha', 'Manon'];
@@ -40,6 +42,9 @@ function addAccount(a) {
     plan: 'free',
     planUntil: null,
     aiBonus: 0,
+    credits: 0,
+    referralCode: null,
+    referredBy: null,
     isAdmin: false,
     banned: false,
     note: null,
@@ -156,6 +161,36 @@ function caller(req) {
   return a && !a.banned ? a : null;
 }
 
+/* ----------------------------- Keyboard keys ----------------------------- */
+// Like app/api/keyboard+api.ts: the signed-in app gets a key for the Fil keyboard.
+const keyboardKeys = new Map(); // key -> account id
+
+/** A new key for the caller's keyboard (null signed out); the one before stops working. */
+export function keyboardKey(req) {
+  const a = caller(req);
+  if (!a) return null;
+  for (const [k, id] of keyboardKeys) if (id === a.id) keyboardKeys.delete(k);
+  const key = `fk_mock_${a.id}_${Math.random().toString(36).slice(2, 10)}`;
+  keyboardKeys.set(key, a.id);
+  return key;
+}
+
+/** Turns the caller's keyboard key off (keyboard disconnected, signing out). */
+export function revokeKeyboardKey(req) {
+  const a = caller(req);
+  if (a) for (const [k, id] of keyboardKeys) if (id === a.id) keyboardKeys.delete(k);
+}
+
+/** The account behind a request: its sign-in, or the keyboard's key. */
+function aiCaller(req) {
+  const key = req.headers['x-fil-keyboard'];
+  if (key !== undefined) {
+    const a = keyboardKeys.has(key) ? accounts.get(keyboardKeys.get(key)) : undefined;
+    return a && !a.banned ? a : null;
+  }
+  return caller(req);
+}
+
 /* ------------------------------- Figures -------------------------------- */
 
 function effectivePlan(a) {
@@ -179,7 +214,11 @@ const PLAN_AI = { free: 2, plus: 50, gold: 100, vip: 400 }; // free: in all (a t
  * every feature stays open and nothing is counted.
  */
 export function aiGate(req, task) {
-  const a = caller(req);
+  const a = aiCaller(req);
+  // A keyboard key that isn't (or no longer) valid, while accounts are in use.
+  if (!a && req.headers['x-fil-keyboard'] && keyboardKeys.size > 0) {
+    return { status: 401, error: { code: 'auth_required', message: 'Open Fil and turn the keyboard on again.', retryable: false } };
+  }
   if (!a) return null;
   const plan = effectivePlan(a);
   const need = MIN_PLAN[task];
@@ -189,6 +228,12 @@ export function aiGate(req, task) {
   if (!a.isAdmin) {
     const quota = PLAN_AI[plan] + (a.aiBonus ?? 0);
     const used = plan === 'free' ? Object.values(a.aiUsage).reduce((s, n) => s + n, 0) : (a.aiUsage[today()] ?? 0);
+    // Out of the plan's requests: a credit pays for this one (0008_growth.sql).
+    if (used >= quota && a.credits > 0) {
+      a.credits--;
+      a.aiUsage[today()] = (a.aiUsage[today()] ?? 0) + 1;
+      return null;
+    }
     if (used >= quota) {
       return plan === 'free'
         ? { status: 429, error: { code: 'trial_over', message: `You’ve used the free plan’s ${quota} AI requests. A plan brings them back.`, retryable: false } }
@@ -443,6 +488,86 @@ function syncPush(me, args) {
   return rev;
 }
 
+/* ------------------------- Referrals and polls ------------------------- */
+// Same rules as supabase/migrations/0008_growth.sql.
+const REFERRAL_CREDITS = 3;
+
+function myReferral(me) {
+  if (!me) throw new RpcError('28000', 'not_signed_in');
+  if (!me.referralCode) {
+    const letters = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+    // The tour's member always gets the same code, so a flow can type it.
+    me.referralCode = me.email === 'membre@fil.test' ? 'CAMI23' : Array.from({ length: 6 }, () => letters[Math.floor(Math.random() * letters.length)]).join('');
+  }
+  const invited = [...accounts.values()].filter((x) => x.referredBy === me.id).length;
+  const canClaim = !me.referredBy && Date.now() - Date.parse(me.createdAt) < 7 * DAY;
+  return [{ code: me.referralCode, invited, credits: me.credits, can_claim: canClaim }];
+}
+
+function claimReferral(me, code) {
+  if (!me) throw new RpcError('28000', 'not_signed_in');
+  if (me.referredBy) return 'already';
+  if (Date.now() - Date.parse(me.createdAt) >= 7 * DAY) return 'too_late';
+  const clean = String(code ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const owner = [...accounts.values()].find((x) => x.referralCode && x.referralCode === clean);
+  if (!owner) return 'not_found';
+  if (owner.id === me.id || owner.referredBy === me.id) return 'own';
+  me.referredBy = owner.id;
+  me.credits += REFERRAL_CREDITS;
+  if ([...accounts.values()].filter((x) => x.referredBy === owner.id).length <= 20) owner.credits += REFERRAL_CREDITS;
+  return 'ok';
+}
+
+const polls = new Map();
+
+// Two friends' polls already there, so the tour can open the vote page by link
+// (fil://vote/<id>?k=<key>): its key is fixed, like one a friend would have sent.
+export const TOUR_POLL_KEY = Buffer.from(Array.from({ length: 32 }, (_, i) => (i * 7 + 3) % 256)).toString('base64url');
+function seedPolls() {
+  polls.clear();
+  const key = Buffer.from(TOUR_POLL_KEY, 'base64url');
+  const sealed = (content) => {
+    const nonce = nacl.randomBytes(24);
+    const box = nacl.secretbox(new TextEncoder().encode(JSON.stringify(content)), nonce, new Uint8Array(key));
+    return { ciphertext: Buffer.from(box).toString('base64'), nonce: Buffer.from(nonce).toString('base64') };
+  };
+  const options = ['Rien de prévu, et toi ? 😏', 'Je bosse, désolé', 'Un concert ! Tu viens ?'];
+  const open = sealed({ v: 1, context: 'Tu fais quoi samedi soir ?', options, lang: 'fr' });
+  polls.set('tour-poll-open', { owner: 'u-admin', ...open, options: 3, expiresAt: Date.now() + 48 * 3600_000, votes: new Map([['ami-1', 0], ['ami-2', 2]]) });
+  const closed = sealed({ v: 1, context: 'On se voit quand ?', options: ['Ce soir', 'Demain'], lang: 'fr' });
+  polls.set('tour-poll-closed', { owner: 'u-admin', ...closed, options: 2, expiresAt: Date.now() - 3600_000, votes: new Map([['ami-1', 1]]) });
+}
+seedPolls();
+function createPoll(me, args) {
+  if (!me) throw new RpcError('28000', 'not_signed_in');
+  const options = Number(args.p_options);
+  if (!(options >= 2 && options <= 4)) throw new RpcError('22023', 'bad_options');
+  const id = `${Math.random().toString(16).slice(2, 10)}-0000-4000-8000-${Date.now().toString(16).padStart(12, '0').slice(-12)}`;
+  polls.set(id, { owner: me.id, ciphertext: args.p_ciphertext, nonce: args.p_nonce, options, expiresAt: Date.now() + 48 * 3600_000, votes: new Map() });
+  return id;
+}
+function pollJson(id) {
+  const p = polls.get(id);
+  if (!p) return null;
+  const counts = Array.from({ length: p.options }, (_, i) => [...p.votes.values()].filter((c) => c === i).length);
+  return { ciphertext: p.ciphertext, nonce: p.nonce, options: p.options, expiresAt: new Date(p.expiresAt).toISOString(), open: p.expiresAt > Date.now(), counts };
+}
+function votePoll(args) {
+  const p = polls.get(args.p_id);
+  if (!p) throw new RpcError('P0002', 'not_found');
+  if (p.expiresAt <= Date.now()) throw new RpcError('55000', 'closed');
+  const choice = Number(args.p_choice);
+  if (!(choice >= 0 && choice < p.options)) throw new RpcError('22023', 'bad_choice');
+  p.votes.set(String(args.p_voter), choice);
+  return pollJson(args.p_id);
+}
+function deletePoll(me, id) {
+  const p = polls.get(id);
+  if (!p || !me || p.owner !== me.id) return false;
+  polls.delete(id);
+  return true;
+}
+
 function rpc(fn, args, me) {
   if (fn === 'touch_activity') {
     if (me) {
@@ -462,6 +587,12 @@ function rpc(fn, args, me) {
     return null;
   }
   if (fn === 'caller_is_admin') return !!me?.isAdmin;
+  if (fn === 'my_referral') return myReferral(me);
+  if (fn === 'claim_referral') return claimReferral(me, args.p_code);
+  if (fn === 'create_poll') return createPoll(me, args);
+  if (fn === 'get_poll') return pollJson(args.p_id);
+  if (fn === 'vote_poll') return votePoll(args);
+  if (fn === 'delete_poll') return deletePoll(me, args.p_id);
   if (fn === 'sync_push') return syncPush(me, args);
   if (!fn.startsWith('admin_')) throw new RpcError('PGRST202', `Could not find the function public.${fn}`);
   if (!me?.isAdmin) throw new RpcError('42501', 'not_admin');
@@ -494,7 +625,7 @@ function rpc(fn, args, me) {
 /* --------------------------------- REST --------------------------------- */
 
 function profileRow(a, select) {
-  const full = { id: a.id, plan: a.plan, username: a.username, email: a.email, is_admin: a.isAdmin, plan_until: a.planUntil, ai_bonus: a.aiBonus, created_at: a.createdAt };
+  const full = { id: a.id, plan: a.plan, username: a.username, email: a.email, is_admin: a.isAdmin, plan_until: a.planUntil, ai_bonus: a.aiBonus, ai_credits: a.credits, created_at: a.createdAt };
   if (!select || select === '*') return full;
   return Object.fromEntries(select.split(',').map((c) => c.trim()).filter(Boolean).map((c) => [c, full[c] ?? null]));
 }
@@ -533,11 +664,19 @@ export function handleSupabase(req, res, raw) {
     // AI requests already used: all on today (so the free trial and today's count both see them).
     if (typeof body.aiUsed === 'number') a.aiUsage = body.aiUsed > 0 ? { [today()]: body.aiUsed } : {};
     if ('backup' in body && body.backup === null) a.backup = null;
+    if (typeof body.credits === 'number') a.credits = body.credits;
+    // A poll's votes, as friends would add them (the tour can't open a second phone).
+    if (body.pollVotes && typeof body.pollVotes === 'object') {
+      const p = [...polls.values()].at(-1);
+      if (p) Object.entries(body.pollVotes).forEach(([voter, choice]) => p.votes.set(voter, Number(choice)));
+    }
     return send(res, 200, { ok: true }), true;
   }
   if (p === '/__mock/reset') {
     seedAccounts();
     tokens.clear();
+    keyboardKeys.clear();
+    seedPolls();
     return send(res, 200, { ok: true }), true;
   }
 

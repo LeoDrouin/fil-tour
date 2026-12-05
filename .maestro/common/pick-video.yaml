@@ -1,0 +1,18 @@
+# Picks the screen recording in the phone's own picker (the test video in
+# .maestro/media was added to the library before the tour; the picker shows
+# videos only).
+appId: com.fil.app
+---
+- extendedWaitUntil:
+    visible: "Video(,| taken).*"
+    timeout: 60000
+- tapOn:
+    text: "Video(,| taken).*"
+# Some pickers wait for a confirm button.
+- runFlow:
+    when:
+      visible: Add|Done|Ajouter|OK|Choose|Choisir
+    commands:
+      - tapOn: Add|Done|Ajouter|OK|Choose|Choisir
+- waitForAnimationToEnd:
+    timeout: 4000

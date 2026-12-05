@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["FilKeyboardModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.filkeyboard.FilKeyboardModule"]
+  }
+}

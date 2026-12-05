@@ -11,7 +11,8 @@ export function useNotificationSync(): void {
   const { readings, now } = useReadings();
   const dates = useDatesStore((s) => s.dates);
   const prefs = useProfileStore((s) => s.profile.notifications);
-  const plan = useMemo(() => planNotifications(readings, dates, prefs, now), [readings, dates, prefs, now]);
+  const contactName = useProfileStore((s) => s.profile.trustedContact?.name);
+  const plan = useMemo(() => planNotifications(readings, dates, prefs, now, contactName), [readings, dates, prefs, now, contactName]);
   const planRef = useRef(plan);
   planRef.current = plan;
 
@@ -19,16 +20,19 @@ export function useNotificationSync(): void {
   const signature = plan.map((p) => `${p.id}@${p.at.getTime()}`).join('|');
   useEffect(() => {
     const t = setTimeout(() => {
-      if (!prefs.enabled) void cancelAllNotifications();
+      // Notifications off: only date mode's, which the user turned on for a date in progress.
+      if (!prefs.enabled && planRef.current.length === 0) void cancelAllNotifications();
       else void syncNotifications(planRef.current);
     }, 1500);
     return () => clearTimeout(t);
   }, [signature, prefs.enabled]);
 
-  // Always flush when the app goes to the background.
+  // Always flush when the app goes to the background; and again on coming back,
+  // so a permission turned on in the settings meanwhile (exact times on Android)
+  // applies to what is already scheduled.
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => {
-      if (s === 'background' && prefs.enabled) void syncNotifications(planRef.current);
+      if ((s === 'background' || s === 'active') && (prefs.enabled || planRef.current.length > 0)) void syncNotifications(planRef.current);
     });
     return () => sub.remove();
   }, [prefs.enabled]);

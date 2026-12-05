@@ -1,5 +1,7 @@
 import { buildUserPrompt, SYSTEM_PROMPT } from '../prompts';
 import { handleAIRequest, isComplete, rateLimited } from '../fil';
+import { AIRequestSchema } from '@/services/ai/schemas';
+import { SAMPLE_AI_REQUESTS } from '@/domain/testing/aiRequests';
 
 // jest.mock calls are hoisted above imports, so the handler uses this mock.
 
@@ -129,6 +131,26 @@ describe('prompts', () => {
     expect(p).toContain('suggests meeting in person');
     expect(p).toContain('mention Thursday');
     expect(p).toContain('Maya: I love sushi');
+  });
+
+  it('tells Fil when the pictures come from a screen recording, and only then', () => {
+    const style = { humor: 0.5, flirt: 0.5, directness: 0.5, length: 'short', emoji: 'light', tone: 'warm', favoriteStyle: null, objective: 'relationship', language: 'fr' } as const;
+    const image = { mediaType: 'image/jpeg', data: '/9j/x' } as const;
+    const video = buildUserPrompt({ task: 'analyze', images: [image, image, image], video: true, transcript: [], person: null, style });
+    expect(video).toContain('from 3 pictures taken in order from a screen recording');
+    expect(video).toContain('a later picture can show earlier messages');
+    const shots = buildUserPrompt({ task: 'analyze', images: [image, image], transcript: [], person: null, style });
+    expect(shots).toContain('from 2 screenshot(s), in order');
+    expect(shots).not.toContain('screen recording');
+  });
+
+  it('an analysis reads up to 10 pictures (a screen recording); other tasks still 6', () => {
+    const images = (n: number) => Array.from({ length: n }, () => ({ mediaType: 'image/jpeg', data: '/9j/fake-image-data-0000' }));
+    const ok = (task: 'analyze' | 'openers', n: number) => AIRequestSchema.safeParse({ ...SAMPLE_AI_REQUESTS[task], images: images(n), ...(task === 'analyze' ? { video: true } : {}) }).success;
+    expect(ok('analyze', 10)).toBe(true);
+    expect(ok('analyze', 11)).toBe(false);
+    expect(ok('openers', 6)).toBe(true);
+    expect(ok('openers', 7)).toBe(false);
   });
 
   it('keeps the system prompt free of certainty about feelings', () => {

@@ -1,0 +1,330 @@
+# Date mode: a date planned with Maya, then its safety screen. The trusted
+# contact (a wrong number refused, then a right one), date mode on (the
+# notification permission asked), "all good, ask me later", the topics and
+# "other ideas", the exit excuse (on Android its notification really rings a
+# minute later), the SOS (Messages opens with the contact; on the iPhone
+# simulator, which has no Messages, the share sheet), the call, and "I'm home",
+# which ends it and texts the contact.
+appId: com.fil.app
+name: 14-date-mode
+---
+- runFlow:
+    file: ../common/start.yaml
+    env:
+      THEN: example
+
+# ---- A date with Maya tomorrow ----
+- tapOn:
+    id: qa-date
+- assertVisible:
+    id: screen-plan-date
+- tapOn: Demain
+- scrollUntilVisible:
+    element: Un verre
+    direction: DOWN
+    centerElement: true
+- tapOn: Un verre
+- scrollUntilVisible:
+    element:
+      id: date-save
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: date-save
+- runFlow:
+    file: ../common/celebration.yaml
+- extendedWaitUntil:
+    visible:
+      id: screen-date
+    timeout: 10000
+
+# ---- Into date mode ----
+- scrollUntilVisible:
+    element:
+      id: date-mode
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: date-mode
+- extendedWaitUntil:
+    visible:
+      id: screen-date-live
+    timeout: 10000
+- takeScreenshot: 14-date-mode-intro
+
+# ---- The trusted contact: a wrong number first ----
+- scrollUntilVisible:
+    element:
+      id: contact-name
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: contact-name
+- inputText: Sam
+- tapOn:
+    id: contact-phone
+- inputText: "12"
+- runFlow: ../common/hide-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: contact-save
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: contact-save
+- assertVisible: Ce numéro ne semble pas valide.
+- tapOn:
+    id: contact-phone
+- eraseText: 10
+- inputText: "0612345678"
+- runFlow: ../common/hide-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: contact-save
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: contact-save
+- assertVisible:
+    id: contact-card
+- assertVisible: .*Sam.*
+- takeScreenshot: 14-date-mode-contact
+
+# ---- On ----
+- scrollUntilVisible:
+    element:
+      id: live-start
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: live-start
+# The phone may ask for notifications (skipped at onboarding): its own dialog,
+# not Fil's (whose button also reads "Autoriser").
+- waitForAnimationToEnd:
+    timeout: 2000
+- runFlow:
+    when:
+      visible: "Allow|Autoriser|ALLOW|AUTORISER"
+      notVisible:
+        id: confirm-accept
+    commands:
+      - tapOn: "Allow|Autoriser|ALLOW|AUTORISER"
+# Android: on-time reminders need "Alarms & reminders": Fil explains, then
+# opens Fil's switch in the settings; turned on, back in Fil.
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow:
+    when:
+      visible:
+        id: confirm-accept
+    commands:
+      - takeScreenshot: 14-date-mode-exact-ask
+      - tapOn:
+          id: confirm-accept
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: 14-date-mode-exact-settings
+      - tapOn: ".*(Autoriser la définition|Allow setting alarms|Alarmes et rappels|Alarms & reminders).*"
+      - waitForAnimationToEnd:
+          timeout: 2000
+      - back
+- extendedWaitUntil:
+    visible:
+      id: live-status
+    timeout: 10000
+- assertNotVisible:
+    id: live-exact-warning
+- takeScreenshot: 14-date-mode-on
+
+# ---- All good, ask me later ----
+- tapOn:
+    id: live-snooze-60
+- assertVisible: .*Prochain point à.*
+- assertVisible:
+    id: live-next
+
+# ---- Topics for a quiet moment ----
+- scrollUntilVisible:
+    element:
+      id: live-topics
+    direction: DOWN
+    centerElement: true
+- scrollUntilVisible:
+    element: Autres idées
+    direction: UP
+    centerElement: true
+- tapOn: Autres idées
+- takeScreenshot: 14-date-mode-topics
+
+# ---- The exit excuse ----
+- scrollUntilVisible:
+    element:
+      id: live-excuse
+    direction: UP
+    centerElement: true
+- tapOn:
+    id: live-excuse
+- assertVisible: .*Elle arrive dans une minute.*
+# It rings for real a minute later: the call-me message from "Sam".
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible: .*Appelle-moi dès que tu peux.*
+          timeout: 90000
+      - takeScreenshot: 14-date-mode-excuse-rings
+      - waitForAnimationToEnd:
+          timeout: 6000
+
+# ---- SOS: Messages with Sam's number and where I am ----
+- scrollUntilVisible:
+    element:
+      id: live-sos
+    direction: UP
+    centerElement: true
+- tapOn:
+    id: live-sos
+# Location, while the app is open only.
+- runFlow:
+    when:
+      visible: ".*(While using|Lorsque vous utilisez|Pendant l'utilisation|Only this time|Uniquement cette fois|Allow While Using App|Autoriser lorsque l’app est active).*"
+    commands:
+      - tapOn: ".*(While using|Lorsque vous utilisez|Pendant l'utilisation|Allow While Using App|Autoriser lorsque l’app est active).*"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      # Messages opens (after a few seconds at most looking for the position),
+      # with the message and the map link written, Sam's number as recipient.
+      - extendedWaitUntil:
+          notVisible:
+            id: screen-date-live
+          timeout: 15000
+      - extendedWaitUntil:
+          visible: ".*maps.google.com.*"
+          timeout: 10000
+      - takeScreenshot: 14-date-mode-sos-sms
+      - back
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - runFlow:
+          when:
+            notVisible:
+              id: screen-date-live
+          commands:
+            - back
+            - waitForAnimationToEnd:
+                timeout: 3000
+      - runFlow:
+          when:
+            notVisible:
+              id: screen-date-live
+          commands:
+            - launchApp:
+                stopApp: false
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow: ../common/share-sheet.yaml
+- extendedWaitUntil:
+    visible:
+      id: screen-date-live
+    timeout: 10000
+
+# ---- Call Sam: the dialer opens with the number (nothing is dialled) ----
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: live-call
+          direction: DOWN
+          centerElement: true
+      - tapOn:
+          id: live-call
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: 14-date-mode-call
+      - back
+      - runFlow:
+          when:
+            notVisible:
+              id: screen-date-live
+          commands:
+            - launchApp:
+                stopApp: false
+      - extendedWaitUntil:
+          visible:
+            id: screen-date-live
+          timeout: 10000
+
+# ---- Leaving and coming back: still on ----
+- tapOn:
+    id: nav-back
+- extendedWaitUntil:
+    visible:
+      id: date-mode-banner
+    timeout: 10000
+- takeScreenshot: 14-date-mode-banner
+- tapOn:
+    id: date-mode-banner
+- extendedWaitUntil:
+    visible:
+      id: live-status
+    timeout: 10000
+
+# ---- Home: date mode ends, Sam gets the message ----
+- scrollUntilVisible:
+    element:
+      id: live-home
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: live-home
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      # Messages again, with "I'm home" for Sam.
+      - extendedWaitUntil:
+          notVisible:
+            id: screen-date-live
+          timeout: 10000
+      - takeScreenshot: 14-date-mode-home-sms
+      - back
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - runFlow:
+          when:
+            notVisible:
+              id: screen-date
+          commands:
+            - back
+      - runFlow:
+          when:
+            notVisible:
+              id: screen-date
+          commands:
+            - back
+      - runFlow:
+          when:
+            notVisible:
+              id: screen-date
+          commands:
+            - launchApp:
+                stopApp: false
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow: ../common/share-sheet.yaml
+- extendedWaitUntil:
+    visible:
+      id: screen-date
+    timeout: 10000
+- assertNotVisible:
+    id: date-mode-banner
+- takeScreenshot: 14-date-mode-ended

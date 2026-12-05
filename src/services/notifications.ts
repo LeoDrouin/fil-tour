@@ -68,14 +68,18 @@ function scheduleWeb(plan: PlannedNotification[]): void {
 
 let configured = false;
 
+/** Date mode's notifications: they must be noticed (a banner and a sound, even with Fil open). */
+const SAFETY_CHANNEL = 'fil-safety';
+const isSafety = (kind: string | undefined) => kind === 'safety_live' || kind === 'safety_check';
+
 export function configureNotifications(): void {
   if (!native || configured) return;
   configured = true;
   Notifications.setNotificationHandler({
-    handleNotification: async () => ({
+    handleNotification: async (notification) => ({
       shouldShowBanner: true,
       shouldShowList: true,
-      shouldPlaySound: false,
+      shouldPlaySound: isSafety((notification.request.content.data as { kind?: string } | undefined)?.kind),
       shouldSetBadge: false,
     }),
   });
@@ -83,6 +87,15 @@ export function configureNotifications(): void {
     Notifications.setNotificationChannelAsync('fil', {
       name: 'Fil',
       importance: Notifications.AndroidImportance.DEFAULT,
+      lightColor: '#B794FF',
+    }).catch(() => undefined);
+    // Safety: a banner over any app, a sound and a vibration.
+    Notifications.setNotificationChannelAsync(SAFETY_CHANNEL, {
+      name: 'Mode date',
+      description: 'Tout va bien ?, ton excuse pour partir, ton retour',
+      importance: Notifications.AndroidImportance.HIGH,
+      sound: 'default',
+      vibrationPattern: [0, 400, 200, 400],
       lightColor: '#B794FF',
     }).catch(() => undefined);
   }
@@ -131,10 +144,11 @@ export async function syncNotifications(plan: PlannedNotification[]): Promise<vo
     const { status } = await Notifications.getPermissionsAsync();
     if (status !== 'granted') return;
     for (const n of plan.slice(0, 40)) {
+      const safety = isSafety(n.kind);
       await Notifications.scheduleNotificationAsync({
         identifier: n.id,
-        content: { title: n.title, body: n.body, data: { path: n.path } },
-        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: n.at, channelId: 'fil' },
+        content: { title: n.title, body: n.body, data: { path: n.path, kind: n.kind }, ...(safety ? { sound: 'default', priority: Notifications.AndroidNotificationPriority.MAX } : {}) },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: n.at, channelId: safety ? SAFETY_CHANNEL : 'fil' },
       });
     }
   } catch {

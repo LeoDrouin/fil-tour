@@ -111,6 +111,12 @@ describe('every screen opens with hand-added people', () => {
     ['/settings/privacy', 'screen-privacy'],
     ['/settings/style', 'screen-style'],
     ['/profile-review', 'screen-profile-review'],
+    ['/invite', 'screen-invite'],
+    ['/polls', 'screen-polls'],
+    ['/poll/new', 'screen-poll-new'],
+    ['/vote/abc', 'screen-vote'],
+    ['/bio', 'screen-bio'],
+    ['/keyboard', 'screen-keyboard'],
   ];
   it.each(global)('%s', async (url, testID) => {
     renderRouter('./app', { initialUrl: url });
@@ -150,6 +156,12 @@ describe('every screen opens with hand-added people', () => {
   it('/date/[id]', async () => {
     renderRouter('./app', { initialUrl: `/date/${ids.dateId}` });
     expect(await screen.findByTestId('screen-date')).toBeTruthy();
+  });
+
+  it('/date/live/[id]', async () => {
+    renderRouter('./app', { initialUrl: `/date/live/${ids.dateId}` });
+    expect(await screen.findByTestId('screen-date-live')).toBeTruthy();
+    expect(screen.getByTestId('live-start')).toBeTruthy();
   });
 });
 

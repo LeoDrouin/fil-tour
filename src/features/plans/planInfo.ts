@@ -35,6 +35,7 @@ export function planBenefits(plan: Plan): PlanBenefit[] {
         { icon: 'layers', key: 'plans.b.everything', params: { plan: t('plan.plus') } },
         { icon: 'edit-3', key: 'plans.b.rewrite' },
         { icon: 'user-check', key: 'plans.b.profile' },
+        { icon: 'feather', key: 'plans.b.bio' },
         { icon: 'heart', key: 'plans.b.followUp' },
         { icon: 'help-circle', key: 'plans.b.ask' },
         { icon: 'play-circle', key: 'plans.b.practice' },
@@ -73,6 +74,14 @@ export function usageText(used: number | null, plan: Plan, separator = ' / ', qu
 export function planPrice(plan: Plan): string {
   const eur = PLAN_INFO[plan].weeklyEUR;
   if (eur === null) return t('plans.freePrice');
-  const amount = getLanguage() === 'fr' ? eur.toFixed(2).replace('.', ',') : eur.toFixed(2);
-  return t('plans.price', { price: amount });
+  return t('plans.price', { price: amountText(eur) });
+}
+
+function amountText(eur: number): string {
+  return getLanguage() === 'fr' ? eur.toFixed(2).replace('.', ',') : eur.toFixed(2);
+}
+
+/** A one-time price: "2,99 €", "€2.99". */
+export function euros(eur: number): string {
+  return getLanguage() === 'fr' ? `${amountText(eur)} €` : `€${amountText(eur)}`;
 }

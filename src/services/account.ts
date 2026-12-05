@@ -27,8 +27,8 @@ export function refreshAccount(): Promise<void> {
     // Only the plan: the username is the user's to edit here, and a read that started
     // before they saved a new one must not put the old one back.
     const st = useAccountStore.getState();
-    if (st.plan !== account.plan || st.isAdmin !== account.isAdmin || st.aiBonus !== account.aiBonus) {
-      st.set({ plan: account.plan, isAdmin: account.isAdmin, aiBonus: account.aiBonus });
+    if (st.plan !== account.plan || st.isAdmin !== account.isAdmin || st.aiBonus !== account.aiBonus || st.aiCredits !== account.aiCredits) {
+      st.set({ plan: account.plan, isAdmin: account.isAdmin, aiBonus: account.aiBonus, aiCredits: account.aiCredits });
     }
   })().finally(() => {
     inflight = null;

@@ -96,13 +96,17 @@ export const PersonContextSchema = z.object({
 export type PersonContext = z.infer<typeof PersonContextSchema>;
 
 const images = z.array(ImageInputSchema).max(6);
+/** A conversation's analysis reads more: a screen recording gives up to this many pictures. */
+export const ANALYZE_MAX_IMAGES = 10;
 const transcript = z.array(TurnSchema).max(80);
 
 /* ------------------------------- Requests ------------------------------ */
 
 export const AnalyzeRequest = z.object({
   task: z.literal('analyze'),
-  images,
+  images: z.array(ImageInputSchema).max(ANALYZE_MAX_IMAGES),
+  /** The images are pictures from a screen recording, in time order. */
+  video: z.boolean().optional(),
   transcript,
   person: PersonContextSchema.nullable(),
   style: StyleContextSchema,
@@ -236,6 +240,21 @@ export const PhotoRankRequest = z.object({
   style: StyleContextSchema,
 });
 
+/** The user's bio and prompt answers, written for a dating app. */
+export const BIO_MAX_PROMPTS = 5;
+export const BioRequest = z.object({
+  task: z.literal('bio'),
+  /** Where it goes ("Hinge", "Tinder"), or empty. */
+  app: z.string().max(40),
+  /** Their current bio, to improve; may be empty. */
+  currentBio: z.string().max(2000),
+  /** Facts about the user in their words: job, passions, what they want. */
+  aboutMe: z.string().max(1500),
+  /** Profile prompts to answer ("Two truths and a lie"). */
+  prompts: z.array(z.string().min(1).max(200)).max(BIO_MAX_PROMPTS),
+  style: StyleContextSchema,
+});
+
 /** Characters the practice chat can play. */
 export const PERSONAS = ['shy', 'sarcastic', 'busy', 'flirty', 'cold', 'chatty'] as const;
 export type Persona = (typeof PERSONAS)[number];
@@ -267,6 +286,7 @@ export const AIRequestSchema = z.discriminatedUnion('task', [
   FriendzoneRequest,
   CompatibilityRequest,
   PhotoRankRequest,
+  BioRequest,
 ]);
 export type AIRequest = z.infer<typeof AIRequestSchema>;
 export type AITask = AIRequest['task'];
@@ -443,6 +463,18 @@ export const PhotoRankOutputSchema = z.object({
 });
 export type PhotoRankOutput = z.infer<typeof PhotoRankOutputSchema>;
 
+export const BioOutputSchema = z.object({
+  /** False when there is too little about the user to write from: missing says what to add. */
+  enough: z.boolean(),
+  missing: z.string(),
+  /** Two or three bios, each a different angle ("funny", "warm", "direct"). */
+  bios: z.array(z.object({ angle: z.string(), text: z.string(), why: z.string() })),
+  /** For each prompt asked, two or three answers. */
+  prompts: z.array(z.object({ prompt: z.string(), answers: z.array(z.string()) })),
+  tips: z.array(z.string()),
+});
+export type BioOutput = z.infer<typeof BioOutputSchema>;
+
 export const PracticeOutputSchema = z.object({
   /** The character's next message. */
   reply: z.string(),
@@ -469,6 +501,7 @@ export const OUTPUT_SCHEMAS = {
   friendzone: FriendzoneOutputSchema,
   compatibility: CompatibilityOutputSchema,
   photoRank: PhotoRankOutputSchema,
+  bio: BioOutputSchema,
 } as const;
 
 export interface AIOutputs {
@@ -485,6 +518,7 @@ export interface AIOutputs {
   friendzone: FriendzoneOutput;
   compatibility: CompatibilityOutput;
   photoRank: PhotoRankOutput;
+  bio: BioOutput;
 }
 
 export type RequestFor<T extends AITask> = Extract<AIRequest, { task: T }>;

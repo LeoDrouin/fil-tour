@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 import { aiIsTrial, effectivePlan, type Plan } from '@/domain/plans';
 import { useAccountStore } from '@/state/accountStore';
+import { revokeKeyboard } from './keyboardKey';
 
 const URL = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
 const KEY = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '';
@@ -87,6 +88,8 @@ export async function signIn(email: string, password: string): Promise<AuthResul
 }
 
 export async function signOut(): Promise<void> {
+  // The Fil keyboard's key stops working with the session.
+  if (supabase) await revokeKeyboard(await accessToken().catch(() => null)).catch(() => undefined);
   await supabase?.auth.signOut();
 }
 
@@ -128,22 +131,26 @@ export interface AccountRow {
   isAdmin: boolean;
   /** Extra AI requests per day given by the admin. */
   aiBonus: number;
+  /** Single AI requests kept until used. */
+  aiCredits: number;
 }
 
 /** The signed-in user's profile row. Null when it can't be read. */
 export async function fetchAccount(userId: string): Promise<AccountRow | null> {
   if (!supabase) return null;
-  let { data, error } = await supabase.from('profiles').select('plan, username, is_admin, plan_until, ai_bonus').eq('id', userId).maybeSingle();
-  // A database without migration 0005 has none of the admin columns: read what it has.
+  let { data, error } = await supabase.from('profiles').select('plan, username, is_admin, plan_until, ai_bonus, ai_credits').eq('id', userId).maybeSingle();
+  // A database without migration 0008 (credits) or 0005 (admin columns): read what it has.
+  if (error?.code === '42703') ({ data, error } = await supabase.from('profiles').select('plan, username, is_admin, plan_until, ai_bonus').eq('id', userId).maybeSingle());
   if (error?.code === '42703') ({ data, error } = await supabase.from('profiles').select('plan, username').eq('id', userId).maybeSingle());
   if (error) return null;
-  const row = data as { plan?: unknown; username?: string | null; is_admin?: boolean; plan_until?: string | null; ai_bonus?: number } | null;
+  const row = data as { plan?: unknown; username?: string | null; is_admin?: boolean; plan_until?: string | null; ai_bonus?: number; ai_credits?: number } | null;
   const isAdmin = row?.is_admin === true;
   return {
     plan: effectivePlan(row?.plan, row?.plan_until, isAdmin),
     username: row?.username?.trim() || null,
     isAdmin,
     aiBonus: typeof row?.ai_bonus === 'number' ? row.ai_bonus : 0,
+    aiCredits: typeof row?.ai_credits === 'number' ? row.ai_credits : 0,
   };
 }
 

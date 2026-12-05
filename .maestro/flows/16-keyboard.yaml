@@ -1,0 +1,144 @@
+# The Fil keyboard. Its page from the profile: the steps, the phone's keyboard
+# settings, connecting it. On Android the keyboard itself, in the page's test
+# field: the example copied, "Reply to the copied message", a reply tapped is
+# written in the field, a few keys, then back to the usual keyboard.
+# Android: turned on beforehand, as a person would in the settings (then
+# chosen in the flow with the page's "Choose the keyboard" button):
+#   adb shell ime enable com.fil.app/expo.modules.filkeyboard.FilKeyboardService
+# (and `adb shell ime reset` afterwards).
+appId: com.fil.app
+name: 16-keyboard
+---
+- runFlow:
+    file: ../common/start.yaml
+    env:
+      THEN: home
+- tapOn:
+    id: tab-you
+- scrollUntilVisible:
+    element:
+      id: you-keyboard
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: you-keyboard
+- extendedWaitUntil:
+    visible:
+      id: screen-keyboard
+    timeout: 10000
+- assertVisible:
+    id: keyboard-step-1
+- takeScreenshot: 16-keyboard
+
+# ---- The phone's keyboard settings, and back ----
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          id: keyboard-settings
+      - waitForAnimationToEnd:
+          timeout: 4000
+      - takeScreenshot: 16-keyboard-settings
+      - back
+      - extendedWaitUntil:
+          visible:
+            id: screen-keyboard
+          timeout: 10000
+
+# ---- Connect ----
+- scrollUntilVisible:
+    element:
+      id: keyboard-connect
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: keyboard-connect
+- assertVisible: Clavier connecté
+- assertVisible: Connecté
+- takeScreenshot: 16-keyboard-connected
+
+# ---- The keyboard itself (Android) ----
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      # The page's example, copied (Maestro's own clipboard isn't the phone's).
+      - scrollUntilVisible:
+          element:
+            id: keyboard-copy-example
+          direction: DOWN
+          centerElement: true
+      - tapOn:
+          id: keyboard-copy-example
+      - runFlow: ../common/after-copy.yaml
+      - scrollUntilVisible:
+          element:
+            id: keyboard-try
+          direction: DOWN
+          centerElement: true
+      - tapOn:
+          id: keyboard-try
+      # Starting afresh puts the phone back on its usual keyboard (Fil stays
+      # turned on): chosen as a person would, with the page's button.
+      - runFlow:
+          when:
+            notVisible: Répondre au message copié
+          commands:
+            - runFlow: ../common/hide-keyboard.yaml
+            - scrollUntilVisible:
+                element:
+                  id: keyboard-picker
+                direction: UP
+                centerElement: true
+            - tapOn:
+                id: keyboard-picker
+            - extendedWaitUntil:
+                visible: ^Fil$
+                timeout: 10000
+            - takeScreenshot: 16-keyboard-picker
+            - tapOn: ^Fil$
+            - waitForAnimationToEnd:
+                timeout: 2000
+            - scrollUntilVisible:
+                element:
+                  id: keyboard-try
+                direction: DOWN
+                centerElement: true
+            - tapOn:
+                id: keyboard-try
+      - extendedWaitUntil:
+          visible: Répondre au message copié
+          timeout: 10000
+      - takeScreenshot: 16-keyboard-open
+      - tapOn: Répondre au message copié
+      - extendedWaitUntil:
+          visible: .*Carrément, ça me dit bien.*
+          timeout: 30000
+      - takeScreenshot: 16-keyboard-replies
+      - tapOn: .*Carrément, ça me dit bien.*
+      - extendedWaitUntil:
+          visible:
+            id: keyboard-try
+            text: .*Carrément, ça me dit bien ! Tu es libre samedi.*
+          timeout: 10000
+      - takeScreenshot: 16-keyboard-written
+      # Space, delete and the switch back to the usual keyboard.
+      - tapOn: Espace
+      - tapOn: Effacer
+      - tapOn: Changer de clavier
+      - waitForAnimationToEnd:
+          timeout: 2000
+      - assertNotVisible: Répondre au message copié
+
+# ---- Disconnect ----
+- runFlow: ../common/hide-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: keyboard-disconnect
+    direction: DOWN
+- tapOn:
+    id: keyboard-disconnect
+- assertVisible: Clavier déconnecté
+- assertVisible:
+    id: keyboard-connect

@@ -3,7 +3,9 @@ import { StyleSheet, TextInput, View } from 'react-native';
 import { space } from '@/design/layout';
 import { t } from '@/i18n';
 import { haptics } from '@/services/haptics';
+import { claimReferral, cleanCode } from '@/services/referral';
 import { signIn, signUp } from '@/services/supabase';
+import { REFERRAL_CREDITS } from '@/domain/plans';
 import { toast } from '@/state/toastStore';
 import { Button } from '@/ui/Button';
 import { TextField } from '@/ui/TextField';
@@ -18,6 +20,9 @@ export function SignIn(): React.ReactElement {
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  // A friend's code (optional): both get a few AI requests.
+  const [referral, setReferral] = useState('');
+  const [showReferral, setShowReferral] = useState(false);
   const [busy, setBusy] = useState(false);
   // Each error shows under the field it is about (server errors under the password).
   const [error, setError] = useState<{ field: Field; text: string } | undefined>();
@@ -39,6 +44,16 @@ export function SignIn(): React.ReactElement {
     setBusy(true);
     setError(undefined);
     const res = mode === 'signUp' ? await signUp(email, password, name) : await signIn(email, password);
+    if (res.ok && mode === 'signUp' && cleanCode(referral)) {
+      // Signed in now: the code counts. Wrong or unreachable, the account is still made,
+      // and the code can be entered again from the invite page during the first week.
+      const claimed = await claimReferral(referral).catch(() => 'network' as const);
+      setBusy(false);
+      haptics.success();
+      if (claimed === 'ok') toast.success(t('invite.claimed', { count: REFERRAL_CREDITS }));
+      else toast.info(t('invite.signUpCodeLater'));
+      return;
+    }
     setBusy(false);
     if (res.ok) {
       haptics.success();
@@ -103,6 +118,23 @@ export function SignIn(): React.ReactElement {
         returnKeyType="go"
         onSubmitEditing={() => void submit()}
       />
+      {mode === 'signUp' ? (
+        showReferral ? (
+          <TextField
+            testID="account-referral"
+            label={t('invite.signUpLabel')}
+            hint={t('invite.signUpHint', { count: REFERRAL_CREDITS })}
+            placeholder="ABC234"
+            value={referral}
+            onChangeText={setReferral}
+            autoCapitalize="characters"
+            autoCorrect={false}
+            maxLength={12}
+          />
+        ) : (
+          <Button testID="account-referral-open" label={t('invite.signUpOpen')} icon="gift" variant="ghost" size="sm" onPress={() => setShowReferral(true)} />
+        )
+      ) : null}
       <Button
         testID="account-submit"
         label={mode === 'signUp' ? t('account.signUp') : t('account.signIn')}

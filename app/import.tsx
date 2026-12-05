@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { pickTheirHue } from '@/design/colors';
 import { space } from '@/design/layout';
@@ -30,6 +30,7 @@ import { Chip, ChipRow } from '@/ui/Chip';
 import { Screen } from '@/ui/Screen';
 import { Section } from '@/ui/Section';
 import { Segmented } from '@/ui/Segmented';
+import { Text } from '@/ui/Text';
 import { t, tn } from '@/i18n';
 
 type Mode = 'screenshot' | 'paste';
@@ -68,7 +69,7 @@ export default function ImportScreen(): React.ReactElement {
     [result, flips],
   );
 
-  const { add: addImages, preparing, dragging } = useScreenshotPick(MAX_SCREENSHOTS, images.length, setImages, () => setMode('screenshot'));
+  const { add: addImages, addVideo, preparing, dragging } = useScreenshotPick(MAX_SCREENSHOTS, images.length, setImages, () => setMode('screenshot'));
   // Computer: a file dragged over the page shows the screenshots side, where it can be dropped.
   useEffect(() => {
     if (dragging) setMode('screenshot');
@@ -86,6 +87,7 @@ export default function ImportScreen(): React.ReactElement {
     const out = await task.run({
       task: 'analyze',
       images: mode === 'screenshot' ? images.map((i) => i.input) : [],
+      ...(mode === 'screenshot' && images.some((i) => i.fromVideo) ? { video: true } : {}),
       transcript,
       person: targetReading ? personContext(targetReading.person, targetReading.stage) : null,
       style: styleContext(profile),
@@ -231,6 +233,20 @@ export default function ImportScreen(): React.ReactElement {
         ]}
       />
       {mode === 'screenshot' ? <ScreenshotPicker images={images} onAdd={addImages} preparing={preparing} dragging={dragging} onRemove={(i) => setImages((prev) => prev.filter((_, idx) => idx !== i))} /> : <PastePanel state={paste} onChange={setPaste} name={targetPerson?.name ?? (newName.trim() || undefined)} person={targetPerson ?? { hue: newHue }} />}
+      {/* A screen recording: the fastest way in for a long chat, from any app. Phones only (the web can't read a video). */}
+      {mode === 'screenshot' && Platform.OS !== 'web' && images.length === 0 && preparing === 0 ? (
+        <View style={styles.video}>
+          <Button testID="pick-video" label={t('video.pick')} icon="video" variant="secondary" full onPress={() => void addVideo()} accessibilityHint={t('video.a11yHint')} />
+          <Text variant="small" color="textSecondary" align="center">
+            {t('video.hint')}
+          </Text>
+        </View>
+      ) : null}
+      {mode === 'screenshot' && images.some((i) => i.fromVideo) ? (
+        <Text variant="small" color="textSecondary" testID="import-video-frames">
+          {t('video.frames')}
+        </Text>
+      ) : null}
       {!fixedPerson && mode === 'paste' ? <TargetPicker choice={choice} onChoice={setChoice} newName={newName} onNewName={setNewName} /> : null}
       {fixedPerson ? (
         <Section title={t('import.context')}>
@@ -248,6 +264,7 @@ export default function ImportScreen(): React.ReactElement {
 
 const styles = StyleSheet.create({
   footer: { gap: space.sm },
+  video: { gap: space.sm },
   bleed: { marginHorizontal: -space.xl },
   pad: { paddingHorizontal: space.xl },
 });

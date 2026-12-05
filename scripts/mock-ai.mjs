@@ -16,7 +16,7 @@
  * trial, paid plans' daily quotas.
  */
 import http from 'node:http';
-import { aiGate, handleSupabase } from './mock-supabase.mjs';
+import { aiGate, handleSupabase, keyboardKey, revokeKeyboardKey } from './mock-supabase.mjs';
 
 const PORT = Number(process.argv[2] ?? process.env.PORT ?? 8787);
 const DELAY_MS = Number(process.env.MOCK_AI_DELAY_MS ?? 700);
@@ -33,9 +33,10 @@ const replies = (tag = '') => [
 ];
 
 const ANSWERS = {
-  analyze: () => ({
+  analyze: (req) => ({
     readable: true,
-    issue: '',
+    // A screen recording: says how many pictures arrived, so the tour can check the video was read.
+    issue: req?.video ? `Lu depuis ta vidéo (${req.images?.length ?? 0} images).` : '',
     detectedName: 'Camille',
     platform: 'Hinge',
     messages: [
@@ -169,6 +170,21 @@ const ANSWERS = {
     }));
     return { readable: true, issue: '', ranking, summary: `La photo ${n} en premier : c’est celle où on te voit le mieux.`, missing: 'Une photo avec des amis' };
   },
+  bio: (req) => {
+    const about = String(req.aboutMe ?? '') + String(req.currentBio ?? '');
+    if (!about.trim()) return { enough: false, missing: 'Dis-moi ton métier, une passion et ce que tu cherches.', bios: [], prompts: [], tips: [] };
+    return {
+      enough: true,
+      missing: '',
+      bios: [
+        { angle: 'drôle', text: 'Infirmière le jour, grimpeuse le week-end. Je te bats au bloc, tu me bats au Mario Kart ?', why: 'Une image claire et un défi facile à relever.' },
+        { angle: 'chaleureux', text: 'Je soigne des gens toute la semaine et je grimpe pour me vider la tête. Je cherche quelqu’un de curieux pour partager les deux.', why: 'Sincère, montre ce qui compte.' },
+        { angle: 'direct', text: 'Grimpe, brunchs longs, vraies conversations. Si tu aimes les trois, écris-moi.', why: 'Va droit au but.' },
+      ],
+      prompts: (req.prompts ?? []).map((p) => ({ prompt: p, answers: [`${p} : une salle de bloc, puis un brunch.`, 'Le café en terrasse, sans téléphone.', 'Une grimpe au soleil.'] })),
+      tips: ['Mets une photo de toi en train de grimper.', 'Termine par une question.'],
+    };
+  },
   practice: (req) => {
     const mine = (req.history ?? []).filter((t) => t.from === 'me');
     const last = mine[mine.length - 1]?.text ?? '';
@@ -189,7 +205,7 @@ const ANSWERS = {
 };
 
 function send(res, status, body) {
-  res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS' });
+  res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'GET,POST,DELETE,OPTIONS' });
   res.end(JSON.stringify(body));
 }
 
@@ -198,6 +214,15 @@ const server = http.createServer((req, res) => {
   req.on('data', (c) => (raw += c));
   req.on('end', () => {
     if (handleSupabase(req, res, raw)) return;
+    // The Fil keyboard's key: any signed-in app gets one; the tour build without accounts gets none.
+    if (req.url?.startsWith('/api/keyboard')) {
+      if (req.method === 'OPTIONS') return send(res, 204, {});
+      if (req.method === 'DELETE') {
+        revokeKeyboardKey(req);
+        return send(res, 200, { ok: true });
+      }
+      return send(res, 200, { ok: true, key: keyboardKey(req) });
+    }
     if (!req.url?.startsWith('/api/ai')) return send(res, 404, { ok: false });
     if (req.method === 'GET') return send(res, 200, { ok: true, configured: true, accounts: false, model: 'mock' });
     if (req.method === 'OPTIONS') return send(res, 204, {});
@@ -206,6 +231,10 @@ const server = http.createServer((req, res) => {
       body = JSON.parse(raw);
     } catch {
       return send(res, 400, { ok: false, error: { code: 'bad_request', message: 'That request could not be read.', retryable: false } });
+    }
+    // The Fil keyboard asks for replies only, with its own key (or none in the tour build).
+    if (req.headers['x-fil-keyboard'] !== undefined && body?.task !== 'replies') {
+      return send(res, 400, { ok: false, error: { code: 'bad_request', message: 'The keyboard can only ask for replies.', retryable: false } });
     }
     // Signed in (the "accounts" tour): the real server's plan rules and quotas.
     const refused = aiGate(req, body?.task);

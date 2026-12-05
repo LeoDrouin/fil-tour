@@ -14,7 +14,9 @@ const mockConsume = jest.fn();
 
 jest.mock('@/server/auth', () => ({
   authMode: () => mockAuth.mode,
+  KEYBOARD_HEADER: 'x-fil-keyboard',
   userFromRequest: () => Promise.resolve(mockAuth.user),
+  userFromKeyboardKey: (req: Request) => Promise.resolve(req.headers.get('x-fil-keyboard') === 'fk_good' ? 'user-kb' : null),
   consumeQuota: () => {
     mockConsume();
     return Promise.resolve(mockAuth.quota);
@@ -106,5 +108,36 @@ describe('features reserved to Gold and VIP', () => {
     const res = await POST(request());
     expect(res.status).toBe(503);
     expect(mockHandle).not.toHaveBeenCalled();
+  });
+});
+
+describe('the Fil keyboard', () => {
+  const style = askBody.style;
+  const replies = { task: 'replies', purpose: 'reply', person: null, style, intensity: 0.5, modifiers: [], instruction: '', avoid: [], transcript: [{ from: 'them', text: 'salut' }] };
+  const kb = (body: unknown, key = 'fk_good') => new Request('http://localhost/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Fil-Keyboard': key }, body: JSON.stringify(body) });
+
+  it('asks for replies with its own key, which counts against the account', async () => {
+    mockAuth.user = null; // no sign-in: the key is enough
+    const res = await POST(kb(replies));
+    expect(res.status).toBe(200);
+    expect(mockConsume).toHaveBeenCalled();
+    expect(mockHandle).toHaveBeenCalled();
+  });
+
+  it('refuses a key that was turned off', async () => {
+    const res = await POST(kb(replies, 'fk_old'));
+    expect(res.status).toBe(401);
+    expect((await res.json()).error.code).toBe('auth_required');
+    expect(mockHandle).not.toHaveBeenCalled();
+  });
+
+  it('can ask for nothing but replies, with or without accounts', async () => {
+    for (const mode of ['required', 'off'] as const) {
+      mockAuth.mode = mode;
+      const res = await POST(kb(askBody));
+      expect(res.status).toBe(400);
+    }
+    expect(mockHandle).not.toHaveBeenCalled();
+    expect(mockConsume).not.toHaveBeenCalled();
   });
 });

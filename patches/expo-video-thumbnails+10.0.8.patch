@@ -1,0 +1,18 @@
+diff --git a/node_modules/expo-video-thumbnails/android/src/main/java/expo/modules/videothumbnails/VideoThumbnailsModule.kt b/node_modules/expo-video-thumbnails/android/src/main/java/expo/modules/videothumbnails/VideoThumbnailsModule.kt
+index b5e6e5e..e4a5195 100644
+--- a/node_modules/expo-video-thumbnails/android/src/main/java/expo/modules/videothumbnails/VideoThumbnailsModule.kt
++++ b/node_modules/expo-video-thumbnails/android/src/main/java/expo/modules/videothumbnails/VideoThumbnailsModule.kt
+@@ -92,9 +92,12 @@ class VideoThumbnailsModule : Module() {
+             retriever.setDataSource(sourceFilename, videoOptions.headers)
+           }
+ 
++          // The exact frame, not the nearest key frame: a screen recording can
++          // have a key frame only every few seconds, so every picture of a
++          // scroll would come out the same (Fil reads recordings frame by frame).
+           return retriever.getFrameAtTime(
+             videoOptions.time.toLong() * 1000,
+-            MediaMetadataRetriever.OPTION_CLOSEST_SYNC
++            MediaMetadataRetriever.OPTION_CLOSEST
+           )
+         } catch (e: Exception) {
+           Log.e(ERROR_TAG, "Unable to retrieve source file")

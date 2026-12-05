@@ -15,7 +15,7 @@ jest.mock('@/services/supabase', () => ({
   useSession: () => ({ user: { id: 'u2', email: 'other@example.com' } }),
   usePlan: () => 'free',
   accessToken: () => Promise.resolve(null),
-  fetchAccount: () => Promise.resolve({ plan: 'free', username: 'Other', isAdmin: false, aiBonus: 0 }),
+  fetchAccount: () => Promise.resolve({ plan: 'free', username: 'Other', isAdmin: false, aiBonus: 0, aiCredits: 0 }),
 }));
 
 jest.mock('@/services/images', () => ({

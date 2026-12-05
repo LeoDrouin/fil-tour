@@ -47,6 +47,7 @@ const TASK_PERK: Readonly<Record<string, string>> = {
   practice: 'plans.b.practice',
   compatibility: 'plans.b.compat',
   photoRank: 'plans.b.photoRank',
+  bio: 'plans.b.bio',
 };
 
 /** Shows the feature when the plan includes it; otherwise, what it takes to unlock it. */

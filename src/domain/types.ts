@@ -170,6 +170,21 @@ export interface DateSafety {
   sharedAt?: ISODate;
   /** Remind me to check in with that friend after the date. */
   checkIn: boolean;
+  /** "Date mode" turned on: Fil keeps an eye out until the user is home. */
+  liveSince?: ISODate;
+  /** When Fil asks "all good?" (pushed back each time the user says so). */
+  checkInAt?: ISODate;
+  /** An exit excuse is due then: a notification that looks like an urgent message. */
+  excuseAt?: ISODate;
+  /** The user said they're home: date mode is over. */
+  homeAt?: ISODate;
+}
+
+/** Someone the user trusts, told about dates and reached in one tap in date mode. */
+export interface TrustedContact {
+  name: string;
+  /** As typed: Fil only hands it to the phone's own Messages and Phone apps. */
+  phone: string;
 }
 
 /* ------------------------------ User ------------------------------ */
@@ -248,6 +263,8 @@ export interface UserProfile {
   objective: Objective;
   /** What matters to the user in a relationship, in their words: for compatibility reports. */
   aboutMe?: string;
+  /** Told about dates in date mode; kept on the device (and in the encrypted backup) only. */
+  trustedContact?: TrustedContact;
   style: StylePrefs;
   notifications: NotificationPrefs;
   onboardedAt?: ISODate;

@@ -29,7 +29,8 @@ jest.mock('expo-notifications', () => ({
   cancelAllScheduledNotificationsAsync: jest.fn(() => Promise.resolve()),
   addNotificationResponseReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
   getLastNotificationResponseAsync: jest.fn(() => Promise.resolve(null)),
-  AndroidImportance: { DEFAULT: 3 },
+  AndroidImportance: { DEFAULT: 3, HIGH: 4 },
+  AndroidNotificationPriority: { MAX: 'max', HIGH: 'high', DEFAULT: 'default' },
   SchedulableTriggerInputTypes: { DATE: 'date' },
 }));
 // Icon fonts count as already loaded, so @expo/vector-icons never updates state
@@ -54,3 +55,27 @@ jest.mock('expo-secure-store', () => {
     }),
   };
 });
+
+// Dictation: the phone's speech recognition, never available in tests unless a test says so.
+jest.mock('expo-speech-recognition', () => ({
+  ExpoSpeechRecognitionModule: {
+    isRecognitionAvailable: jest.fn(() => false),
+    requestPermissionsAsync: jest.fn(() => Promise.resolve({ granted: false, status: 'denied', canAskAgain: true, expires: 'never' })),
+    start: jest.fn(),
+    stop: jest.fn(),
+    abort: jest.fn(),
+    addListener: jest.fn(() => ({ remove: jest.fn() })),
+  },
+  useSpeechRecognitionEvent: jest.fn(),
+}));
+jest.mock('expo-sms', () => ({
+  isAvailableAsync: jest.fn(() => Promise.resolve(true)),
+  sendSMSAsync: jest.fn(() => Promise.resolve({ result: 'sent' })),
+}));
+jest.mock('expo-location', () => ({
+  requestForegroundPermissionsAsync: jest.fn(() => Promise.resolve({ status: 'granted', granted: true })),
+  hasServicesEnabledAsync: jest.fn(() => Promise.resolve(true)),
+  getLastKnownPositionAsync: jest.fn(() => Promise.resolve({ coords: { latitude: 48.8566, longitude: 2.3522 } })),
+  getCurrentPositionAsync: jest.fn(() => Promise.resolve({ coords: { latitude: 48.8566, longitude: 2.3522 } })),
+  Accuracy: { Balanced: 3, High: 4 },
+}));

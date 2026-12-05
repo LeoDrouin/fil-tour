@@ -99,8 +99,18 @@ export function buildUserPrompt(req: AIRequest): string {
   switch (req.task) {
     case 'analyze': {
       const name = req.person?.name ?? '';
-      return `Task: analyze a dating conversation${req.images.length ? ` from ${req.images.length} screenshot(s), in order` : ''}.
-
+      const source = !req.images.length
+        ? ''
+        : req.video
+          ? ` from ${req.images.length} pictures taken in order from a screen recording, while the user scrolled through the conversation`
+          : ` from ${req.images.length} screenshot(s), in order`;
+      const videoNote = req.video
+        ? `
+These pictures come from one video: next ones overlap a lot, and the user may have scrolled up toward older messages, so a later picture can show earlier messages. Merge them into one conversation in chronological order, each message once. Ignore the recording's own controls (a record button, a timer, the control panel).
+`
+        : '';
+      return `Task: analyze a dating conversation${source}.
+${videoNote}
 Steps:
 1. Extract the conversation in chronological order, even if screenshots were given out of order. In screenshots, the user's own messages are usually the right-aligned or colored bubbles ("me"); the other person's are left-aligned ("them"). Merge overlapping screenshots without duplicating messages. Skip reactions-only lines and UI chrome.
    Only sent messages count. Ignore notification banners from other apps or people, text typed in the input field but not sent, the keyboard, ads and suggestions.
@@ -295,6 +305,27 @@ ${transcriptLines(req.transcript, name)}` : 'No conversation saved.'}`;
 - summary: one or two sentences on why this order.
 - missing: one kind of photo the set lacks (for example a full-body shot, one with friends, one doing a hobby), or an empty string.
 Be honest and kind: comment on the photo (light, framing, expression, setting), never on the person's body, looks or weight. Leave out any image that is not a photo of a person (a screenshot, a meme, a landscape alone) and say so in issue. Set readable=false only when no image is a usable photo of the user, with the issue; otherwise issue is one short heads-up, or empty.
+
+User style:
+${styleLines(req.style)}`;
+    case 'bio':
+      return `Task: write the user's OWN dating profile text${req.app ? ` for ${req.app}` : ''}: bios, and answers to the profile prompts they chose.
+- bios: 3 bios, each from a different angle (for example funny, warm, direct, intriguing), in the user's voice and language. Each one specific: built on real details from what they wrote, never generic lines ("I love travelling and laughing"). Short enough for the app (${req.app && /tinder|bumble/i.test(req.app) ? 'under 300 characters' : 'under 250 characters each'}), with a hook that makes starting a conversation easy. angle: one or two words; why: one sentence on what it shows and who it attracts.
+- prompts: for each prompt below, in the same order and with the prompt copied exactly, 3 answers: specific, playful or sincere, each under 150 characters, each giving the other person something to reply to. An empty list when no prompts are given.
+- tips: 2 or 3 short, concrete tips for the profile.
+Only use facts the user gave: never invent a job, a hobby, a trip or a number. When too little is known to write anything personal (nothing about them and no current bio), set enough=false, explain in missing what to add (two or three examples of details), and leave bios, prompts and tips empty. Otherwise enough=true and missing is empty.
+Nothing explicit, nothing negative about others, no clichés about men or women.
+
+App: ${req.app || 'not specified'}
+
+About the user, in their words:
+${req.aboutMe || '(nothing)'}
+
+Their current bio:
+${req.currentBio || '(none)'}
+
+Prompts to answer:
+${req.prompts.length ? req.prompts.map((p, i) => `${i + 1}. ${p}`).join('\n') : '(none)'}
 
 User style:
 ${styleLines(req.style)}`;

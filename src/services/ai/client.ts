@@ -34,6 +34,7 @@ const TIMEOUT_MS: Record<AITask, number> = {
   friendzone: 60_000,
   compatibility: 60_000,
   photoRank: 120_000,
+  bio: 60_000,
 };
 
 /**

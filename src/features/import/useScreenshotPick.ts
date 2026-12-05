@@ -1,11 +1,12 @@
 import { useContext, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { NavigationContext } from '@react-navigation/native';
-import { imagesFromBrowserFiles, pickImages, type PickResult, type PickedImage } from '@/services/images';
+import { imagesFromBrowserFiles, pickImages, pickVideoFrames, VIDEO_FRAMES_MAX, type PickResult, type PickedImage } from '@/services/images';
 import { toast } from '@/state/toastStore';
 
 /**
- * Adds screenshots from the photo library. While the chosen photos are read
+ * Adds screenshots from the photo library, or the pictures of a screen
+ * recording (addVideo, up to VIDEO_FRAMES_MAX in all). While the chosen photos are read
  * and resized (a second or more on a phone), `preparing` counts them so the
  * screen can show a tile for each instead of looking frozen. A second tap
  * while that runs does nothing.
@@ -19,7 +20,7 @@ export function useScreenshotPick(
   count: number,
   setImages: (update: (prev: PickedImage[]) => PickedImage[]) => void,
   onDropped?: () => void,
-): { add: () => Promise<void>; preparing: number; dragging: boolean } {
+): { add: () => Promise<void>; addVideo: () => Promise<void>; preparing: number; dragging: boolean } {
   const [preparing, setPreparing] = useState(0);
   const [dragging, setDragging] = useState(false);
   const busy = useRef(false);
@@ -27,8 +28,10 @@ export function useScreenshotPick(
   const latest = useRef({ max, count, setImages, onDropped });
   latest.current = { max, count, setImages, onDropped };
 
-  const run = async (get: (room: number, onPicked: (n: number) => void) => Promise<PickResult>) => {
-    const { max: m, count: c } = latest.current;
+  // `cap`: how many images in all this source may fill (a screen recording reads more than screenshots).
+  const run = async (get: (room: number, onPicked: (n: number) => void) => Promise<PickResult>, cap?: number) => {
+    const { count: c } = latest.current;
+    const m = cap ?? latest.current.max;
     if (busy.current || c >= m) return;
     busy.current = true;
     try {
@@ -42,6 +45,7 @@ export function useScreenshotPick(
   };
 
   const add = () => run((room, onPicked) => pickImages(room, onPicked));
+  const addVideo = () => run((room, onPicked) => pickVideoFrames(room, onPicked), VIDEO_FRAMES_MAX);
 
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
@@ -102,5 +106,5 @@ export function useScreenshotPick(
     // `run` reads everything through `latest`.
   }, [navigation]);
 
-  return { add, preparing, dragging };
+  return { add, addVideo, preparing, dragging };
 }

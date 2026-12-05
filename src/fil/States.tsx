@@ -64,6 +64,8 @@ export function ErrorState({ error, onRetry, onDismiss }: { error: AIError; onRe
         <View style={styles.errorActions}>
           {error.code === 'auth_required' ? <Button label={t('aiError.signIn')} icon="log-in" size="sm" onPress={() => router.push('/account')} /> : null}
           {error.code === 'quota_exceeded' || error.code === 'trial_over' || error.code === 'plan_required' ? <Button label={t('plans.see')} icon="star" size="sm" onPress={() => router.push('/plans')} /> : null}
+          {/* Out of requests: a friend who joins brings some back, for free. */}
+          {error.code === 'quota_exceeded' || error.code === 'trial_over' ? <Button testID="error-invite" label={t('credits.inviteShort')} icon="gift" size="sm" variant="secondary" onPress={() => router.push('/invite')} /> : null}
           {error.retryable && onRetry ? <Button label={t('common.tryAgain')} icon="refresh-cw" size="sm" onPress={onRetry} /> : null}
           {onDismiss ? <Button label={t('common.dismiss')} size="sm" variant="ghost" onPress={onDismiss} /> : null}
         </View>

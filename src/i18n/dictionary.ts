@@ -13,6 +13,7 @@ import * as account from './sections/account';
 import * as growth from './sections/growth';
 import * as admin from './sections/admin';
 import * as radar from './sections/radar';
+import * as extras from './sections/extras';
 
 export const en = {
   ...settings.en,
@@ -29,6 +30,7 @@ export const en = {
   ...growth.en,
   ...admin.en,
   ...radar.en,
+  ...extras.en,
 };
 
 export type Key = keyof typeof en;
@@ -48,4 +50,5 @@ export const fr: Record<Key, string> = {
   ...growth.fr,
   ...admin.fr,
   ...radar.fr,
+  ...extras.fr,
 };

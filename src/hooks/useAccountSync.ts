@@ -40,7 +40,7 @@ export function useAccountSync(): void {
       const knownName = owner === userId ? profile.profile.name.trim() || null : null;
       const username = account ? account.username : knownName;
       profile.update({ accountId: userId, ...(account ? { lastPlan: account.plan } : {}), ...(account?.username ? { name: account.username } : {}) });
-      useAccountStore.getState().set({ userId, username, plan, isAdmin: account?.isAdmin ?? false, aiBonus: account?.aiBonus ?? 0, loaded: true });
+      useAccountStore.getState().set({ userId, username, plan, isAdmin: account?.isAdmin ?? false, aiBonus: account?.aiBonus ?? 0, aiCredits: account?.aiCredits ?? 0, loaded: true });
     })();
     return () => {
       alive = false;

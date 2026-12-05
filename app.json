@@ -47,7 +47,7 @@
         {
           "photosPermission": "Fil reads only the screenshots and photos you pick, to analyze conversations and profiles. Nothing else in your library is accessed.",
           "cameraPermission": false,
-          "microphonePermission": false
+          "microphonePermission": "Fil listens only while you hold dictation on, to turn what you say into text."
         }
       ],
       [
@@ -62,17 +62,38 @@
         {
           "iosActivationRules": {
             "NSExtensionActivationSupportsImageWithMaxCount": 5,
+            "NSExtensionActivationSupportsMovieWithMaxCount": 1,
             "NSExtensionActivationSupportsText": true
           },
           "androidIntentFilters": [
             "image/*",
+            "video/*",
             "text/*"
           ],
           "androidMultiIntentFilters": [
             "image/*"
           ]
         }
-      ]
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "In date mode, Fil adds where you are to the message you send your trusted contact. Only when you ask, never in the background.",
+          "isIosBackgroundLocationEnabled": false,
+          "isAndroidBackgroundLocationEnabled": false
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Fil listens only while you hold dictation on, to turn what you say into text.",
+          "speechRecognitionPermission": "Fil uses speech recognition to write what you dictate.",
+          "androidSpeechServicePackages": [
+            "com.google.android.googlequicksearchbox"
+          ]
+        }
+      ],
+      "./plugins/withFilKeyboard"
     ],
     "experiments": {
       "typedRoutes": true

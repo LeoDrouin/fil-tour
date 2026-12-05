@@ -4,12 +4,13 @@ import { router, useFocusEffect } from 'expo-router';
 import { colors } from '@/design/colors';
 import { radius, space } from '@/design/layout';
 import { useDesktop } from '@/design/responsive';
-import { PAID_PLANS, PLAN_INFO } from '@/domain/plans';
+import { CREDIT_PACKS, PAID_PLANS, PLAN_INFO, REFERRAL_CREDITS } from '@/domain/plans';
 import { PLAN_STYLE, PlanBadge } from '@/features/plans/PlanBadge';
-import { planBenefits, planPrice } from '@/features/plans/planInfo';
+import { euros, planBenefits, planPrice } from '@/features/plans/planInfo';
 import { t } from '@/i18n';
 import { refreshAccount } from '@/services/account';
 import { usePlan, useSession } from '@/services/supabase';
+import { useAccountStore } from '@/state/accountStore';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { Screen } from '@/ui/Screen';
@@ -19,6 +20,7 @@ export default function Plans(): React.ReactElement {
   const desktop = useDesktop();
   const session = useSession();
   const current = usePlan();
+  const credits = useAccountStore((s) => s.aiCredits);
   // The plan shown as "yours" is read again on every visit: it may have just changed.
   useFocusEffect(
     useCallback(() => {
@@ -82,6 +84,37 @@ export default function Plans(): React.ReactElement {
         );
       })}
       </View>
+
+      {/* Credits: a few requests at once, no subscription; kept until used, on any plan. */}
+      <View style={styles.card} testID="plan-credits">
+        <View style={styles.head}>
+          <View style={styles.perDay}>
+            <Icon name="zap" size={18} tint={colors.secondary} />
+            <Text variant="heading">{t('credits.title')}</Text>
+          </View>
+          {session ? (
+            <Text testID="plan-credits-count" variant="caption" color="textSecondary">
+              {t('credits.have', { count: credits })}
+            </Text>
+          ) : null}
+        </View>
+        <Text variant="small" color="textSecondary">
+          {t('credits.body')}
+        </Text>
+        {CREDIT_PACKS.map((pack) => (
+          <View key={pack.id} style={styles.pack} testID={`plan-pack-${pack.id}`}>
+            <View style={styles.flex}>
+              <Text variant="bodyStrong">{t('credits.pack', { count: pack.credits })}</Text>
+              <Text variant="caption" color="textSecondary">
+                {t('credits.once')}
+              </Text>
+            </View>
+            <Text variant="heading">{euros(pack.priceEUR)}</Text>
+          </View>
+        ))}
+        <Button label={t('plans.soon')} variant="secondary" full disabled onPress={() => undefined} />
+        <Button testID="plan-invite" label={t('credits.invite', { count: REFERRAL_CREDITS })} icon="gift" variant="ghost" full onPress={() => router.push('/invite')} />
+      </View>
     </Screen>
   );
 }
@@ -98,4 +131,5 @@ const styles = StyleSheet.create({
   column: { gap: space.xxl },
   row: { flexDirection: 'row', alignItems: 'stretch', gap: space.lg },
   cardDesktop: { flex: 1, minWidth: 0 },
+  pack: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.md, backgroundColor: colors.surfaceHigh },
 });

@@ -10,10 +10,12 @@ import { useProfileStore } from '@/state/profileStore';
 import { useHistoryStore } from '@/state/historyStore';
 import { useIntroStore } from '@/state/introStore';
 import { deleteAllData } from '@/state/actions';
-import { pickImages } from '@/services/images';
+import { pickImages, pickVideoFrames } from '@/services/images';
 
 jest.mock('@/services/images', () => ({
   pickImages: jest.fn(),
+  pickVideoFrames: jest.fn(),
+  VIDEO_FRAMES_MAX: 10,
   pickAvatar: jest.fn(() => Promise.resolve(null)),
   deleteStoredPhoto: jest.fn(),
   deleteAllStoredPhotos: jest.fn(),
@@ -91,6 +93,60 @@ async function pasteBox() {
   fireEvent.press(await screen.findByTestId('turns-paste'));
   return screen.getByTestId('paste-input');
 }
+
+describe('screen recording import', () => {
+  const frame = (n: number) => ({ uri: `file:///frame-${n}.jpg`, width: 738, height: 1600, input: { mediaType: 'image/jpeg', data: `/9j/frame-${n}` }, fromVideo: true });
+
+  it('reads the video as pictures (up to 10, more than screenshots) and tells Fil they come from a video', async () => {
+    onboard();
+    const fetchSpy = mockAI({ analyze: { body: { ok: true, data: analysis() } } });
+    jest.mocked(pickVideoFrames).mockImplementation(async (room, onPicked) => {
+      onPicked?.(8);
+      return { ok: true, images: Array.from({ length: 8 }, (_, i) => frame(i + 1)) } as never;
+    });
+    renderRouter('./app', { initialUrl: '/import' });
+    const button = await screen.findByTestId('pick-video', {}, { timeout: 8000 });
+    expect(screen.getByText(/record your screen while you scroll/)).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(button);
+    });
+    // A recording fills up to 10 pictures, not the 6 screenshots.
+    expect(jest.mocked(pickVideoFrames).mock.calls[0]![0]).toBe(10);
+    expect(screen.getByLabelText('Screenshot 8')).toBeTruthy();
+    expect(screen.getByTestId('import-video-frames')).toBeTruthy();
+    // Pictures already there: the video button gives way to them.
+    expect(screen.queryByTestId('pick-video')).toBeNull();
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('import-analyze'));
+    });
+    expect(await screen.findByTestId('screen-import-result')).toBeTruthy();
+    const sent = JSON.parse(String((fetchSpy.mock.calls[0]![1] as RequestInit).body));
+    expect(sent.video).toBe(true);
+    expect(sent.images.map((i: { data: string }) => i.data)).toEqual(Array.from({ length: 8 }, (_, i) => `/9j/frame-${i + 1}`));
+  });
+
+  it('screenshots alone are not called a video', async () => {
+    onboard();
+    const fetchSpy = mockAI({ analyze: { body: { ok: true, data: analysis() } } });
+    renderRouter('./app', { initialUrl: '/import' });
+    await pickAndAnalyze();
+    await screen.findByTestId('screen-import-result');
+    expect(JSON.parse(String((fetchSpy.mock.calls[0]![1] as RequestInit).body)).video).toBeUndefined();
+  });
+
+  it('an unreadable or too long video says so and leaves the screen as it was', async () => {
+    onboard();
+    jest.mocked(pickVideoFrames).mockResolvedValue({ ok: false, reason: 'too_large', message: 'This video is too long (3 min at most). Record just the conversation.' } as never);
+    renderRouter('./app', { initialUrl: '/import' });
+    const button = await screen.findByTestId('pick-video', {}, { timeout: 8000 });
+    await act(async () => {
+      fireEvent.press(button);
+    });
+    expect((await screen.findAllByText(/This video is too long/)).length).toBeGreaterThan(0);
+    expect(screen.getByTestId('pick-video')).toBeTruthy();
+    expect(screen.getByTestId('import-analyze').props.accessibilityState?.disabled).toBe(true);
+  });
+});
 
 describe('screenshot import', () => {
   it('creates the person with messages, memory and reading, and shows them everywhere', async () => {

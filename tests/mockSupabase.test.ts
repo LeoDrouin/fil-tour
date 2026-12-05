@@ -8,6 +8,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import path from 'node:path';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { OverviewSchema, UserDetailSchema, UserListSchema } from '@/domain/admin';
+import { open as openPoll } from '@/services/polls';
 
 const PORT = 8798;
 const BASE = `http://localhost:${PORT}`;
@@ -166,4 +167,91 @@ describe('the AI server’s plan rules, for the phone tour', () => {
     expect((await ai(token, photos)).status).toBe(200);
     expect((await ai(null, photos)).status).toBe(200);
   });
+});
+
+describe('referrals, credits, polls and the keyboard, for the phone tour', () => {
+  const set = (body: object) => fetch(`${BASE}/__mock/set`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'membre@fil.test', ...body }) });
+  const tokenOf = async (c: SupabaseClient) => (await c.auth.getSession()).data.session!.access_token;
+  const decode = { task: 'decode', message: 'haha on verra', person: { name: 'Maya', stage: 'talking', channel: 'Hinge', memories: [], notes: '' } };
+
+  it('a new account enters a friend’s code once: both get 3 credits', async () => {
+    const member = await signedIn('membre@fil.test', 'fil-membre-2026');
+    const { data: mine } = await member.rpc('my_referral');
+    expect(mine).toEqual([{ code: 'CAMI23', invited: 0, credits: 0, can_claim: false }]);
+    // An old account can no longer enter a code.
+    expect((await member.rpc('claim_referral', { p_code: 'CAMI23' })).data).toBe('too_late');
+
+    const fresh = client();
+    const { error } = await fresh.auth.signUp({ email: 'nouveau@fil.test', password: 'nouveau-2026' });
+    expect(error).toBeNull();
+    expect((await fresh.rpc('claim_referral', { p_code: 'NOPE99' })).data).toBe('not_found');
+    const { data: own } = await fresh.rpc('my_referral');
+    expect((await fresh.rpc('claim_referral', { p_code: (own as { code: string }[])[0]!.code })).data).toBe('own');
+    expect((await fresh.rpc('claim_referral', { p_code: 'cami-23' })).data).toBe('ok');
+    expect((await fresh.rpc('claim_referral', { p_code: 'CAMI23' })).data).toBe('already');
+    expect(((await fresh.rpc('my_referral')).data as { credits: number }[])[0]!.credits).toBe(3);
+    expect((await member.rpc('my_referral')).data).toEqual([{ code: 'CAMI23', invited: 1, credits: 3, can_claim: false }]);
+    const { data: row } = await fresh.from('profiles').select('ai_credits').maybeSingle();
+    expect(row).toEqual({ ai_credits: 3 });
+  });
+
+  it('a credit pays for a request once the plan’s are used up', async () => {
+    await set({ plan: 'free', aiUsed: 2, credits: 1 });
+    const token = await tokenOf(await signedIn('membre@fil.test', 'fil-membre-2026'));
+    const ai = () => fetch(`${BASE}/api/ai`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(decode) });
+    expect((await ai()).status).toBe(200);
+    const res = await ai();
+    expect(res.status).toBe(429);
+    expect(((await res.json()) as { error: { code: string } }).error.code).toBe('trial_over');
+  });
+
+  it('a poll: created signed in, read and voted on signed out, deleted by its owner only', async () => {
+    const member = await signedIn('membre@fil.test', 'fil-membre-2026');
+    const { data: id } = await member.rpc('create_poll', { p_ciphertext: 'c', p_nonce: 'n', p_options: 3 });
+    expect(typeof id).toBe('string');
+    const anon = client();
+    const { data: poll } = await anon.rpc('get_poll', { p_id: id });
+    expect(poll).toMatchObject({ ciphertext: 'c', nonce: 'n', options: 3, open: true, counts: [0, 0, 0] });
+    await anon.rpc('vote_poll', { p_id: id, p_voter: 'voter-a-123456789', p_choice: 1 });
+    const { data: after } = await anon.rpc('vote_poll', { p_id: id, p_voter: 'voter-b-123456789', p_choice: 1 });
+    expect((after as { counts: number[] }).counts).toEqual([0, 2, 0]);
+    // A vote changed, not added.
+    const { data: changed } = await anon.rpc('vote_poll', { p_id: id, p_voter: 'voter-a-123456789', p_choice: 2 });
+    expect((changed as { counts: number[] }).counts).toEqual([0, 1, 1]);
+    expect((await anon.rpc('vote_poll', { p_id: id, p_voter: 'x-123456789012', p_choice: 7 })).error).not.toBeNull();
+    expect((await anon.rpc('delete_poll', { p_id: id })).data).toBe(false);
+    expect((await member.rpc('delete_poll', { p_id: id })).data).toBe(true);
+    expect((await anon.rpc('get_poll', { p_id: id })).data).toBeNull();
+    expect((await anon.rpc('vote_poll', { p_id: id, p_voter: 'voter-a-123456789', p_choice: 0 })).error?.code).toBe('P0002');
+    expect((await anon.rpc('create_poll', { p_ciphertext: 'c', p_nonce: 'n', p_options: 2 })).error).not.toBeNull();
+  });
+
+  it('the keyboard: a key from the signed-in app, replies only, off once revoked', async () => {
+    const token = await tokenOf(await signedIn('membre@fil.test', 'fil-membre-2026'));
+    const { key } = (await (await fetch(`${BASE}/api/keyboard`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } })).json()) as { key: string };
+    expect(key).toMatch(/^fk_/);
+    const kb = (body: object) => fetch(`${BASE}/api/ai`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Fil-Keyboard': key }, body: JSON.stringify(body) });
+    const replies = { task: 'replies', transcript: [{ from: 'them', text: 'salut' }], purpose: 'reply' };
+    expect((await kb(replies)).status).toBe(200);
+    expect((await kb(decode)).status).toBe(400);
+    await fetch(`${BASE}/api/keyboard`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+    // Another account keeps a key, so the stand-in still checks keys.
+    const admin = await tokenOf(await signedIn('admin@fil.test', 'fil-admin-2026'));
+    await fetch(`${BASE}/api/keyboard`, { method: 'POST', headers: { Authorization: `Bearer ${admin}` } });
+    expect((await kb(replies)).status).toBe(401);
+  });
+});
+
+it('has two friends’ polls the tour opens by link, sealed with a key the app can read', async () => {
+  const key = Buffer.from(Array.from({ length: 32 }, (_, i) => (i * 7 + 3) % 256));
+  expect(key.toString('base64url')).toBe('AwoRGB8mLTQ7QklQV15lbHN6gYiPlp2kq7K5wMfO1dw');
+  const anon = client();
+  const { data: openOne } = await anon.rpc('get_poll', { p_id: 'tour-poll-open' });
+  const raw = openOne as { ciphertext: string; nonce: string; open: boolean; counts: number[] };
+  expect(raw.open).toBe(true);
+  expect(raw.counts).toEqual([1, 0, 1]);
+  expect(openPoll(raw.ciphertext, raw.nonce, new Uint8Array(key))?.options[2]).toBe('Un concert ! Tu viens ?');
+  const { data: closed } = await anon.rpc('get_poll', { p_id: 'tour-poll-closed' });
+  expect((closed as { open: boolean }).open).toBe(false);
+  expect((await anon.rpc('vote_poll', { p_id: 'tour-poll-closed', p_voter: 'voter-a-123456789', p_choice: 0 })).error?.code).toBe('55000');
 });

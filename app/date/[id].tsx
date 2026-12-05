@@ -28,6 +28,7 @@ import { useHistoryStore } from '@/state/historyStore';
 import { useProfileStore } from '@/state/profileStore';
 import { toast } from '@/state/toastStore';
 import { dateCountdown, dateWhenLabel, isUpcomingDate } from '@/domain/dateWindow';
+import { isDateModeOn } from '@/domain/safety';
 import { clock, longDate } from '@/utils/time';
 import { Badge } from '@/ui/Badge';
 import { Button } from '@/ui/Button';
@@ -150,6 +151,8 @@ export default function DateDetail(): React.ReactElement {
   };
 
   const shared = !!date.safety?.sharedAt;
+  const modeOn = isDateModeOn(date, now);
+  const openDateMode = () => router.push({ pathname: '/date/live/[id]', params: { id: date.id } });
   const tellFriend = async () => {
     const message = t('safety.message', { name: person.name, when: whenPhrase(date.at, now), place: atPlace(date.place) });
     if (await shareText(message)) {
@@ -197,6 +200,19 @@ export default function DateDetail(): React.ReactElement {
           muted={date.status === 'cancelled'}
         />
       </Animated.View>
+
+      {modeOn ? (
+        <Pressable testID="date-mode-banner" onPress={openDateMode} accessibilityRole="button" accessibilityLabel={t('live.open')} style={styles.modeBanner}>
+          <Icon name="shield" size={18} color="positive" />
+          <Text variant="bodyStrong" style={styles.flex}>
+            {t('live.on')}
+          </Text>
+          <Text variant="label" color="positive">
+            {t('live.open')}
+          </Text>
+          <Icon name="chevron-right" size={16} color="positive" />
+        </Pressable>
+      ) : null}
 
       {date.notes ? (
         <View style={styles.note}>
@@ -282,6 +298,19 @@ export default function DateDetail(): React.ReactElement {
               <Button testID="safety-share" label={shared ? t('safety.shareAgain') : t('safety.share')} icon="send" variant={shared ? 'secondary' : 'primary'} size="sm" onPress={() => void tellFriend()} />
               <View style={styles.divider0} />
               <ToggleRow testID="safety-checkin" label={t('safety.checkIn')} description={t('safety.checkInHint')} value={!!date.safety?.checkIn} onChange={(checkIn) => updateDate(date.id, { safety: { ...date.safety, checkIn } })} />
+              <View style={styles.divider0} />
+              <View style={styles.safetyHead}>
+                <View style={[styles.safetyIcon, { backgroundColor: modeOn ? colors.positiveSoft : colors.primarySoft }]}>
+                  <Icon name="shield" size={18} color={modeOn ? 'positive' : 'primary'} />
+                </View>
+                <View style={styles.flex}>
+                  <Text variant="bodyStrong">{modeOn ? t('live.on') : t('live.title')}</Text>
+                  <Text variant="small" color="textSecondary">
+                    {t('live.entryHint')}
+                  </Text>
+                </View>
+              </View>
+              <Button testID="date-mode" label={modeOn ? t('live.open') : t('live.entry')} icon="shield" variant={modeOn ? 'primary' : 'secondary'} size="sm" onPress={openDateMode} />
             </View>
           </Section>
 
@@ -420,6 +449,7 @@ export default function DateDetail(): React.ReactElement {
 }
 
 const styles = StyleSheet.create({
+  modeBanner: { flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.md, borderRadius: radius.md, backgroundColor: colors.positiveSoft },
   flex: { flex: 1 },
   gap: { gap: space.md },
   gapSm: { gap: space.sm },

@@ -1,0 +1,15 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <!-- The Fil keyboard: replies to a copied message, typed in any app. -->
+    <service
+      android:name="expo.modules.filkeyboard.FilKeyboardService"
+      android:label="Fil"
+      android:permission="android.permission.BIND_INPUT_METHOD"
+      android:exported="true">
+      <intent-filter>
+        <action android:name="android.view.InputMethod" />
+      </intent-filter>
+      <meta-data android:name="android.view.im" android:resource="@xml/fil_method" />
+    </service>
+  </application>
+</manifest>

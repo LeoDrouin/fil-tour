@@ -11,4 +11,5 @@ export const STORE_KEYS = {
   history: 'fil.history.v2',
   rewards: 'fil.rewards.v1',
   intro: 'fil.intro.v1',
+  polls: 'fil.polls.v1',
 } as const;

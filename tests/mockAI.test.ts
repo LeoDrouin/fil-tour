@@ -43,6 +43,7 @@ const REQUESTS: Record<AITask, object> = {
   friendzone: { task: 'friendzone', person, radar: { verdict: 'ambiguous', score: 48, clues: [] }, dates: [], context: '' },
   compatibility: { task: 'compatibility', person, aboutMe: '' },
   photoRank: { task: 'photoRank', images: [{}, {}, {}] },
+  bio: { task: 'bio', app: 'Hinge', aboutMe: 'Infirmière, je grimpe le week-end', currentBio: '', prompts: ['Mon dimanche type'] },
 };
 
 it.each(Object.keys(REQUESTS) as AITask[])('%s: answers in the shape the app accepts', async (task) => {

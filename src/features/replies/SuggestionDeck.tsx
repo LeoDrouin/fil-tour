@@ -16,6 +16,8 @@ import { copyText } from '@/services/clipboard';
 import { haptics } from '@/services/haptics';
 import { useHistoryStore } from '@/state/historyStore';
 import { usePeopleStore } from '@/state/peopleStore';
+import { usePollsStore } from '@/state/pollsStore';
+import { router } from 'expo-router';
 import { useProfileStore } from '@/state/profileStore';
 import { toast } from '@/state/toastStore';
 import { makeId } from '@/utils/id';
@@ -52,9 +54,23 @@ interface DeckProps {
   onDislike?: (text: string) => void;
   /** Fresh suggestions, offered right after a thumbs down. */
   onMore?: () => void;
+  /** Offer "ask my friends" (a poll on which one to send); on unless the cards aren't alternatives. */
+  poll?: boolean;
 }
 
-export function SuggestionDeck({ suggestions, personId, logToConversation = true, layout = 'carousel', onDislike, onMore }: DeckProps): React.ReactElement {
+/** "Ask my friends": opens the poll screen with these cards and the message they answer. */
+function AskFriends({ suggestions, personId }: { suggestions: Suggestion[]; personId?: string }): React.ReactElement {
+  const open = () => {
+    const person = personId ? usePeopleStore.getState().people.find((p) => p.id === personId) : undefined;
+    const last = person ? [...person.messages].reverse().find((m) => m.from === 'them' && m.text.trim()) : undefined;
+    usePollsStore.getState().setDraft({ options: suggestions.map((s) => s.text), context: last?.text ?? '', personId });
+    router.push('/poll/new');
+  };
+  return <Button testID="deck-ask-friends" label={t('poll.ask')} icon="users" variant="ghost" size="sm" onPress={open} />;
+}
+
+export function SuggestionDeck({ suggestions, personId, logToConversation = true, layout = 'carousel', onDislike, onMore, poll = true }: DeckProps): React.ReactElement {
+  const askFriends = poll && suggestions.filter((s) => s.text.trim()).length >= 2 ? <AskFriends suggestions={suggestions.filter((s) => s.text.trim())} personId={personId} /> : null;
   const desktop = useDesktop();
   const { width } = useWindowDimensions();
   const cardWidth = Math.min(width - space.xl * 2, size.contentMax) - 24;
@@ -96,6 +112,7 @@ export function SuggestionDeck({ suggestions, personId, logToConversation = true
             <SuggestionCard suggestion={s} width="100%" personId={personId} logToConversation={logToConversation} index={i} onDislike={onDislike} onMore={onMore} />
           </Animated.View>
         ))}
+        {askFriends}
       </View>
     );
   }
@@ -127,6 +144,7 @@ export function SuggestionDeck({ suggestions, personId, logToConversation = true
           ))}
         </View>
       ) : null}
+      {askFriends}
     </View>
   );
 }

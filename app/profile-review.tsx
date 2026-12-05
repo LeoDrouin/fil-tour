@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { router } from 'expo-router';
 import { PlanGate, useFeatureAllowed } from '@/features/plans/PlanGate';
 import { Image, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
@@ -152,6 +153,7 @@ export default function ProfileReview(): React.ReactElement {
                   <Text variant="body">{data.bioRewrite}</Text>
                   <Text variant="caption" color="primary" style={styles.top}>{t('review.tapCopy')}</Text>
                 </Card>
+                <Button testID="review-write-bio" label={t('review.writeBio')} icon="feather" size="sm" variant="ghost" onPress={() => router.push('/bio')} />
               </Section>
             ) : null}
 

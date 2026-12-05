@@ -10,7 +10,7 @@ import { copyText } from '@/services/clipboard';
 import { haptics } from '@/services/haptics';
 import { SignIn } from '@/features/account/SignIn';
 import { usageText } from '@/features/plans/planInfo';
-import { aiIsTrial, aiQuota } from '@/domain/plans';
+import { aiIsTrial, aiQuota, REFERRAL_CREDITS } from '@/domain/plans';
 import { refreshAccount } from '@/services/account';
 import { confirmDeleteAccount } from '@/features/account/confirmDeleteAccount';
 import { useAccountStore } from '@/state/accountStore';
@@ -208,6 +208,7 @@ export default function Account(): React.ReactElement {
   const username = useAccountStore((st) => st.username);
   const isAdmin = useAccountStore((st) => st.isAdmin);
   const aiBonus = useAccountStore((st) => st.aiBonus);
+  const aiCredits = useAccountStore((st) => st.aiCredits);
   const [usage, setUsage] = useState<AIUsageCounts | null>(null);
 
   // Fresh each time the page comes into view: the plan and the day's use may have changed
@@ -256,6 +257,10 @@ export default function Account(): React.ReactElement {
             <Row icon="award" label={t('plans.current')} value={isAdmin ? t('admin.badge') : t(`plan.${plan}`)} onPress={() => router.push('/plans')} />
             <Divider inset={46} />
             <Row icon="cpu" label={t(aiIsTrial(plan) && !isAdmin ? 'account.usageTrial' : 'account.usage')} value={usageText(usedForPlan(usage, plan), plan, ' / ', aiQuota(plan, aiBonus, isAdmin))} />
+            <Divider inset={46} />
+            <Row testID="account-credits" icon="zap" label={t('credits.title')} value={String(aiCredits)} onPress={() => router.push('/plans')} />
+            <Divider inset={46} />
+            <Row testID="account-invite" icon="gift" label={t('invite.row')} description={t('invite.rowHint', { count: REFERRAL_CREDITS })} onPress={() => router.push('/invite')} />
           </View>
           <Section title={t('backup.title')}>
             <Backup />

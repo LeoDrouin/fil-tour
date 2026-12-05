@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- No subtype: the keyboard follows the app's language, and Android's keyboard
+     picker then shows one entry, "Fil" (a subtype showed as "French (France)",
+     looking like one of the usual keyboard's languages). -->
+<input-method xmlns:android="http://schemas.android.com/apk/res/android"
+  android:supportsSwitchingToNextInputMethod="true" />

@@ -1,0 +1,359 @@
+# Growth, with accounts (scripts/mock-supabase.mjs):
+# - "Camille" (Plus): their invite code CAMI23 copied and shared; an old
+#   account can't enter a code; the credits card on the plans page;
+# - friends' polls by link: one voted on (and the vote changed), one closed,
+#   a wrong key, a poll that doesn't exist; then a poll made from Maya's reply
+#   suggestions, shared, its votes read again, the winner copied, deleted;
+# - credits: the free trial used up, a credit pays for one more request, then
+#   the trial-over message leads to inviting friends;
+# - a new account signs up with Camille's code: 3 credits each.
+#
+# Run: node scripts/mock-ai.mjs, then maestro test .maestro/admin
+appId: com.fil.app
+name: 15-growth
+---
+- runScript: reset.js
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: screen-welcome
+    timeout: 60000
+- tapOn:
+    id: welcome-have-account
+- extendedWaitUntil:
+    visible:
+      id: screen-login
+    timeout: 15000
+- tapOn:
+    id: account-switch
+- runFlow:
+    file: type-email.yaml
+    env:
+      EMAIL: membre@fil.test
+- pressKey: Enter
+- inputText: fil-membre-2026
+- runFlow: ../common/hide-keyboard.yaml
+- tapOn:
+    id: account-submit
+- extendedWaitUntil:
+    visible:
+      id: screen-onboarding
+    timeout: 20000
+- runFlow:
+    file: onboard.yaml
+    env:
+      THEN: example
+
+# ---- The invite page ----
+- tapOn:
+    id: tab-you
+- scrollUntilVisible:
+    element:
+      id: you-invite
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: you-invite
+- extendedWaitUntil:
+    visible:
+      id: invite-code
+    timeout: 15000
+- assertVisible: CAMI23
+- takeScreenshot: 15-invite
+- tapOn:
+    id: invite-copy
+- runFlow: ../common/after-copy.yaml
+- tapOn:
+    id: invite-share
+- runFlow: ../common/share-sheet.yaml
+- assertVisible:
+    id: screen-invite
+# An account older than a week can't enter a friend's code any more.
+- assertNotVisible:
+    id: invite-claim-input
+- tapOn:
+    id: nav-back
+
+# ---- Credits on the plans page ----
+- runFlow:
+    file: ../common/open.yaml
+    env:
+      LINK: fil://plans
+- extendedWaitUntil:
+    visible:
+      id: screen-plans
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: plan-credits
+    direction: DOWN
+    centerElement: true
+- assertVisible:
+    id: plan-pack-credits5
+- assertVisible: .*2,99.*
+- takeScreenshot: 15-credits
+- scrollUntilVisible:
+    element:
+      id: plan-invite
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: plan-invite
+- extendedWaitUntil:
+    visible:
+      id: screen-invite
+    timeout: 10000
+- tapOn:
+    id: nav-back
+- tapOn:
+    id: nav-back
+
+# ---- A friend's poll, by link ----
+- runFlow:
+    file: ../common/open.yaml
+    env:
+      LINK: fil://vote/tour-poll-open?k=AwoRGB8mLTQ7QklQV15lbHN6gYiPlp2kq7K5wMfO1dw
+- extendedWaitUntil:
+    visible:
+      id: vote-context
+    timeout: 15000
+- assertVisible: Tu fais quoi samedi soir ?
+- takeScreenshot: 15-vote
+- tapOn:
+    id: vote-option-2
+- extendedWaitUntil:
+    visible:
+      id: vote-thanks
+    timeout: 10000
+- assertVisible: 3 vote(s)
+- takeScreenshot: 15-vote-done
+- tapOn:
+    id: vote-change
+- tapOn:
+    id: vote-option-0
+- extendedWaitUntil:
+    visible:
+      id: vote-thanks
+    timeout: 10000
+# Changed, not added.
+- assertVisible: 3 vote(s)
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/open.yaml
+    env:
+      LINK: fil://vote/tour-poll-closed?k=AwoRGB8mLTQ7QklQV15lbHN6gYiPlp2kq7K5wMfO1dw
+- extendedWaitUntil:
+    visible:
+      id: vote-closed
+    timeout: 15000
+- assertNotVisible:
+    id: vote-option-0
+- takeScreenshot: 15-vote-closed
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/open.yaml
+    env:
+      LINK: fil://vote/tour-poll-open?k=BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+- extendedWaitUntil:
+    visible:
+      id: vote-bad_key
+    timeout: 15000
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/open.yaml
+    env:
+      LINK: fil://vote/nothing-here?k=AwoRGB8mLTQ7QklQV15lbHN6gYiPlp2kq7K5wMfO1dw
+- extendedWaitUntil:
+    visible:
+      id: vote-not_found
+    timeout: 15000
+- tapOn:
+    id: nav-back
+- extendedWaitUntil:
+    visible:
+      id: tab-home
+    timeout: 10000
+
+# ---- My own poll, from Maya's suggestions ----
+- tapOn:
+    id: tab-people
+- tapOn: Maya
+- extendedWaitUntil:
+    visible:
+      id: screen-person
+    timeout: 10000
+- tapOn:
+    id: qa-reply
+- scrollUntilVisible:
+    element:
+      id: reply-generate
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: reply-generate
+- extendedWaitUntil:
+    visible:
+      id: suggestion-0
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: deck-ask-friends
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: deck-ask-friends
+- extendedWaitUntil:
+    visible:
+      id: screen-poll-new
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: poll-create
+    direction: DOWN
+- tapOn:
+    id: poll-create
+- runFlow: ../common/share-sheet.yaml
+- extendedWaitUntil:
+    visible:
+      id: screen-polls
+    timeout: 15000
+- assertVisible: 0 vote(s)
+- takeScreenshot: 15-my-poll
+# Friends vote; the page reads the votes again when pulled.
+- runScript: votes.js
+- swipe:
+    direction: DOWN
+- extendedWaitUntil:
+    visible: 3 vote(s)
+    timeout: 10000
+- takeScreenshot: 15-my-poll-votes
+- tapOn:
+    id: poll-copy-winner
+- runFlow: ../common/after-copy.yaml
+- tapOn:
+    id: poll-reshare
+- runFlow: ../common/share-sheet.yaml
+- tapOn:
+    id: poll-delete
+- tapOn:
+    id: confirm-accept
+- extendedWaitUntil:
+    visible: Aucun sondage pour l’instant
+    timeout: 10000
+- tapOn:
+    id: nav-back
+- runFlow:
+    when:
+      visible:
+        id: screen-polls
+    commands:
+      - tapOn:
+          id: nav-back
+
+# ---- Credits pay once the free trial is used up ----
+- runScript:
+    file: set-plan.js
+    env:
+      PLAN: free
+      USED: "2"
+      CREDITS: "1"
+- runFlow:
+    file: ../common/open.yaml
+    env:
+      LINK: fil://decode
+- extendedWaitUntil:
+    visible:
+      id: screen-decode
+    timeout: 10000
+- tapOn:
+    id: decode-message
+- inputText: haha on verra
+- runFlow: ../common/hide-keyboard.yaml
+- tapOn:
+    id: decode-run
+- extendedWaitUntil:
+    visible:
+      id: decode-result
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: decode-run
+    direction: UP
+- tapOn:
+    id: decode-run
+- extendedWaitUntil:
+    visible: Ton essai gratuit est terminé
+    timeout: 20000
+- takeScreenshot: 15-credits-used
+- tapOn:
+    id: error-invite
+- extendedWaitUntil:
+    visible:
+      id: screen-invite
+    timeout: 10000
+- tapOn:
+    id: nav-back
+- tapOn:
+    id: nav-back
+
+# ---- A new account with Camille's code ----
+- runFlow: sign-out.yaml
+- tapOn:
+    id: account-username
+- inputText: Nora
+- runFlow:
+    file: type-email.yaml
+    env:
+      EMAIL: nora@fil.test
+- pressKey: Enter
+- inputText: nora-fil-2026
+- runFlow: ../common/hide-keyboard.yaml
+- tapOn:
+    id: account-referral-open
+- tapOn:
+    id: account-referral
+- inputText: cami23
+- runFlow: ../common/hide-keyboard.yaml
+- tapOn:
+    id: account-submit
+- extendedWaitUntil:
+    visible:
+      id: screen-onboarding
+    timeout: 20000
+- runFlow: onboard.yaml
+- runFlow:
+    file: ../common/open.yaml
+    env:
+      LINK: fil://account
+- extendedWaitUntil:
+    visible:
+      id: account-credits
+    timeout: 15000
+- assertVisible:
+    id: account-credits
+- assertVisible: "3"
+- takeScreenshot: 15-referral-credits
+- tapOn:
+    id: nav-back
+# Nora's own code page: the code was used, nothing left to claim.
+- tapOn:
+    id: tab-you
+- scrollUntilVisible:
+    element:
+      id: you-invite
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: you-invite
+- extendedWaitUntil:
+    visible:
+      id: invite-code
+    timeout: 15000
+- assertNotVisible:
+    id: invite-claim-input
+- tapOn:
+    id: nav-back

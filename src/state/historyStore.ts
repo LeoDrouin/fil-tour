@@ -3,7 +3,7 @@ import { persist } from 'zustand/middleware';
 import { makeId } from '@/utils/id';
 import { persistStorage, STORE_KEYS } from './storage';
 
-export type HistoryKind = 'reply' | 'lab' | 'opener' | 'analysis' | 'profile' | 'date' | 'ask' | 'decode' | 'friendzone' | 'compatibility' | 'photos';
+export type HistoryKind = 'reply' | 'lab' | 'opener' | 'analysis' | 'profile' | 'date' | 'ask' | 'decode' | 'friendzone' | 'compatibility' | 'photos' | 'bio';
 
 export interface HistoryEntry {
   id: string;

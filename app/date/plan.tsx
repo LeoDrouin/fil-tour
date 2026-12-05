@@ -315,7 +315,7 @@ export default function PlanDate(): React.ReactElement {
               );
             })}
             <Text variant="metadata" color="textTertiary">{t('plan.howToAsk')}</Text>
-            <SuggestionDeck suggestions={[{ style: 'bold', text: ideas.data.askMessage, why: t('plan.inviteWhy'), label: t('plan.invite') }, { style: 'safe', text: ideas.data.confirmMessage, why: t('plan.confirmationWhy'), label: t('plan.confirmation') }]} personId={reading.person.id} />
+            <SuggestionDeck suggestions={[{ style: 'bold', text: ideas.data.askMessage, why: t('plan.inviteWhy'), label: t('plan.invite') }, { style: 'safe', text: ideas.data.confirmMessage, why: t('plan.confirmationWhy'), label: t('plan.confirmation') }]} personId={reading.person.id} poll={false} />
           </Animated.View>
           </RevealOnShow>
         ) : null}

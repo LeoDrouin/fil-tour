@@ -50,6 +50,7 @@ export const TASK_MIN_PLAN: Readonly<Record<string, Plan>> = {
   practice: 'gold',
   compatibility: 'gold',
   photoRank: 'vip',
+  bio: 'gold',
 };
 
 /** The plan a task needs, or null when every plan can use it. */
@@ -61,6 +62,22 @@ export function planAllows(plan: Plan, task: string): boolean {
   const needed = requiredPlan(task);
   return !needed || RANK[plan] >= RANK[needed];
 }
+
+/**
+ * Credits: single AI requests kept until used, on any plan, spent only once the plan's
+ * own are used up. A pack is bought once, no subscription (sold once payments are wired).
+ */
+export interface CreditPack {
+  id: string;
+  credits: number;
+  priceEUR: number;
+}
+export const CREDIT_PACKS: readonly CreditPack[] = [{ id: 'credits5', credits: 5, priceEUR: 2.99 }];
+
+/** Credits a referral gives each side (the friend who invited, and the newcomer). Same as claim_referral in 0008_growth.sql. */
+export const REFERRAL_CREDITS = 3;
+/** A new account may enter a friend's code during its first days only. */
+export const REFERRAL_DAYS = 7;
 
 /** The admin account has no daily AI limit. */
 export const ADMIN_DAILY_AI = 1_000_000;

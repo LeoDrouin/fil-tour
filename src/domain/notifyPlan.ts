@@ -5,12 +5,13 @@
  * and nothing for conversations where waiting is the right move.
  */
 import { DATE_LIVE_HOURS } from './dateWindow';
+import { isDateModeOn, MISSED_CHECK_IN_AFTER } from './safety';
 import type { DatePlan, NotificationPrefs } from './types';
 import type { PersonReading } from './reading';
 import { HOUR } from '@/utils/time';
 import { t, tn } from '@/i18n';
 
-export type NotifyKind = 'brief' | 'reply_nudge' | 'cooling' | 'date_reminder' | 'date_day_before' | 'debrief' | 'fil_tip' | 'safety_check';
+export type NotifyKind = 'brief' | 'reply_nudge' | 'cooling' | 'date_reminder' | 'date_day_before' | 'debrief' | 'fil_tip' | 'safety_check' | 'safety_live';
 
 export interface PlannedNotification {
   id: string;
@@ -38,19 +39,48 @@ export function respectQuiet(d: Date, prefs: NotificationPrefs): Date {
   return x;
 }
 
+/**
+ * Date mode's notifications: "all good?", a firmer one if it goes unanswered, and
+ * the exit excuse. The user turned date mode on for them: they come even with
+ * Fil's other notifications off, never moved by quiet hours or the daily cap.
+ */
+export function dateModeNotifications(dates: DatePlan[], nameOf: Map<string, string>, now: Date, contactName?: string): PlannedNotification[] {
+  const out: PlannedNotification[] = [];
+  for (const d of dates) {
+    if (!isDateModeOn(d, now) || !d.safety) continue;
+    const name = nameOf.get(d.personId) ?? '';
+    const path = `/date/live/${d.id}`;
+    if (d.safety.checkInAt) {
+      const at = new Date(d.safety.checkInAt);
+      const missed = new Date(at.getTime() + MISSED_CHECK_IN_AFTER);
+      if (at.getTime() > now.getTime()) out.push({ id: `live-check-${d.id}`, kind: 'safety_live', at, title: t('notif.live.title'), body: t('notif.live.body', { name }), path, priority: 100 });
+      if (missed.getTime() > now.getTime()) {
+        out.push({ id: `live-missed-${d.id}`, kind: 'safety_live', at: missed, title: t('notif.live.missedTitle'), body: contactName ? t('notif.live.missedBody', { contact: contactName }) : t('notif.live.missedBodyNoContact'), path, priority: 100 });
+      }
+    }
+    if (d.safety.excuseAt && new Date(d.safety.excuseAt).getTime() > now.getTime()) {
+      out.push({ id: `live-excuse-${d.id}`, kind: 'safety_live', at: new Date(d.safety.excuseAt), title: contactName || t('notif.excuse.from'), body: t('notif.excuse.body'), path, priority: 100 });
+    }
+  }
+  return out;
+}
+
 export function planNotifications(
   readings: PersonReading[],
   dates: DatePlan[],
   prefs: NotificationPrefs,
   now: Date,
+  contactName?: string,
 ): PlannedNotification[] {
-  if (!prefs.enabled) return [];
-  const plan: PlannedNotification[] = [];
   const nameOf = new Map(readings.map((r) => [r.person.id, r.person.name]));
+  const live = dateModeNotifications(dates, nameOf, now, contactName);
+  if (!prefs.enabled) return live.sort((a, b) => a.at.getTime() - b.at.getTime());
+  const plan: PlannedNotification[] = [];
 
-  // Safety first: the check-in the user asked for, whatever the other settings.
+  // Safety first: the check-in the user asked for, whatever the other settings
+  // (date mode, when on, has its own).
   for (const d of dates) {
-    if (d.status === 'cancelled' || !d.safety?.checkIn) continue;
+    if (d.status === 'cancelled' || !d.safety?.checkIn || isDateModeOn(d, now)) continue;
     const name = nameOf.get(d.personId);
     const at = new Date(new Date(d.at).getTime() + DATE_LIVE_HOURS * HOUR);
     if (name && at.getTime() > now.getTime()) {
@@ -139,8 +169,9 @@ export function planNotifications(
     });
 
   const perDay = new Map<string, number>();
-  return deduped
+  return [...live, ...deduped]
     .filter((n) => {
+      if (n.kind === 'safety_live') return true;
       if (n.kind === 'date_reminder' || n.kind === 'date_day_before' || n.kind === 'safety_check') return true;
       const day = n.at.toDateString();
       const count = perDay.get(day) ?? 0;

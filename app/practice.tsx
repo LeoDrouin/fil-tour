@@ -16,6 +16,7 @@ import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { enterToSend } from '@/ui/enterToSend';
 import { IconButton } from '@/ui/IconButton';
+import { MicButton } from '@/ui/MicButton';
 import { useKeyboardDoneBar } from '@/ui/KeyboardDoneBar';
 import { AnimatedBar } from '@/ui/Meter';
 import { Pressable } from '@/ui/Pressable';
@@ -106,6 +107,7 @@ function PracticeChat({ persona, goal, onRestart }: { persona: Persona; goal: Pr
         style={styles.input}
       />
       {doneBar.bar}
+      <MicButton testID="practice-mic" value={draft} onChange={setDraft} />
       <IconButton
         testID="practice-send"
         icon="arrow-up"

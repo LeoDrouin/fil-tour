@@ -6,8 +6,9 @@
 import { Platform } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import * as VideoThumbnails from 'expo-video-thumbnails';
 import { Directory, File, Paths } from 'expo-file-system';
-import type { ImageInput } from './ai/schemas';
+import { ANALYZE_MAX_IMAGES, type ImageInput } from './ai/schemas';
 import { planAIImage } from './imagePlan';
 import { t } from '@/i18n';
 
@@ -16,6 +17,8 @@ export interface PickedImage {
   width: number;
   height: number;
   input: ImageInput;
+  /** A picture taken from a screen recording (they overlap a lot; the AI is told). */
+  fromVideo?: true;
 }
 
 export type PickResult =
@@ -250,6 +253,103 @@ export async function imagesFromFiles(files: readonly { path: string }[], max: n
   } catch {
     return { ok: false, reason: 'error', message: t('images.unreadable') };
   }
+}
+
+/* ---------------------------- Screen recordings ---------------------------- */
+
+/** Most pictures taken from one screen recording: what one analysis can read. */
+export const VIDEO_FRAMES_MAX = ANALYZE_MAX_IMAGES;
+/** Longest screen recording read. */
+export const VIDEO_MAX_MS = 3 * 60_000;
+/** At most one picture every this long: a slow scroll moves about a screen in that time. */
+const FRAME_EVERY_MS = 1200;
+/** The start and end of a recording often show the record button or the control panel. */
+const EDGE_MS = 500;
+/** Unknown length (some shared videos): pictures this far apart, until the video ends. */
+const UNKNOWN_STEP_MS = 1500;
+
+/**
+ * When to take pictures from a recording of `durationMs`: evenly spread over
+ * it, the edges left out, one per FRAME_EVERY_MS at most and `max` in all.
+ */
+export function frameTimes(durationMs: number, max: number): number[] {
+  const most = Math.max(1, Math.floor(max));
+  if (!(durationMs > 0)) return [0];
+  const edge = durationMs >= 4 * EDGE_MS ? EDGE_MS : Math.round(durationMs * 0.05);
+  const start = edge;
+  const span = Math.max(0, durationMs - 2 * edge);
+  const count = Math.min(most, Math.floor(span / FRAME_EVERY_MS) + 1);
+  if (count <= 1) return [Math.round(start + span / 2)];
+  return Array.from({ length: count }, (_, i) => Math.round(start + (span * i) / (count - 1)));
+}
+
+/** A picture taken out of the video is only needed until it's prepared. */
+function forget(uri: string): void {
+  try {
+    const file = new File(uri);
+    if (file.exists) file.delete();
+  } catch {
+    // Left in the cache folder, which the system empties.
+  }
+}
+
+/**
+ * Reads a screen recording of a conversation as pictures, prepared like
+ * screenshots. The same picture twice (a pause in the scroll, or a player
+ * that only stops on key frames) is kept once. `onPicked` gets the number of
+ * pictures planned, so the screen can show them as "preparing".
+ */
+export async function framesFromVideo(uri: string, durationMs: number | null, room: number, onPicked?: (count: number) => void): Promise<PickResult> {
+  const max = Math.min(Math.floor(room), VIDEO_FRAMES_MAX);
+  if (max < 1) return { ok: false, reason: 'too_large', message: t('images.tooLong') };
+  if (durationMs !== null && durationMs > VIDEO_MAX_MS) return { ok: false, reason: 'too_large', message: t('video.tooLong', { min: VIDEO_MAX_MS / 60_000 }) };
+  const known = durationMs !== null && durationMs > 0;
+  const times = known ? frameTimes(durationMs, max) : Array.from({ length: max }, (_, i) => EDGE_MS + i * UNKNOWN_STEP_MS);
+  onPicked?.(times.length);
+  const images: PickedImage[] = [];
+  const seen = new Set<string>();
+  for (const time of times) {
+    let frame: VideoThumbnails.VideoThumbnailsResult;
+    try {
+      frame = await withTimeout(VideoThumbnails.getThumbnailAsync(uri, { time, quality: 0.9 }), PREPARE_TIMEOUT_MS);
+    } catch {
+      // Past the end of a video of unknown length: done. Otherwise, one picture missing.
+      if (!known && images.length) break;
+      continue;
+    }
+    try {
+      const pieces = await withTimeout(prepareForAI(frame.uri, frame.width, frame.height), PREPARE_TIMEOUT_MS);
+      for (const piece of pieces) {
+        if (seen.has(piece.input.data)) {
+          forget(piece.uri);
+          continue;
+        }
+        seen.add(piece.input.data);
+        images.push({ ...piece, fromVideo: true });
+      }
+    } catch {
+      // This picture couldn't be prepared: the others still tell the conversation.
+    } finally {
+      forget(frame.uri);
+    }
+  }
+  if (images.length === 0) return { ok: false, reason: 'unsupported', message: t('video.unreadable') };
+  if (images.some((i) => i.input.data.length > MAX_BASE64)) return { ok: false, reason: 'too_large', message: t('images.tooLarge') };
+  return { ok: true, images: images.slice(0, max) };
+}
+
+/** A screen recording from the phone's library, read as pictures (see framesFromVideo). */
+export async function pickVideoFrames(room: number, onPicked?: (count: number) => void): Promise<PickResult> {
+  if (Platform.OS === 'web') return { ok: false, reason: 'unsupported', message: t('video.unreadable') };
+  let result: ImagePicker.ImagePickerResult;
+  try {
+    result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['videos'], allowsMultipleSelection: false });
+  } catch {
+    return { ok: false, reason: 'error', message: t('images.permission') };
+  }
+  if (result.canceled || result.assets.length === 0) return { ok: false, reason: 'cancelled', message: t('images.none') };
+  const asset = result.assets[0]!;
+  return framesFromVideo(asset.uri, typeof asset.duration === 'number' ? asset.duration : null, room, onPicked);
 }
 
 function avatarDir(): Directory {

@@ -51,7 +51,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: build/Build/Products/Release-iphonesimulator
-          key: ios-app-${{ inputs.variant }}-${{ hashFiles('app/**', 'src/**', 'assets/**', 'package-lock.json', 'app.json', 'babel.config.js', 'metro.config.js', 'tsconfig.json') }}
+          key: ios-app-${{ inputs.variant }}-${{ hashFiles('app/**', 'src/**', 'assets/**', 'modules/**', 'plugins/**', 'patches/**', 'package-lock.json', 'app.json', 'babel.config.js', 'metro.config.js', 'tsconfig.json') }}
 
       # 22 or later: with Supabase set (variant=accounts, and store builds), bundling loads
       # supabase-js, which needs Node's own WebSocket (Node 20 has none: "native WebSocket not found").
@@ -108,8 +108,9 @@ jobs:
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility ReduceMotionEnabled -bool true || true
-          # Screenshots the tour picks in the photo library (import, first messages, profile review).
-          xcrun simctl addmedia "$UDID" .maestro/media/*.png
+          # Screenshots and a screen recording the tour picks in the photo library
+          # (import, first messages, profile review).
+          xcrun simctl addmedia "$UDID" .maestro/media/*.png .maestro/media/*.mp4
           echo "UDID=$UDID" >> "$GITHUB_ENV"
 
       - name: Install Fil

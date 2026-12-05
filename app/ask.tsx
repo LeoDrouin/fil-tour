@@ -23,6 +23,7 @@ import { Chip, ChipRow } from '@/ui/Chip';
 import { confirm } from '@/ui/Confirm';
 import { Icon } from '@/ui/Icon';
 import { IconButton } from '@/ui/IconButton';
+import { MicButton } from '@/ui/MicButton';
 import { useKeyboardDoneBar } from '@/ui/KeyboardDoneBar';
 import { Loading } from '@/ui/Loading';
 import { Pressable } from '@/ui/Pressable';
@@ -249,6 +250,14 @@ export default function AskFil(): React.ReactElement {
                 style={styles.input}
               />
               {doneBar.bar}
+              <MicButton
+                testID="ask-mic"
+                value={draft}
+                onChange={(text) => {
+                  setDraft(text);
+                  if (text.trim()) noteTyping(personId);
+                }}
+              />
               <IconButton testID="ask-send" icon="arrow-up" label={t('ask.send')} variant="filled" tint={draft.trim() ? colors.primary : colors.textTertiary} disabled={!draft.trim()} onPress={() => send(draft)} />
             </View>
           )}

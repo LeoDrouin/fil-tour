@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Date mode's "all good?" and the exit excuse must ring on time, not up to an
+       hour late: Android 12+ only allows that once the user turns on
+       "Alarms & reminders" for Fil (asked when date mode is turned on). -->
+  <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+</manifest>

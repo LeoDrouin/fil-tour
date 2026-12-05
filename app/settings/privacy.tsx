@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { colors } from '@/design/colors';
 import { radius, space } from '@/design/layout';
@@ -44,6 +44,9 @@ export default function Privacy(): React.ReactElement {
         <Fact icon="send" text={t('privacy.f3')} />
         <Fact icon="eye-off" text={t('privacy.f4')} />
         <Fact icon="bar-chart-2" text={t('privacy.f5')} />
+        <Fact icon="users" text={t('privacy.f6')} />
+        <Fact icon="shield" text={t('privacy.f7')} />
+        {Platform.OS !== 'web' ? <Fact icon="type" text={t('privacy.f8')} /> : null}
       </View>
 
       <Section title={t('privacy.delete')}>

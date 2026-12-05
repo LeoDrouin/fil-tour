@@ -13,6 +13,8 @@ interface AccountState {
   isAdmin: boolean;
   /** Extra AI requests per day given by the admin. */
   aiBonus: number;
+  /** Single AI requests kept until used (from a referral, or bought): spent once the plan's are used up. */
+  aiCredits: number;
   loaded: boolean;
   set: (patch: Partial<Omit<AccountState, 'set' | 'clear'>>) => void;
   clear: () => void;
@@ -24,7 +26,8 @@ export const useAccountStore = create<AccountState>()((set) => ({
   plan: 'free',
   isAdmin: false,
   aiBonus: 0,
+  aiCredits: 0,
   loaded: false,
   set: (patch) => set(patch),
-  clear: () => set({ userId: null, username: null, plan: 'free', isAdmin: false, aiBonus: 0, loaded: false }),
+  clear: () => set({ userId: null, username: null, plan: 'free', isAdmin: false, aiBonus: 0, aiCredits: 0, loaded: false }),
 }));

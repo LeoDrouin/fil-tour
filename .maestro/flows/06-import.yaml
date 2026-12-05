@@ -130,6 +130,48 @@ name: 06-import
 - runFlow:
     file: ../common/celebration.yaml
 
+# ---- A screen recording: Fil reads it as pictures ----
+- scrollUntilVisible:
+    element:
+      id: capture-screenshot
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: capture-screenshot
+- assertVisible:
+    id: pick-video
+- assertVisible: Plus rapide pour une longue conversation.*
+- tapOn:
+    id: pick-video
+- runFlow:
+    file: ../common/pick-video.yaml
+# Reading the pictures takes a few seconds on a test phone.
+- extendedWaitUntil:
+    visible:
+      id: import-video-frames
+    timeout: 60000
+- assertNotVisible:
+    id: pick-video
+- takeScreenshot: 06-import-video
+- scrollUntilVisible:
+    element:
+      id: import-analyze
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: import-analyze
+- extendedWaitUntil:
+    visible:
+      id: screen-import-result
+    timeout: 30000
+# The stand-in AI says it was told the pictures come from a video, and how many.
+- assertVisible: .*Lu depuis ta vidéo \(\d+ images\).*
+- takeScreenshot: 06-import-video-result
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+
 # ---- Typing it, message by message, for someone new ----
 - scrollUntilVisible:
     element:

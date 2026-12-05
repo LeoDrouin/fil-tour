@@ -22,6 +22,7 @@ import { useAccountSync } from '@/hooks/useAccountSync';
 import { useActivity } from '@/hooks/useActivity';
 import { useLegacyPhotos } from '@/hooks/useLegacyPhotos';
 import { useSync } from '@/hooks/useSync';
+import { useKeyboardSync } from '@/hooks/useKeyboardSync';
 import { useNotificationSync } from '@/hooks/useNotificationSync';
 import { useShareImport } from '@/hooks/useShareImport';
 import { configureNotifications, notificationsSupported, onWebNotificationOpen } from '@/services/notifications';
@@ -68,6 +69,7 @@ function openFromNotification(response: Notifications.NotificationResponse | nul
 function Shell(): React.ReactElement {
   useNotificationSync();
   useAccountSync();
+  useKeyboardSync();
   useActivity();
   useSync();
   useLegacyPhotos();

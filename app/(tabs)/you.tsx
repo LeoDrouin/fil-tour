@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -8,7 +8,7 @@ import { radius, space } from '@/design/layout';
 import type { Plan } from '@/domain/plans';
 import { PlanBadge } from '@/features/plans/PlanBadge';
 import { usageText } from '@/features/plans/planInfo';
-import { aiIsTrial, aiQuota } from '@/domain/plans';
+import { aiIsTrial, aiQuota, REFERRAL_CREDITS } from '@/domain/plans';
 import { useBadges } from '@/hooks/useBadges';
 import { useReadings, useWeekGoals } from '@/hooks/useReadings';
 import { getLanguage, LANG_LABEL, LANGS, t, type Lang } from '@/i18n';
@@ -250,6 +250,16 @@ export default function You(): React.ReactElement {
           <Row icon="target" iconTint={colors.accent} iconBg={colors.accentSoft} label={t('goals.title')} value={`${week.completed}/${week.goals.length}`} onPress={() => router.push('/goals')} />
           <Divider inset={46} />
           <Row testID="you-badges" icon="award" iconTint={colors.gold} iconBg={colors.goldSoft} label={t('badges.row')} value={`${badges.filter((b) => b.earned).length}/${badges.length}`} onPress={() => router.push('/badges')} />
+          <Divider inset={46} />
+          <Row testID="you-polls" icon="bar-chart-2" iconTint={colors.primary} iconBg={colors.primarySoft} label={t('poll.row')} description={t('poll.rowHint')} onPress={() => router.push('/polls')} />
+          <Divider inset={46} />
+          <Row testID="you-invite" icon="gift" iconTint={colors.accent} iconBg={colors.accentSoft} label={t('invite.row')} description={t('invite.rowHint', { count: REFERRAL_CREDITS })} onPress={() => router.push('/invite')} />
+          {Platform.OS !== 'web' ? (
+            <>
+              <Divider inset={46} />
+              <Row testID="you-keyboard" icon="type" iconTint={colors.primary} iconBg={colors.primarySoft} label={t('keyboard.row')} description={t('keyboard.rowHint')} onPress={() => router.push('/keyboard')} />
+            </>
+          ) : null}
         </View>
       </Section>
 

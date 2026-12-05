@@ -60,3 +60,6 @@ tests/live/askChat.transcript.*.txt
 tests/desktop/results/
 tests/desktop/shots/
 dist-desktop/
+
+# Local Expo modules: their Android build output
+modules/*/android/build/

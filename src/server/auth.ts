@@ -2,6 +2,7 @@
  * Server-only: who is calling, and may they use the AI right now. Uses the
  * Supabase secret key, which must never reach the app bundle.
  */
+import { createHash, randomBytes } from 'node:crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { effectivePlan, PLAN_INFO, type Plan } from '@/domain/plans';
 
@@ -33,6 +34,44 @@ export async function userFromRequest(request: Request): Promise<string | null> 
   return error || !data.user ? null : data.user.id;
 }
 
+/* ----------------------------- Keyboard keys ----------------------------- */
+
+/** The header the Fil keyboard sends its key in (it has no sign-in of its own). */
+export const KEYBOARD_HEADER = 'x-fil-keyboard';
+
+const hashKey = (key: string) => createHash('sha256').update(key, 'utf8').digest('hex');
+
+/** A new key for the account's keyboard; the one before stops working. Null when it can't be saved. */
+export async function issueKeyboardKey(userId: string): Promise<string | null> {
+  const client = adminClient();
+  if (!client) return null;
+  const key = `fk_${randomBytes(24).toString('base64url')}`;
+  const { error } = await client.from('keyboard_keys').upsert({ user_id: userId, key_hash: hashKey(key), created_at: new Date().toISOString(), last_used_at: null }, { onConflict: 'user_id' });
+  return error ? null : key;
+}
+
+export async function revokeKeyboardKey(userId: string): Promise<boolean> {
+  const client = adminClient();
+  if (!client) return false;
+  const { error } = await client.from('keyboard_keys').delete().eq('user_id', userId);
+  return !error;
+}
+
+/** The account a keyboard key belongs to, or null. */
+export async function userFromKeyboardKey(request: Request): Promise<string | null> {
+  const client = adminClient();
+  const key = request.headers.get(KEYBOARD_HEADER)?.trim() ?? '';
+  if (!client || !key.startsWith('fk_') || key.length > 100) return null;
+  const { data, error } = await client.from('keyboard_keys').select('user_id').eq('key_hash', hashKey(key)).maybeSingle();
+  const row = data as { user_id?: string } | null;
+  if (error || !row?.user_id) return null;
+  void client.from('keyboard_keys').update({ last_used_at: new Date().toISOString() }).eq('user_id', row.user_id).then(
+    () => undefined,
+    () => undefined,
+  );
+  return row.user_id;
+}
+
 /**
  * The account's plan as it counts now (a given plan past its end date is free,
  * the admin has everything), read with the server key. Null when it can't be read.
@@ -46,9 +85,22 @@ export async function planOf(userId: string): Promise<Plan | null> {
   return effectivePlan(row?.plan, row?.plan_until, row?.is_admin === true);
 }
 
-export type QuotaResult = { allowed: boolean; used: number; quota: number; plan: Plan; blocked: boolean } | null;
+export type QuotaResult = {
+  allowed: boolean;
+  used: number;
+  quota: number;
+  plan: Plan;
+  blocked: boolean;
+  /** The plan's requests were used up: a credit paid for this one. */
+  fromCredit: boolean;
+  /** Credits left. */
+  credits: number;
+} | null;
 
-/** Counts one request against the quota (today's, or the free trial's in all). Null when the check itself failed. */
+/**
+ * Counts one request against the quota (today's, or the free trial's in all); once it is
+ * used up, a credit pays for it if there is one. Null when the check itself failed.
+ */
 export async function consumeQuota(userId: string): Promise<QuotaResult> {
   const client = adminClient();
   if (!client) return null;
@@ -61,7 +113,15 @@ export async function consumeQuota(userId: string): Promise<QuotaResult> {
   });
   const row = Array.isArray(data) ? (data[0] as Partial<NonNullable<QuotaResult>> | undefined) : undefined;
   if (error || !row) return null;
-  return { allowed: row.allowed === true, used: row.used ?? 0, quota: row.quota ?? 0, plan: row.plan ?? 'free', blocked: row.blocked === true };
+  return {
+    allowed: row.allowed === true,
+    used: row.used ?? 0,
+    quota: row.quota ?? 0,
+    plan: row.plan ?? 'free',
+    blocked: row.blocked === true,
+    fromCredit: row.fromCredit === true || (row as { from_credit?: boolean }).from_credit === true,
+    credits: row.credits ?? 0,
+  };
 }
 
 export interface AIUsage {

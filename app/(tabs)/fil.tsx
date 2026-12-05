@@ -17,6 +17,7 @@ import { relativeTime } from '@/utils/time';
 import { truncate } from '@/domain/text';
 import { Icon, type IconName } from '@/ui/Icon';
 import { IconButton } from '@/ui/IconButton';
+import { MicButton } from '@/ui/MicButton';
 import { Pressable } from '@/ui/Pressable';
 import { Screen } from '@/ui/Screen';
 import { Section } from '@/ui/Section';
@@ -42,6 +43,8 @@ const TOOLS: Tool[] = [
   { key: 'date', title: 'hub.tool.date', body: 'hub.tool.dateBody', icon: 'calendar', tint: colors.warning, href: '/date/plan' },
   { key: 'decode', title: 'radar.tool.decode', body: 'radar.tool.decodeBody', icon: 'search', tint: '#8FC3FF', href: '/decode' },
   { key: 'practice', title: 'radar.tool.practice', body: 'radar.tool.practiceBody', icon: 'play-circle', tint: colors.accent, href: '/practice', plan: 'gold' },
+  { key: 'bio', title: 'hub.tool.bio', body: 'hub.tool.bioBody', icon: 'feather', tint: '#8FC3FF', href: '/bio', plan: 'gold' },
+  { key: 'polls', title: 'poll.mine', body: 'poll.rowHint', icon: 'bar-chart-2', tint: colors.primary, href: '/polls' },
   { key: 'photos', title: 'hub.tool.photos', body: 'hub.tool.photosBody', icon: 'camera', tint: colors.gold, href: '/photos', plan: 'vip' },
 ];
 
@@ -94,6 +97,7 @@ export default function FilHub(): React.ReactElement {
           accessibilityLabel={t('hub.askA11y')}
           style={styles.askInput}
         />
+        <MicButton testID="hub-mic" value={q} onChange={setQ} />
         <IconButton icon="arrow-up" label={t('hub.ask')} variant="filled" tint={colors.primary} onPress={ask} />
       </View>
       )}

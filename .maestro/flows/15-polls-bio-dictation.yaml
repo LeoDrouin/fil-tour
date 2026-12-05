@@ -1,0 +1,212 @@
+# Asking friends which reply to send: from Maya's suggestions, the poll page
+# (Maya's name is never shown to the friends; a reply unticked and ticked
+# again); this build has no accounts, so creating it says it couldn't, and
+# "My polls" is empty. Then the bio writer (nothing to go on, then a bio and
+# prompt answers, copied) and the microphone next to Fil's question field
+# (the permission refused: Fil says what to do).
+appId: com.fil.app
+name: 15-polls-bio-dictation
+---
+- runFlow:
+    file: ../common/start.yaml
+    env:
+      THEN: example
+
+# ---- Ask friends, from the reply suggestions ----
+- tapOn:
+    id: qa-reply
+- scrollUntilVisible:
+    element:
+      id: reply-generate
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: reply-generate
+- extendedWaitUntil:
+    visible:
+      id: suggestion-0
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: deck-ask-friends
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: deck-ask-friends
+- extendedWaitUntil:
+    visible:
+      id: screen-poll-new
+    timeout: 10000
+- assertVisible:
+    id: poll-option-0
+- assertVisible:
+    id: poll-option-2
+# Friends never see who it's about.
+- assertNotVisible: .*Maya.*
+- takeScreenshot: 15-poll-new
+- tapOn:
+    id: poll-option-2
+- tapOn:
+    id: poll-option-2
+- scrollUntilVisible:
+    element:
+      id: poll-create
+    direction: DOWN
+# The message is a toast (2.4 s) that Maestro often reads too late: looked for,
+# not required (checked by hand and in tests/growth.test.tsx).
+- tapOn:
+    id: poll-create
+    retryTapIfNoChange: false
+- assertVisible:
+    text: .*Impossible de créer le sondage.*
+    optional: true
+- assertVisible:
+    id: screen-poll-new
+- tapOn:
+    id: nav-back
+- extendedWaitUntil:
+    visible:
+      id: suggestion-0
+    timeout: 10000
+- tapOn:
+    id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+# Back on Maya's page: one more step to the tabs.
+- runFlow:
+    when:
+      notVisible:
+        id: tab-fil
+    commands:
+      - tapOn:
+          id: nav-back
+
+# ---- My polls: none yet ----
+- tapOn:
+    id: tab-fil
+- scrollUntilVisible:
+    element:
+      id: tool-polls
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: tool-polls
+- assertVisible:
+    id: screen-polls
+- assertVisible: Aucun sondage pour l’instant
+- takeScreenshot: 15-polls-empty
+- tapOn:
+    id: nav-back
+
+# ---- The bio writer ----
+- scrollUntilVisible:
+    element:
+      id: tool-bio
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: tool-bio
+- assertVisible:
+    id: screen-bio
+- takeScreenshot: 15-bio
+# Nothing written yet: the button waits, and says why.
+- scrollUntilVisible:
+    element: Dis quelque chose sur toi, ou colle ta bio actuelle.
+    direction: DOWN
+- scrollUntilVisible:
+    element:
+      id: bio-about
+    direction: UP
+    centerElement: true
+- tapOn:
+    id: bio-about
+- inputText: Infirmiere, je grimpe le week-end, je cherche du serieux
+- runFlow: ../common/hide-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: bio-prompt-sunday
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: bio-prompt-sunday
+- tapOn:
+    id: bio-prompt-firstDate
+- scrollUntilVisible:
+    element:
+      id: bio-run
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: bio-run
+- extendedWaitUntil:
+    visible:
+      id: bio-result
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: bio-bio-0
+    direction: DOWN
+    centerElement: true
+- assertVisible: .*Infirmière le jour, grimpeuse le week-end.*
+- takeScreenshot: 15-bio-result
+- tapOn:
+    text: Copier
+    index: 0
+- runFlow:
+    file: ../common/after-copy.yaml
+- scrollUntilVisible:
+    element:
+      id: bio-answers-0
+    direction: DOWN
+    centerElement: true
+- assertVisible: .*Mon dimanche type.*
+- waitForAnimationToEnd:
+    timeout: 2000
+- tapOn:
+    id: nav-back
+# A tap that only stopped the scroll: once more.
+- runFlow:
+    when:
+      visible:
+        id: screen-bio
+    commands:
+      - tapOn:
+          id: nav-back
+- runFlow:
+    file: ../common/celebration.yaml
+
+# ---- Dictation: the microphone listens, then stops when tapped again ----
+- tapOn:
+    id: tab-fil
+- scrollUntilVisible:
+    element:
+      id: hub-mic
+    direction: UP
+- tapOn:
+    id: hub-mic
+# The phone may ask for the microphone first (Maestro usually allows it at launch).
+- repeat:
+    times: 2
+    commands:
+      - runFlow:
+          when:
+            visible: "While using the app|Lorsque vous utilisez l.appli|Pendant l.utilisation de l.appli|Allow|Autoriser"
+            notVisible:
+              id: hub-mic
+          commands:
+            - tapOn: "While using the app|Lorsque vous utilisez l.appli|Pendant l.utilisation de l.appli|Allow|Autoriser"
+# Listening: the button now stops it. (The simulator hears nothing.)
+- extendedWaitUntil:
+    visible: Arrêter la dictée|.*(rien entendu|pas disponible sur ce téléphone|a besoin d’une connexion).*
+    timeout: 10000
+- takeScreenshot: 15-dictation-listening
+- runFlow:
+    when:
+      visible: Arrêter la dictée
+    commands:
+      - tapOn: Arrêter la dictée
+      - extendedWaitUntil:
+          visible: Dicter
+          timeout: 10000
+- assertVisible:
+    id: hub-mic
