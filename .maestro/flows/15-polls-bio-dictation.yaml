@@ -141,10 +141,18 @@ name: 15-polls-bio-dictation
     centerElement: true
 - tapOn:
     id: bio-run
+# A week's goal may be done by this answer: "Bien joué !" then covers the
+# result (the iPhone hides what's under it). Closed, then the result.
 - extendedWaitUntil:
     visible:
       id: bio-result
     timeout: 30000
+    optional: true
+- runFlow: ../common/celebration.yaml
+- extendedWaitUntil:
+    visible:
+      id: bio-result
+    timeout: 10000
 - scrollUntilVisible:
     element:
       id: bio-bio-0
@@ -199,6 +207,24 @@ name: 15-polls-bio-dictation
           commands:
             - tapOn: "While using the app|Lorsque vous utilisez l.appli|Pendant l.utilisation de l.appli|Allow|Autoriser"
 # Listening: the button now stops it. (The simulator hears nothing.)
+# A tap right after the scroll can be lost: once more if nothing happened.
+- extendedWaitUntil:
+    visible: Arrêter la dictée|.*(rien entendu|pas disponible sur ce téléphone|a besoin d’une connexion).*
+    timeout: 6000
+    optional: true
+- runFlow:
+    when:
+      notVisible: Arrêter la dictée|.*(rien entendu|pas disponible sur ce téléphone|a besoin d’une connexion).*
+    commands:
+      - tapOn:
+          id: hub-mic
+      - runFlow:
+          when:
+            visible: "While using the app|Lorsque vous utilisez l.appli|Pendant l.utilisation de l.appli|Allow|Autoriser"
+            notVisible:
+              id: hub-mic
+          commands:
+            - tapOn: "While using the app|Lorsque vous utilisez l.appli|Pendant l.utilisation de l.appli|Allow|Autoriser"
 - extendedWaitUntil:
     visible: Arrêter la dictée|.*(rien entendu|pas disponible sur ce téléphone|a besoin d’une connexion).*
     timeout: 10000

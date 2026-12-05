@@ -17,54 +17,146 @@ index b5e6e5e..e4a5195 100644
          } catch (e: Exception) {
            Log.e(ERROR_TAG, "Unable to retrieve source file")
 diff --git a/node_modules/expo-video-thumbnails/ios/VideoThumbnailsModule.swift b/node_modules/expo-video-thumbnails/ios/VideoThumbnailsModule.swift
-index ecc46d1..7aa363f 100644
+index ecc46d1..21ba77f 100644
 --- a/node_modules/expo-video-thumbnails/ios/VideoThumbnailsModule.swift
 +++ b/node_modules/expo-video-thumbnails/ios/VideoThumbnailsModule.swift
-@@ -4,6 +4,12 @@ import UIKit
+@@ -4,70 +4,93 @@ import UIKit
  import CoreGraphics
  
  public class VideoThumbnailsModule: Module {
-+  // Several pictures are taken from the same video one after the other: one
-+  // generator keeps its decoder between them (opening a decoder can take
-+  // seconds), and the lock keeps two requests from sharing it at once.
-+  private var last: (url: URL, asset: AVURLAsset, generator: AVAssetImageGenerator)?
-+  private let lock = NSLock()
++  private let reader = VideoFrameReader()
 +
    public func definition() -> ModuleDefinition {
      Name("ExpoVideoThumbnails")
  
-@@ -19,19 +25,27 @@ public class VideoThumbnailsModule: Module {
+-    AsyncFunction("getThumbnail", getVideoThumbnail)
+-  }
+-
+-  internal func getVideoThumbnail(sourceFilename: URL, options: VideoThumbnailsOptions) throws -> [String: Any] {
+-    if sourceFilename.isFileURL {
+-      guard
+-        FileSystemUtilities.permissions(appContext, for: sourceFilename).contains(.read)
+-        && FileManager.default.isReadableFile(atPath: sourceFilename.path) else {
+-        throw FileSystemReadPermissionException(sourceFilename.absoluteString)
++    AsyncFunction("getThumbnail") { (sourceFilename: URL, options: VideoThumbnailsOptions) async throws -> [String: Any] in
++      if sourceFilename.isFileURL {
++        guard
++          FileSystemUtilities.permissions(self.appContext, for: sourceFilename).contains(.read)
++          && FileManager.default.isReadableFile(atPath: sourceFilename.path) else {
++          throw FileSystemReadPermissionException(sourceFilename.absoluteString)
++        }
        }
-     }
- 
+-    }
+-
 -    let asset = AVURLAsset(url: sourceFilename, options: ["AVURLAssetHTTPHeaderFieldsKey": options.headers])
 -    let generator = AVAssetImageGenerator(asset: asset)
-+    lock.lock()
-+    defer { lock.unlock() }
- 
+-
 -    generator.appliesPreferredTrackTransform = true
 -    generator.requestedTimeToleranceAfter = CMTime.zero
-+    let asset: AVURLAsset
-+    let generator: AVAssetImageGenerator
-+    if options.headers.isEmpty, let last, last.url == sourceFilename {
-+      asset = last.asset
-+      generator = last.generator
-+    } else {
-+      asset = AVURLAsset(url: sourceFilename, options: ["AVURLAssetHTTPHeaderFieldsKey": options.headers])
-+      generator = AVAssetImageGenerator(asset: asset)
-+      generator.appliesPreferredTrackTransform = true
-+      generator.requestedTimeToleranceAfter = CMTime.zero
-+      last = options.headers.isEmpty ? (sourceFilename, asset, generator) : nil
-+    }
+-
+-    let time = CMTimeMake(value: options.time, timescale: 1000)
++      guard let directory = self.appContext?.config.cacheDirectory?.appendingPathComponent("VideoThumbnails") else {
++        throw ImageWriteFailedException("No cache directory")
++      }
++      FileSystemUtilities.ensureDirExists(at: directory)
  
-     let time = CMTimeMake(value: options.time, timescale: 1000)
- 
-     // `requestedTimeToleranceBefore` can only be set if `time` is less
-     // than the video duration, otherwise it will fail to generate an image.
+-    // `requestedTimeToleranceBefore` can only be set if `time` is less
+-    // than the video duration, otherwise it will fail to generate an image.
 -    if time < asset.duration {
 -      generator.requestedTimeToleranceBefore = .zero
--    }
-+    generator.requestedTimeToleranceBefore = time < asset.duration ? .zero : .positiveInfinity
++      let frame = try await self.reader.frame(
++        url: sourceFilename,
++        headers: options.headers,
++        timeMs: options.time,
++        quality: options.quality,
++        directory: directory
++      )
++      return [
++        "uri": frame.uri,
++        "width": frame.width,
++        "height": frame.height
++      ]
+     }
+-
+-    let imgRef = try generator.copyCGImage(at: time, actualTime: nil)
+-    let thumbnail = UIImage(cgImage: imgRef)
+-    let savedImageUrl = try saveImage(image: thumbnail, quality: options.quality)
+-
+-    return [
+-      "uri": savedImageUrl.absoluteString,
+-      "width": thumbnail.size.width,
+-      "height": thumbnail.size.height
+-    ]
+   }
++}
  
-     let imgRef = try generator.copyCGImage(at: time, actualTime: nil)
-     let thumbnail = UIImage(cgImage: imgRef)
+-  /**
+-  Saves the image as a file.
+-  */
+-  internal func saveImage(image: UIImage, quality: Double) throws -> URL {
+-    let directory = appContext?.config.cacheDirectory?.appendingPathComponent("VideoThumbnails")
+-    let fileName = UUID().uuidString.appending(".jpg")
+-    let fileUrl = directory?.appendingPathComponent(fileName)
++private struct VideoFrame: Sendable {
++  let uri: String
++  let width: Double
++  let height: Double
++}
+ 
+-    FileSystemUtilities.ensureDirExists(at: directory)
++/**
++ Takes pictures out of a video with the asynchronous AVFoundation calls (the
++ blocking ones never returned on the iPhone simulator of a test Mac). Several
++ pictures are taken from the same video one after the other: one generator
++ keeps its decoder between them (opening a decoder can take seconds).
++ */
++private actor VideoFrameReader {
++  private var last: (url: URL, asset: AVURLAsset, generator: AVAssetImageGenerator, duration: CMTime)?
+ 
+-    guard let data = image.jpegData(compressionQuality: CGFloat(quality)) else {
+-      throw CorruptedImageDataException()
++  func frame(url: URL, headers: [String: String], timeMs: Int64, quality: Double, directory: URL) async throws -> VideoFrame {
++    let started = Date()
++    let entry: (url: URL, asset: AVURLAsset, generator: AVAssetImageGenerator, duration: CMTime)
++    if headers.isEmpty, let last, last.url == url {
++      entry = last
++    } else {
++      let asset = AVURLAsset(url: url, options: ["AVURLAssetHTTPHeaderFieldsKey": headers])
++      let duration = try await asset.load(.duration)
++      let generator = AVAssetImageGenerator(asset: asset)
++      generator.appliesPreferredTrackTransform = true
++      generator.requestedTimeToleranceAfter = .zero
++      entry = (url, asset, generator, duration)
++      last = headers.isEmpty ? entry : nil
++      NSLog("FilVideo: opened in %.2f s", Date().timeIntervalSince(started))
+     }
+ 
+-    guard let fileUrl else {
+-      throw ImageWriteFailedException("Unrecognized url \(String(describing: fileUrl?.path))")
++    let time = CMTimeMake(value: timeMs, timescale: 1000)
++    // The exact frame, unless asked past the end (then the last one there is).
++    entry.generator.requestedTimeToleranceBefore = time < entry.duration ? .zero : .positiveInfinity
++
++    let image: CGImage
++    if #available(iOS 16, tvOS 16, *) {
++      image = try await entry.generator.image(at: time).image
++    } else {
++      image = try entry.generator.copyCGImage(at: time, actualTime: nil)
+     }
++    NSLog("FilVideo: picture at %lld ms in %.2f s", timeMs, Date().timeIntervalSince(started))
+ 
++    let thumbnail = UIImage(cgImage: image)
++    guard let data = thumbnail.jpegData(compressionQuality: CGFloat(quality)) else {
++      throw CorruptedImageDataException()
++    }
++    let fileUrl = directory.appendingPathComponent(UUID().uuidString.appending(".jpg"))
+     do {
+       try data.write(to: fileUrl, options: .atomic)
+     } catch let error {
+       throw ImageWriteFailedException(error.localizedDescription)
+     }
+-
+-    return fileUrl
++    return VideoFrame(uri: fileUrl.absoluteString, width: Double(thumbnail.size.width), height: Double(thumbnail.size.height))
+   }
+ }

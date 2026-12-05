@@ -51,7 +51,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: build/Build/Products/Release-iphonesimulator
-          key: ios-app-${{ inputs.variant }}-${{ hashFiles('app/**', 'src/**', 'assets/**', 'modules/**', 'plugins/**', 'patches/**', 'package-lock.json', 'app.json', 'babel.config.js', 'metro.config.js', 'tsconfig.json') }}
+          key: ios-app-signed-${{ inputs.variant }}-${{ hashFiles('.github/workflows/ios-tour.yml', 'app/**', 'src/**', 'assets/**', 'modules/**', 'plugins/**', 'patches/**', 'package-lock.json', 'app.json', 'babel.config.js', 'metro.config.js', 'tsconfig.json') }}
 
       # 22 or later: with Supabase set (variant=accounts, and store builds), bundling loads
       # supabase-js, which needs Node's own WebSocket (Node 20 has none: "native WebSocket not found").
@@ -75,16 +75,28 @@ jobs:
           set -o pipefail
           WS=$(ls -d ios/*.xcworkspace | head -1)
           SCHEME=$(basename "$WS" .xcworkspace)
-          xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release \
-            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO > xcodebuild.log 2>&1 || {
-              # The short tail hides why a build phase failed (the JS bundle, say): show the errors.
-              grep -nE "error|Error|ERROR|failed|Unable" xcodebuild.log | grep -v "^.*warning" | tail -n 60
-              tail -n 40 xcodebuild.log
-              mkdir -p out && cp xcodebuild.log out/
-              exit 65
-            }
+          build() {
+            xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release \
+              -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+              -derivedDataPath build "$@" > xcodebuild.log 2>&1
+          }
+          # Signed to run here (no Apple account needed): without a signature the
+          # app has no entitlements and the keychain refuses it (-34018), so the
+          # Fil keyboard could never be connected. Unsigned again if that fails.
+          build CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= || {
+            echo "::warning::The signed simulator build failed; built unsigned (no keychain in the tour)."
+            grep -nE "error:" xcodebuild.log | tail -n 20 || true
+            build CODE_SIGNING_ALLOWED=NO
+          } || {
+            # The short tail hides why a build phase failed (the JS bundle, say): show the errors.
+            grep -nE "error|Error|ERROR|failed|Unable" xcodebuild.log | grep -v "^.*warning" | tail -n 60
+            tail -n 40 xcodebuild.log
+            mkdir -p out && cp xcodebuild.log out/
+            exit 65
+          }
           tail -n 40 xcodebuild.log
+          # What the keychain will see: the app's entitlements.
+          codesign -d --entitlements - "$(ls -d build/Build/Products/Release-iphonesimulator/*.app | head -1)" 2>&1 | head -20 || true
 
       # Saved right after the build: a tour that fails must not lose it.
       - name: Keep the built app

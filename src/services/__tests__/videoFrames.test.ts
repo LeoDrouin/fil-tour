@@ -159,14 +159,16 @@ describe('the exact pictures (Android)', () => {
 });
 
 describe('one decoder for the whole video (iPhone)', () => {
-  it('the video reader keeps its generator between the pictures of one video (patches/expo-video-thumbnails)', () => {
-    // A new generator per picture opened the decoder again each time: on a
-    // slow phone, every picture ran out of time.
+  it('the video reader keeps its generator between the pictures of one video, and never blocks (patches/expo-video-thumbnails)', () => {
+    // A new generator per picture opened the decoder again each time, and the
+    // blocking calls never returned on the iPhone simulator of a test Mac.
     const { readFileSync } = jest.requireActual<typeof import('fs')>('fs');
     const { join } = jest.requireActual<typeof import('path')>('path');
     const source = readFileSync(join(__dirname, '../../../node_modules/expo-video-thumbnails/ios/VideoThumbnailsModule.swift'), 'utf8');
-    expect(source).toContain('last.url == sourceFilename');
-    expect(source).toContain('requestedTimeToleranceBefore = time < asset.duration ? .zero : .positiveInfinity');
+    expect(source).toContain('last.url == url');
+    expect(source).toContain('await asset.load(.duration)');
+    expect(source).toContain('await entry.generator.image(at: time)');
+    expect(source).toContain('requestedTimeToleranceBefore = time < entry.duration ? .zero : .positiveInfinity');
   });
 });
 
