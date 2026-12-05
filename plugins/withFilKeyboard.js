@@ -1,6 +1,6 @@
 /**
  * Adds the Fil keyboard to the iPhone app: a keyboard extension target
- * ("FilKeyboard", com.fil.app.keyboard) built from
+ * ("FilKeyboardExtension", com.fil.app.keyboard) built from
  * modules/fil-keyboard/ios-extension, sharing the app group with the app
  * (the app writes its settings there, see modules/fil-keyboard).
  * Android needs nothing here: the module's own manifest declares the keyboard.
@@ -11,7 +11,10 @@ const fs = require('fs');
 const path = require('path');
 const { withXcodeProject, withEntitlementsPlist } = require('expo/config-plugins');
 
-const NAME = 'FilKeyboard';
+// Not "FilKeyboard": that is the app-side pod's Swift module (modules/fil-keyboard/ios),
+// and a target of the same name hides it from the app ("cannot find
+// 'FilKeyboardModule' in scope" in ExpoModulesProvider.swift).
+const NAME = 'FilKeyboardExtension';
 const APP_GROUP = 'group.com.fil.app';
 const SOURCE = 'KeyboardViewController.swift';
 const INFO = `${NAME}-Info.plist`;
