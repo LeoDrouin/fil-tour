@@ -104,6 +104,26 @@ describe('reading a video', () => {
     expect(VideoThumbnails.getThumbnailAsync).toHaveBeenCalledTimes(4);
   });
 
+  it('the first picture may be slow (it opens the decoder); a later one too slow is left out', async () => {
+    jest.useFakeTimers();
+    try {
+      videoShowing((time) => `screen-${time}`);
+      const quick = jest.mocked(VideoThumbnails.getThumbnailAsync).getMockImplementation()!;
+      jest.mocked(VideoThumbnails.getThumbnailAsync).mockImplementation(async (uri, opts) => {
+        const time = opts?.time ?? 0;
+        // 20 s for the first picture and for the last one.
+        if (time === 500 || time === 3500) await new Promise((r) => setTimeout(r, 20_000));
+        return quick(uri, opts);
+      });
+      const done = framesFromVideo('file:///rec.mov', 4000, 10, undefined);
+      await jest.advanceTimersByTimeAsync(60_000);
+      const res = await done;
+      expect(res.ok && res.images.map((i) => i.input.data)).toEqual(['/9j/screen-500', '/9j/screen-2000']);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('never more than the analysis can read', async () => {
     videoShowing((time) => `screen-${time}`);
     const res = await framesFromVideo('file:///rec.mov', 120_000, 50, undefined);
@@ -135,6 +155,18 @@ describe('the exact pictures (Android)', () => {
     const source = readFileSync(join(__dirname, '../../../node_modules/expo-video-thumbnails/android/src/main/java/expo/modules/videothumbnails/VideoThumbnailsModule.kt'), 'utf8');
     expect(source).toMatch(/MediaMetadataRetriever\.OPTION_CLOSEST\s/);
     expect(source).not.toContain('OPTION_CLOSEST_SYNC');
+  });
+});
+
+describe('one decoder for the whole video (iPhone)', () => {
+  it('the video reader keeps its generator between the pictures of one video (patches/expo-video-thumbnails)', () => {
+    // A new generator per picture opened the decoder again each time: on a
+    // slow phone, every picture ran out of time.
+    const { readFileSync } = jest.requireActual<typeof import('fs')>('fs');
+    const { join } = jest.requireActual<typeof import('path')>('path');
+    const source = readFileSync(join(__dirname, '../../../node_modules/expo-video-thumbnails/ios/VideoThumbnailsModule.swift'), 'utf8');
+    expect(source).toContain('last.url == sourceFilename');
+    expect(source).toContain('requestedTimeToleranceBefore = time < asset.duration ? .zero : .positiveInfinity');
   });
 });
 

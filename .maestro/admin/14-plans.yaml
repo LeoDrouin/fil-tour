@@ -58,6 +58,9 @@ name: 14-plans
     element:
       id: tool-photos
     direction: DOWN
+# The last tool of the page: brought above the tab bar (on iPhone it shows
+# through it, and a tap there scrolls the Radar back to the top).
+- scroll
 - tapOn:
     id: tool-photos
 - assertVisible:
@@ -205,6 +208,9 @@ name: 14-plans
     element:
       id: tool-photos
     direction: DOWN
+# The last tool of the page: brought above the tab bar (on iPhone it shows
+# through it, and a tap there scrolls the Radar back to the top).
+- scroll
 - tapOn:
     id: tool-photos
 - assertVisible:
@@ -359,6 +365,9 @@ name: 14-plans
     element:
       id: tool-photos
     direction: DOWN
+# The last tool of the page: brought above the tab bar (on iPhone it shows
+# through it, and a tap there scrolls the Radar back to the top).
+- scroll
 - tapOn:
     id: tool-photos
 - assertVisible:

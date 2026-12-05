@@ -352,11 +352,13 @@ name: 10-you-settings
     id: person-row-Maya
 - tapOn:
     id: tab-you
+# Near the end of the page: it can't be brought to the middle (on iPhone that
+# made the search fail with the row in sight); the end of the page instead.
 - scrollUntilVisible:
     element:
       id: settings-privacy
     direction: DOWN
-    centerElement: true
+- scroll
 - tapOn:
     id: settings-privacy
 - scrollUntilVisible:

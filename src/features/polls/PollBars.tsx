@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { colors } from '@/design/colors';
 import { space } from '@/design/layout';
-import { t } from '@/i18n';
+import { t, tn } from '@/i18n';
 import { Bar } from '@/ui/Meter';
 import { Text } from '@/ui/Text';
 
@@ -35,7 +35,7 @@ export function PollBars({ options, counts, mine }: { options: string[]; counts:
         );
       })}
       <Text variant="caption" color="textTertiary">
-        {t('poll.votes', { count: total })}
+        {tn('poll.vote', 'poll.votes', total)}
       </Text>
     </View>
   );

@@ -145,11 +145,17 @@ name: 06-import
     id: pick-video
 - runFlow:
     file: ../common/pick-video.yaml
-# Reading the pictures takes a few seconds on a test phone.
+# Reading the pictures takes a few seconds on a test phone (the iPhone
+# simulator on a GitHub Mac has no video chip: opening the decoder is slow
+# there). Several different ones: the recording scrolls (exact frames, not
+# only key frames).
 - extendedWaitUntil:
-    visible:
+    visible: Retirer la capture 2
+    timeout: 120000
+- scrollUntilVisible:
+    element:
       id: import-video-frames
-    timeout: 60000
+    direction: DOWN
 - assertNotVisible:
     id: pick-video
 - takeScreenshot: 06-import-video
@@ -167,8 +173,20 @@ name: 06-import
 # The stand-in AI says it was told the pictures come from a video, and how many.
 - assertVisible: .*Lu depuis ta vidéo \(\d+ images\).*
 - takeScreenshot: 06-import-video-result
+# Not saved: leaving asks first.
 - tapOn:
     id: nav-back
+- extendedWaitUntil:
+    visible: Abandonner les modifications ?
+    timeout: 5000
+- tapOn: ABANDONNER|Abandonner
+- runFlow:
+    when:
+      visible:
+        id: screen-import
+    commands:
+      - tapOn:
+          id: nav-back
 - runFlow:
     file: ../common/celebration.yaml
 

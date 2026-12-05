@@ -126,7 +126,7 @@ name: 15-growth
     visible:
       id: vote-thanks
     timeout: 10000
-- assertVisible: 3 vote(s)
+- assertVisible: 3 votes
 - takeScreenshot: 15-vote-done
 - tapOn:
     id: vote-change
@@ -137,7 +137,7 @@ name: 15-growth
       id: vote-thanks
     timeout: 10000
 # Changed, not added.
-- assertVisible: 3 vote(s)
+- assertVisible: 3 votes
 - tapOn:
     id: nav-back
 - runFlow:
@@ -216,19 +216,33 @@ name: 15-growth
     direction: DOWN
 - tapOn:
     id: poll-create
+- waitForAnimationToEnd:
+    timeout: 3000
+# A tap right after a scroll can be lost: once more if the page is still there
+# (the share sheet hides it once the poll is made).
+- runFlow:
+    when:
+      visible:
+        id: screen-poll-new
+    commands:
+      - tapOn:
+          id: poll-create
+      - waitForAnimationToEnd:
+          timeout: 3000
+- takeScreenshot: 15-poll-share
 - runFlow: ../common/share-sheet.yaml
 - extendedWaitUntil:
     visible:
       id: screen-polls
     timeout: 15000
-- assertVisible: 0 vote(s)
+- assertVisible: 0 vote
 - takeScreenshot: 15-my-poll
 # Friends vote; the page reads the votes again when pulled.
 - runScript: votes.js
 - swipe:
     direction: DOWN
 - extendedWaitUntil:
-    visible: 3 vote(s)
+    visible: 3 votes
     timeout: 10000
 - takeScreenshot: 15-my-poll-votes
 - tapOn:
@@ -297,8 +311,21 @@ name: 15-growth
     timeout: 10000
 - tapOn:
     id: nav-back
-- tapOn:
-    id: nav-back
+# Back to the tabs: through the decoder, the reply screen and Maya's page (a
+# tap during a transition can be lost, hence one check per step).
+- repeat:
+    times: 6
+    commands:
+      - runFlow:
+          when:
+            notVisible:
+              id: tab-you
+          commands:
+            - waitForAnimationToEnd:
+                timeout: 2000
+            - tapOn:
+                id: nav-back
+                retryTapIfNoChange: false
 
 # ---- A new account with Camille's code ----
 - runFlow: sign-out.yaml

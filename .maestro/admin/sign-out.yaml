@@ -7,6 +7,9 @@ appId: com.fil.app
     element:
       id: you-sign-out
     direction: DOWN
+# Last button of the page: found while still under the tab bar, so scroll to
+# the very end (the page leaves room for the bar there).
+- scroll
 - tapOn:
     id: you-sign-out
 - assertVisible: Se déconnecter ?

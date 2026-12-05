@@ -33,6 +33,9 @@ name: 15-polls-bio-dictation
     centerElement: true
 - tapOn:
     id: deck-ask-friends
+# The replies just written completed today's goal: "Bien joué !" may show over
+# the new page.
+- runFlow: ../common/celebration.yaml
 - extendedWaitUntil:
     visible:
       id: screen-poll-new

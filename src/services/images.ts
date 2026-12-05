@@ -267,6 +267,11 @@ const FRAME_EVERY_MS = 1200;
 const EDGE_MS = 500;
 /** Unknown length (some shared videos): pictures this far apart, until the video ends. */
 const UNKNOWN_STEP_MS = 1500;
+/**
+ * The first picture opens the video's decoder, which can take seconds (the
+ * same decoder then serves the others): it gets longer than the others.
+ */
+const FIRST_FRAME_TIMEOUT_MS = 30_000;
 
 /**
  * When to take pictures from a recording of `durationMs`: evenly spread over
@@ -311,7 +316,7 @@ export async function framesFromVideo(uri: string, durationMs: number | null, ro
   for (const time of times) {
     let frame: VideoThumbnails.VideoThumbnailsResult;
     try {
-      frame = await withTimeout(VideoThumbnails.getThumbnailAsync(uri, { time, quality: 0.9 }), PREPARE_TIMEOUT_MS);
+      frame = await withTimeout(VideoThumbnails.getThumbnailAsync(uri, { time, quality: 0.9 }), time === times[0] ? FIRST_FRAME_TIMEOUT_MS : PREPARE_TIMEOUT_MS);
     } catch {
       // Past the end of a video of unknown length: done. Otherwise, one picture missing.
       if (!known && images.length) break;

@@ -274,7 +274,15 @@ name: 09-dates
 - waitForAnimationToEnd:
     timeout: 5000
 - takeScreenshot: 09-calendar
-# iPhone: the system's "add event" sheet; Android: the calendar app.
+# iPhone: the system's "add event" sheet (slow to open on a test Mac: waited
+# for); Android: the calendar app.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible: Add|Ajouter
+          timeout: 20000
 - runFlow:
     when:
       visible: Add|Ajouter

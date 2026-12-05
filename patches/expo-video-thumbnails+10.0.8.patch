@@ -16,3 +16,55 @@ index b5e6e5e..e4a5195 100644
            )
          } catch (e: Exception) {
            Log.e(ERROR_TAG, "Unable to retrieve source file")
+diff --git a/node_modules/expo-video-thumbnails/ios/VideoThumbnailsModule.swift b/node_modules/expo-video-thumbnails/ios/VideoThumbnailsModule.swift
+index ecc46d1..7aa363f 100644
+--- a/node_modules/expo-video-thumbnails/ios/VideoThumbnailsModule.swift
++++ b/node_modules/expo-video-thumbnails/ios/VideoThumbnailsModule.swift
+@@ -4,6 +4,12 @@ import UIKit
+ import CoreGraphics
+ 
+ public class VideoThumbnailsModule: Module {
++  // Several pictures are taken from the same video one after the other: one
++  // generator keeps its decoder between them (opening a decoder can take
++  // seconds), and the lock keeps two requests from sharing it at once.
++  private var last: (url: URL, asset: AVURLAsset, generator: AVAssetImageGenerator)?
++  private let lock = NSLock()
++
+   public func definition() -> ModuleDefinition {
+     Name("ExpoVideoThumbnails")
+ 
+@@ -19,19 +25,27 @@ public class VideoThumbnailsModule: Module {
+       }
+     }
+ 
+-    let asset = AVURLAsset(url: sourceFilename, options: ["AVURLAssetHTTPHeaderFieldsKey": options.headers])
+-    let generator = AVAssetImageGenerator(asset: asset)
++    lock.lock()
++    defer { lock.unlock() }
+ 
+-    generator.appliesPreferredTrackTransform = true
+-    generator.requestedTimeToleranceAfter = CMTime.zero
++    let asset: AVURLAsset
++    let generator: AVAssetImageGenerator
++    if options.headers.isEmpty, let last, last.url == sourceFilename {
++      asset = last.asset
++      generator = last.generator
++    } else {
++      asset = AVURLAsset(url: sourceFilename, options: ["AVURLAssetHTTPHeaderFieldsKey": options.headers])
++      generator = AVAssetImageGenerator(asset: asset)
++      generator.appliesPreferredTrackTransform = true
++      generator.requestedTimeToleranceAfter = CMTime.zero
++      last = options.headers.isEmpty ? (sourceFilename, asset, generator) : nil
++    }
+ 
+     let time = CMTimeMake(value: options.time, timescale: 1000)
+ 
+     // `requestedTimeToleranceBefore` can only be set if `time` is less
+     // than the video duration, otherwise it will fail to generate an image.
+-    if time < asset.duration {
+-      generator.requestedTimeToleranceBefore = .zero
+-    }
++    generator.requestedTimeToleranceBefore = time < asset.duration ? .zero : .positiveInfinity
+ 
+     let imgRef = try generator.copyCGImage(at: time, actualTime: nil)
+     let thumbnail = UIImage(cgImage: imgRef)

@@ -108,7 +108,11 @@ name: 14-date-mode
       notVisible:
         id: confirm-accept
     commands:
-      - tapOn: "Allow|Autoriser|ALLOW|AUTORISER"
+      # The question can close on its own between the look and the tap (seen
+      # on the iPhone simulator): then there's nothing left to answer.
+      - tapOn:
+          text: "Allow|Autoriser|ALLOW|AUTORISER"
+          optional: true
 # Android: on-time reminders need "Alarms & reminders": Fil explains, then
 # opens Fil's switch in the settings; turned on, back in Fil.
 - waitForAnimationToEnd:

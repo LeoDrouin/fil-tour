@@ -54,8 +54,24 @@ name: 16-keyboard
     centerElement: true
 - tapOn:
     id: keyboard-connect
-- assertVisible: Clavier connecté
-- assertVisible: Connecté
+# A tap right after the scroll can be lost (iPhone simulator): once more if the
+# step isn't done. The message only stays a moment: the badge is what stays.
+- extendedWaitUntil:
+    visible: Connecté
+    timeout: 8000
+    optional: true
+- runFlow:
+    when:
+      notVisible: Connecté
+    commands:
+      - tapOn:
+          id: keyboard-connect
+- extendedWaitUntil:
+    visible: Connecté
+    timeout: 10000
+- assertVisible:
+    text: Clavier connecté
+    optional: true
 - takeScreenshot: 16-keyboard-connected
 
 # ---- The keyboard itself (Android) ----
