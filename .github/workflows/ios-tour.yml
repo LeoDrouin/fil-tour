@@ -60,8 +60,9 @@ jobs:
           node-version: 22
           cache: npm
 
+      # Always, even with the app kept: the stand-in server needs its packages
+      # (tweetnacl); without them it never started and no AI screen answered.
       - name: Install dependencies
-        if: steps.app.outputs.cache-hit != 'true'
         run: npm ci
 
       - name: Generate the iOS project
@@ -139,6 +140,10 @@ jobs:
         run: |
           mkdir -p out
           node scripts/mock-ai.mjs > out/mock-ai.log 2>&1 &
+          # The stand-in server must answer, or every AI screen fails for nothing.
+          curl -sf --retry 10 --retry-connrefused --retry-delay 1 http://localhost:8787/api/ai > /dev/null || {
+            echo "::error::The stand-in AI server did not start."; cat out/mock-ai.log; exit 1
+          }
           xcrun simctl io "$UDID" recordVideo --codec=h264 out/tour.mp4 &
           REC=$!
           TARGET=.maestro
