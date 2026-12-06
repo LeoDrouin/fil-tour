@@ -154,11 +154,14 @@ name: 09-dates
 - eraseText: 120
 - inputText: Le Petit Bar
 - runFlow: ../common/hide-keyboard.yaml
-# Last field of the page: it can't be brought to the middle.
+# Last field of the page: it can't be brought to the middle. The field itself
+# (its title alone can be at the screen's edge with the field under it).
 - scrollUntilVisible:
-    element: Une note pour toi
+    element:
+      id: date-notes
     direction: DOWN
-- tapOn: .*Quelque chose à retenir
+- tapOn:
+    id: date-notes
 - inputText: Lui parler du concert
 - runFlow: ../common/hide-keyboard.yaml
 - takeScreenshot: 09-plan-filled

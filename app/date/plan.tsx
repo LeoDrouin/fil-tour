@@ -322,7 +322,7 @@ export default function PlanDate(): React.ReactElement {
       </Step>
 
       <Step n={++n} title={t('plan.step.notes')}>
-        <TextField placeholder={t('plan.notesPlaceholder')} value={notes} onChangeText={setNotes} multiline minHeight={80} maxLength={600} accessibilityLabel={t('plan.notes')} />
+        <TextField testID="date-notes" placeholder={t('plan.notesPlaceholder')} value={notes} onChangeText={setNotes} multiline minHeight={80} maxLength={600} accessibilityLabel={t('plan.notes')} />
       </Step>
     </Screen>
   );

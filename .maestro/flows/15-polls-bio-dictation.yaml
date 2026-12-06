@@ -195,40 +195,63 @@ name: 15-polls-bio-dictation
     direction: UP
 - tapOn:
     id: hub-mic
-# The phone may ask for the microphone first (Maestro usually allows it at launch).
-- repeat:
-    times: 2
-    commands:
-      - runFlow:
-          when:
-            visible: "While using the app|Lorsque vous utilisez l.appli|Pendant l.utilisation de l.appli|Allow|Autoriser"
-            notVisible:
-              id: hub-mic
-          commands:
-            - tapOn: "While using the app|Lorsque vous utilisez l.appli|Pendant l.utilisation de l.appli|Allow|Autoriser"
-# Listening: the button now stops it. (The simulator hears nothing: on the
-# iPhone it stops by itself after 3 s, then says so.)
+# Listening: the button now stops it. The simulator hears nothing: on the
+# iPhone it stops by itself after 3 s, then says so (4 s). So the iPhone looks
+# right away (Maestro allows the microphone at launch there; looking for a
+# permission prompt that isn't there takes ~7 s, past both).
 # A tap right after the scroll can be lost: once more if nothing happened.
-- extendedWaitUntil:
-    visible: Arrêter la dictée|.*(rien entendu|pas disponible sur ce téléphone|a besoin d’une connexion).*
-    timeout: 10000
-    optional: true
 - runFlow:
     when:
-      notVisible: Arrêter la dictée|.*(rien entendu|pas disponible sur ce téléphone|a besoin d’une connexion).*
+      platform: iOS
     commands:
-      - tapOn:
-          id: hub-mic
+      - extendedWaitUntil:
+          visible: Arrêter la dictée|.*(rien entendu|pas disponible sur ce téléphone|a besoin d’une connexion).*
+          timeout: 15000
+          optional: true
       - runFlow:
           when:
-            visible: "While using the app|Lorsque vous utilisez l.appli|Pendant l.utilisation de l.appli|Allow|Autoriser"
-            notVisible:
-              id: hub-mic
+            notVisible: Arrêter la dictée|.*(rien entendu|pas disponible sur ce téléphone|a besoin d’une connexion).*
           commands:
-            - tapOn: "While using the app|Lorsque vous utilisez l.appli|Pendant l.utilisation de l.appli|Allow|Autoriser"
-- extendedWaitUntil:
-    visible: Arrêter la dictée|.*(rien entendu|pas disponible sur ce téléphone|a besoin d’une connexion).*
-    timeout: 10000
+            - tapOn:
+                id: hub-mic
+            - extendedWaitUntil:
+                visible: Arrêter la dictée|.*(rien entendu|pas disponible sur ce téléphone|a besoin d’une connexion).*
+                timeout: 15000
+# Android may ask for the microphone first (Maestro usually allows it at launch).
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - repeat:
+          times: 2
+          commands:
+            - runFlow:
+                when:
+                  visible: "While using the app|Lorsque vous utilisez l.appli|Pendant l.utilisation de l.appli|Allow|Autoriser"
+                  notVisible:
+                    id: hub-mic
+                commands:
+                  - tapOn: "While using the app|Lorsque vous utilisez l.appli|Pendant l.utilisation de l.appli|Allow|Autoriser"
+      - extendedWaitUntil:
+          visible: Arrêter la dictée|.*(rien entendu|pas disponible sur ce téléphone|a besoin d’une connexion).*
+          timeout: 10000
+          optional: true
+      - runFlow:
+          when:
+            notVisible: Arrêter la dictée|.*(rien entendu|pas disponible sur ce téléphone|a besoin d’une connexion).*
+          commands:
+            - tapOn:
+                id: hub-mic
+            - runFlow:
+                when:
+                  visible: "While using the app|Lorsque vous utilisez l.appli|Pendant l.utilisation de l.appli|Allow|Autoriser"
+                  notVisible:
+                    id: hub-mic
+                commands:
+                  - tapOn: "While using the app|Lorsque vous utilisez l.appli|Pendant l.utilisation de l.appli|Allow|Autoriser"
+      - extendedWaitUntil:
+          visible: Arrêter la dictée|.*(rien entendu|pas disponible sur ce téléphone|a besoin d’une connexion).*
+          timeout: 10000
 - takeScreenshot: 15-dictation-listening
 - runFlow:
     when:
