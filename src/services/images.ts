@@ -299,6 +299,24 @@ function forget(uri: string): void {
 }
 
 /**
+ * Room for the pictures of one video sent as the video gave them (full size),
+ * under the 20 MB the server takes in one request.
+ */
+const VIDEO_AS_IS_BUDGET = 16_000_000;
+
+/**
+ * A picture of the video as it was taken out (a JPEG the AI can read), for when
+ * re-rendering stalls (a loaded test Mac: measured, never within 2 minutes).
+ * Null if the AI couldn't take it that way.
+ */
+async function frameAsIs(frame: VideoThumbnails.VideoThumbnailsResult): Promise<PickedImage | null> {
+  if (Math.max(frame.width, frame.height) > API_MAX_PIXELS) return null;
+  const data = await withTimeout(new File(frame.uri).base64(), PREPARE_TIMEOUT_MS);
+  if (detectMediaType(data) !== 'image/jpeg' || data.length > MAX_BASE64) return null;
+  return { uri: frame.uri, width: frame.width, height: frame.height, input: { mediaType: 'image/jpeg', data } };
+}
+
+/**
  * Reads a screen recording of a conversation as pictures, prepared like
  * screenshots. The same picture twice (a pause in the scroll, or a player
  * that only stops on key frames) is kept once. `onPicked` gets the number of
@@ -313,6 +331,9 @@ export async function framesFromVideo(uri: string, durationMs: number | null, ro
   onPicked?.(times.length);
   const images: PickedImage[] = [];
   const seen = new Set<string>();
+  // Once re-rendering has stalled, the next pictures go as they are, without waiting again.
+  let stalled = false;
+  let asIsSize = 0;
   for (const time of times) {
     let frame: VideoThumbnails.VideoThumbnailsResult;
     try {
@@ -322,20 +343,36 @@ export async function framesFromVideo(uri: string, durationMs: number | null, ro
       if (!known && images.length) break;
       continue;
     }
+    let kept = false;
     try {
-      const pieces = await withTimeout(prepareForAI(frame.uri, frame.width, frame.height), PREPARE_TIMEOUT_MS);
+      let pieces: PickedImage[] | null = null;
+      if (!stalled) {
+        try {
+          pieces = await withTimeout(prepareForAI(frame.uri, frame.width, frame.height), PREPARE_TIMEOUT_MS);
+        } catch {
+          stalled = true;
+        }
+      }
+      if (!pieces) {
+        const asIs = await frameAsIs(frame);
+        pieces = asIs && asIsSize + asIs.input.data.length <= VIDEO_AS_IS_BUDGET ? [asIs] : [];
+      }
       for (const piece of pieces) {
         if (seen.has(piece.input.data)) {
-          forget(piece.uri);
+          if (piece.uri !== frame.uri) forget(piece.uri);
           continue;
         }
         seen.add(piece.input.data);
         images.push({ ...piece, fromVideo: true });
+        if (piece.uri === frame.uri) {
+          kept = true;
+          asIsSize += piece.input.data.length;
+        }
       }
     } catch {
       // This picture couldn't be prepared: the others still tell the conversation.
     } finally {
-      forget(frame.uri);
+      if (!kept) forget(frame.uri);
     }
   }
   if (images.length === 0) return { ok: false, reason: 'unsupported', message: t('video.unreadable') };

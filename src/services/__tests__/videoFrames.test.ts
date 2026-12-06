@@ -13,10 +13,16 @@ jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: jest.fn() }));
 jest.mock('expo-image-manipulator', () => ({ ImageManipulator: { manipulate: jest.fn() }, SaveFormat: { JPEG: 'jpeg' } }));
 jest.mock('expo-video-thumbnails', () => ({ getThumbnailAsync: jest.fn() }));
 const deleted: string[] = [];
+const mockRawFrames = new Map<string, string>();
 jest.mock('expo-file-system', () => ({
   Directory: jest.fn(),
   Paths: {},
-  File: jest.fn().mockImplementation((uri: string) => ({ exists: true, delete: () => deleted.push(uri) })),
+  File: jest.fn().mockImplementation((uri: string) => ({
+    exists: true,
+    delete: () => deleted.push(uri),
+    // The picture as the video gave it.
+    base64: async () => mockRawFrames.get(uri) ?? `/9j/raw-${/thumb-(\d+)/.exec(uri)?.[1]}`,
+  })),
 }));
 
 /** Each picture at time `t` renders as `/9j/<content(t)>`. */
@@ -39,6 +45,7 @@ function videoShowing(content: (time: number) => string | null): void {
 
 beforeEach(() => {
   deleted.length = 0;
+  mockRawFrames.clear();
   jest.clearAllMocks();
 });
 
@@ -119,6 +126,47 @@ describe('reading a video', () => {
       await jest.advanceTimersByTimeAsync(60_000);
       const res = await done;
       expect(res.ok && res.images.map((i) => i.input.data)).toEqual(['/9j/screen-500', '/9j/screen-2000']);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('re-rendering stalls (a loaded test Mac): after one wait, the pictures go as the video gave them, and are kept', async () => {
+    jest.useFakeTimers();
+    try {
+      videoShowing((time) => `screen-${time}`);
+      jest.mocked(ImageManipulator.manipulate).mockImplementation(() => ({ crop: jest.fn(), resize: jest.fn(), renderAsync: () => new Promise(() => {}) }) as never);
+      const done = framesFromVideo('file:///rec.mov', 4000, 10, undefined);
+      // One wait of 12 s, not one per picture.
+      await jest.advanceTimersByTimeAsync(13_000);
+      const res = await done;
+      expect(res).toEqual({
+        ok: true,
+        images: [500, 2000, 3500].map((time) => ({ uri: `file:///thumb-${time}.jpg`, width: 1179, height: 2556, input: { mediaType: 'image/jpeg', data: `/9j/raw-${time}` }, fromVideo: true })),
+      });
+      expect(ImageManipulator.manipulate).toHaveBeenCalledTimes(1);
+      // Shown on the import screen: not deleted.
+      expect(deleted).toEqual([]);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('pictures sent as they are: the same one kept once, and no more than the server takes in one request', async () => {
+    jest.useFakeTimers();
+    try {
+      videoShowing((time) => `screen-${time}`);
+      jest.mocked(ImageManipulator.manipulate).mockImplementation(() => ({ crop: jest.fn(), resize: jest.fn(), renderAsync: () => new Promise(() => {}) }) as never);
+      // 4.5 MB each: three fit under 16 MB, the fourth doesn't. The 2nd repeats the 1st; the 3rd isn't a JPEG.
+      const ts = frameTimes(8000, 10);
+      expect(ts.length).toBeGreaterThanOrEqual(6);
+      const big = (n: number) => `/9j/${String(n).repeat(4_500_000)}`;
+      [big(1), big(1), 'iVBORnot-a-jpeg', big(2), big(3), big(4)].forEach((data, i) => mockRawFrames.set(`file:///thumb-${ts[i]}.jpg`, data));
+      const done = framesFromVideo('file:///rec.mov', 8000, 10, undefined);
+      await jest.advanceTimersByTimeAsync(13_000);
+      const res = await done;
+      expect(res.ok && res.images.map((i) => i.uri)).toEqual([ts[0], ts[3], ts[4]].map((t) => `file:///thumb-${t}.jpg`));
+      expect(deleted).toEqual([ts[1], ts[2], ...ts.slice(5)].map((t) => `file:///thumb-${t}.jpg`));
     } finally {
       jest.useRealTimers();
     }

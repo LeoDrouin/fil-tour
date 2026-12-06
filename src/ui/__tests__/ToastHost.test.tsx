@@ -5,7 +5,7 @@
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { ToastHost } from '../ToastHost';
+import { ToastHost, toastDuration } from '../ToastHost';
 import { toast, useToastStore } from '@/state/toastStore';
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
@@ -56,4 +56,39 @@ it('sits below the top bar and lets taps through to the back button', () => {
   expect(node?.props.pointerEvents).toBe('box-none');
   const style = Object.assign({}, ...[node?.props.style].flat(2));
   expect(style.top).toBeGreaterThanOrEqual(47 + 52);
+});
+
+describe('how long a toast stays', () => {
+  it('a short one goes quickly', () => {
+    expect(toastDuration({ message: 'Copié', tone: 'success' })).toBe(2400);
+  });
+
+  it('a long one stays long enough to read, up to 6 s', () => {
+    const tip = 'Je n’ai rien entendu. Touche le micro et parle.';
+    expect(toastDuration({ message: tip, tone: 'info' })).toBeGreaterThan(3500);
+    expect(toastDuration({ message: 'La dictée n’est pas disponible sur ce téléphone. Utilise plutôt le micro de ton clavier.', tone: 'error' })).toBe(6000);
+  });
+
+  it('an error never less than 4 s; one with a button 6.5 s', () => {
+    expect(toastDuration({ message: 'Échec', tone: 'error' })).toBe(4000);
+    expect(toastDuration({ message: 'Supprimé', tone: 'info', action: { label: 'Annuler', onPress: () => {} } })).toBe(6500);
+  });
+
+  it('closes by itself after that time', () => {
+    jest.useFakeTimers();
+    try {
+      render(
+        <SafeAreaProvider initialMetrics={metrics}>
+          <ToastHost />
+        </SafeAreaProvider>,
+      );
+      act(() => toast.error('Échec'));
+      act(() => jest.advanceTimersByTime(3900));
+      expect(screen.getByText('Échec')).toBeTruthy();
+      act(() => jest.advanceTimersByTime(200));
+      expect(screen.queryByText('Échec')).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 });

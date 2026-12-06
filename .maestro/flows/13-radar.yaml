@@ -226,6 +226,21 @@ name: 13-radar
     file: ../common/hide-keyboard.yaml
 - tapOn:
     id: compat-run
+# A tap right after the keyboard closes can be lost (seen on the iPhone): once more.
+- extendedWaitUntil:
+    visible:
+      id: compat-result
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: compat-result
+      visible:
+        id: compat-run
+    commands:
+      - tapOn:
+          id: compat-run
 - extendedWaitUntil:
     visible:
       id: compat-result

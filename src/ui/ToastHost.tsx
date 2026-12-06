@@ -6,13 +6,24 @@ import { useNetInfo } from '@react-native-community/netinfo';
 import { useInSheet } from './sheets';
 import { colors } from '@/design/colors';
 import { radius, size, space } from '@/design/layout';
-import { useToastStore } from '@/state/toastStore';
+import { useToastStore, type Toast } from '@/state/toastStore';
 import { Icon } from './Icon';
 import { Pressable } from './Pressable';
 import { Text } from './Text';
 
 const ICON = { success: 'check', info: 'info', error: 'alert-circle' } as const;
 const TINT = { success: colors.positive, info: colors.primary, error: colors.negative } as const;
+
+/**
+ * How long a toast stays: long enough to read it. "Copied" goes quickly; an
+ * error that says what to do (two lines) stays up to 6 s, and never less than
+ * 4 s. A toast with a button stays long enough to reach the button.
+ */
+export function toastDuration(toast: Pick<Toast, 'message' | 'tone' | 'action'>): number {
+  if (toast.action) return 6500;
+  const reading = 1200 + 55 * toast.message.length;
+  return Math.min(6000, Math.max(toast.tone === 'error' ? 4000 : 2400, reading));
+}
 
 /**
  * `inModal`: a second host inside a modal screen. On iPhone a modal covers the
@@ -32,8 +43,7 @@ export function ToastHost({ inModal = false }: { inModal?: boolean }): React.Rea
   useEffect(() => {
     if (!current) return;
     if (!inModal) AccessibilityInfo.announceForAccessibility(current.message);
-    // A toast with a button stays long enough to read it and reach the button.
-    const t = setTimeout(dismiss, current.action ? 6500 : 2400);
+    const t = setTimeout(dismiss, toastDuration(current));
     return () => clearTimeout(t);
   }, [current, dismiss, inModal]);
 
