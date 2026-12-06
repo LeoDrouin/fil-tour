@@ -87,20 +87,20 @@ name: 15-growth
     visible:
       id: screen-plans
     timeout: 10000
+# The page's last card: no centering (the iPhone gives up when it can't center).
 - scrollUntilVisible:
     element:
-      id: plan-credits
+      id: plan-pack-credits5
     direction: DOWN
-    centerElement: true
 - assertVisible:
-    id: plan-pack-credits5
+    id: plan-credits-count
 - assertVisible: .*2,99.*
 - takeScreenshot: 15-credits
+# The page's last card: no centering (the iPhone gives up when it can't center).
 - scrollUntilVisible:
     element:
       id: plan-invite
     direction: DOWN
-    centerElement: true
 - tapOn:
     id: plan-invite
 - extendedWaitUntil:
