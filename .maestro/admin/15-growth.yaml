@@ -59,7 +59,10 @@ name: 15-growth
     visible:
       id: invite-code
     timeout: 15000
-- assertVisible: CAMI23
+# The iPhone reads the code letter by letter (its label is "C A M I 2 3").
+- assertVisible:
+    id: invite-code
+    text: CAMI23|C A M I 2 3
 - takeScreenshot: 15-invite
 - tapOn:
     id: invite-copy
