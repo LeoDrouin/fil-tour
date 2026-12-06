@@ -155,7 +155,22 @@ name: 05-reply
 - tapOn:
     text: Noter comme envoyé
     waitToSettleTimeoutMs: 100
-- assertVisible: Ajouté à ta conversation avec Maya
+# A slow phone can reach the button just after its 6.5 s: copied again then.
+- extendedWaitUntil:
+    visible: Ajouté à ta conversation avec Maya
+    timeout: 3000
+    optional: true
+- runFlow:
+    when:
+      notVisible: Ajouté à ta conversation avec Maya
+    commands:
+      - tapOn:
+          id: copy-0
+          waitToSettleTimeoutMs: 100
+      - tapOn:
+          text: Noter comme envoyé
+          waitToSettleTimeoutMs: 100
+      - assertVisible: Ajouté à ta conversation avec Maya
 - runFlow:
     file: ../common/celebration.yaml
 - takeScreenshot: 05-reply-copied
@@ -205,19 +220,19 @@ name: 05-reply
     id: suggestion-2
 
 # ---- Regenerate gives new answers ----
+# Near the end of the page: no centering (the iPhone gives up when it can't center).
 - scrollUntilVisible:
     element: Régénérer
     direction: DOWN
-    centerElement: true
 - tapOn: Régénérer
 - extendedWaitUntil:
     visible:
       id: suggestion-0
     timeout: 20000
+# Near the end of the page: no centering (the iPhone gives up when it can't center).
 - scrollUntilVisible:
     element: Ouvrir la conversation avec Maya
     direction: DOWN
-    centerElement: true
 - tapOn: Ouvrir la conversation avec Maya
 # The goal met by asking Fil is celebrated once the reply screen is left.
 - runFlow:

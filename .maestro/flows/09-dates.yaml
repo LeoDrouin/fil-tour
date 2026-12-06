@@ -379,6 +379,26 @@ name: 09-dates
     commands:
       - launchApp:
           stopApp: false
+# The iPhone may also have closed Fil while Maps was in front (the test Mac,
+# under load, timed out one of UIKit's own background tasks): Fil then opens on
+# its home, where the next date's card leads back to it.
+- runFlow:
+    when:
+      notVisible:
+        id: screen-date
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: next-date-card
+          timeout: 10000
+          optional: true
+      - runFlow:
+          when:
+            visible:
+              id: next-date-card
+          commands:
+            - tapOn:
+                id: next-date-card
 - extendedWaitUntil:
     visible:
       id: screen-date
