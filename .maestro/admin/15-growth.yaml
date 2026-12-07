@@ -312,6 +312,8 @@ name: 15-growth
 - takeScreenshot: 15-credits-used
 - tapOn:
     id: error-invite
+# The questions asked may complete the week's goal: "Bien joué !" over the page.
+- runFlow: ../common/celebration.yaml
 - extendedWaitUntil:
     visible:
       id: screen-invite
@@ -330,6 +332,7 @@ name: 15-growth
           commands:
             - waitForAnimationToEnd:
                 timeout: 2000
+            - runFlow: ../common/celebration.yaml
             - tapOn:
                 id: nav-back
                 retryTapIfNoChange: false
