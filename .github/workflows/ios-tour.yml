@@ -120,6 +120,28 @@ jobs:
           xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility ReduceMotionEnabled -bool true || true
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
+          # No password AutoFill: the signed app gets it, and on a sign-up form the
+          # phone then fills its own strong password (yellow) that the tour can't
+          # type over. A person picks "my own password"; the tour can't reach that.
+          # Set in the simulator's configuration profiles, then a restart.
+          DATA="$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data"
+          for f in \
+            "$DATA/Containers/Shared/SystemGroup/systemgroup.com.apple.configurationprofiles/Library/ConfigurationProfiles/UserSettings.plist" \
+            "$DATA/Library/UserConfigurationProfiles/EffectiveUserSettings.plist" \
+            "$DATA/Library/UserConfigurationProfiles/PublicInfo/PublicEffectiveUserSettings.plist"; do
+            if [ -f "$f" ]; then
+              plutil -replace restrictedBool.allowPasswordAutoFill.value -bool NO "$f" 2>/dev/null || {
+                plutil -insert restrictedBool -dictionary "$f" 2>/dev/null
+                plutil -insert restrictedBool.allowPasswordAutoFill -dictionary "$f" 2>/dev/null
+                plutil -replace restrictedBool.allowPasswordAutoFill.value -bool NO "$f"
+              } && echo "AutoFill off in $(basename "$f")" || echo "::warning::Could not turn AutoFill off in $(basename "$f")"
+            else
+              echo "No $(basename "$f") here"
+            fi
+          done
+          xcrun simctl shutdown "$UDID"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
           xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility ReduceMotionEnabled -bool true || true
           # Screenshots and a screen recording the tour picks in the photo library
           # (import, first messages, profile review).
