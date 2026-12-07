@@ -346,7 +346,10 @@ name: 15-growth
     file: type-email.yaml
     env:
       EMAIL: nora@fil.test
+# A new account's password: the iPhone fills in a strong password of its own
+# (yellow) as the field is entered; erasing it lets one type one's own.
 - pressKey: Enter
+- eraseText: 40
 - inputText: nora-fil-2026
 - runFlow: ../common/hide-keyboard.yaml
 - tapOn:
@@ -357,6 +360,42 @@ name: 15-growth
 - runFlow: ../common/hide-keyboard.yaml
 - tapOn:
     id: account-submit
+# The iPhone may offer to save the password.
+# (Fil's own welcome has a "Pas maintenant" too: only before it shows.)
+- runFlow:
+    when:
+      platform: iOS
+      visible: Not Now|Pas maintenant|Plus tard
+      notVisible:
+        id: screen-onboarding
+    commands:
+      - tapOn: Not Now|Pas maintenant|Plus tard
+- extendedWaitUntil:
+    visible:
+      id: screen-onboarding
+    timeout: 20000
+    optional: true
+# Still the form (the password not taken): typed again, as a person would.
+- runFlow:
+    when:
+      visible:
+        id: account-password
+    commands:
+      - tapOn:
+          id: account-password
+      - eraseText: 40
+      - inputText: nora-fil-2026
+      - runFlow: ../common/hide-keyboard.yaml
+      - tapOn:
+          id: account-submit
+      - runFlow:
+          when:
+            platform: iOS
+            visible: Not Now|Pas maintenant|Plus tard
+            notVisible:
+              id: screen-onboarding
+          commands:
+            - tapOn: Not Now|Pas maintenant|Plus tard
 - extendedWaitUntil:
     visible:
       id: screen-onboarding
