@@ -83,10 +83,11 @@ name: 15-growth
     file: ../common/open.yaml
     env:
       LINK: fil://plans
+# Opening a link can be slow on a loaded test Mac (seen past 10 s).
 - extendedWaitUntil:
     visible:
       id: screen-plans
-    timeout: 10000
+    timeout: 20000
 # The page's last card: no centering (the iPhone gives up when it can't center).
 - scrollUntilVisible:
     element:
