@@ -10,6 +10,10 @@ appId: com.fil.app
     when:
       notVisible: ${EMAIL}
     commands:
+      # The first tap can also be lost while the page is still moving in (seen
+      # on the iPhone: nothing typed at all): into the field again first.
+      - tapOn:
+          id: account-email
       - eraseText: 40
       - inputText: ${EMAIL}
 - assertVisible: ${EMAIL}
