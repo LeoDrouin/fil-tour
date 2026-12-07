@@ -184,7 +184,8 @@ name: 15-growth
 # ---- My own poll, from Maya's suggestions ----
 - tapOn:
     id: tab-people
-- tapOn: Maya
+- tapOn:
+    id: person-row-Maya
 - extendedWaitUntil:
     visible:
       id: screen-person
@@ -209,6 +210,8 @@ name: 15-growth
     centerElement: true
 - tapOn:
     id: deck-ask-friends
+# The replies just written may complete today's goal: "Bien joué !" over the page.
+- runFlow: ../common/celebration.yaml
 - extendedWaitUntil:
     visible:
       id: screen-poll-new
@@ -363,10 +366,28 @@ name: 15-growth
     visible:
       id: account-credits
     timeout: 15000
-- assertVisible:
-    id: account-credits
-- assertVisible: "3"
 - takeScreenshot: 15-referral-credits
+# The 3 credits, as the plans page counts them (the iPhone keeps the row's
+# number out of its label).
+- tapOn:
+    id: account-credits
+- extendedWaitUntil:
+    visible:
+      id: screen-plans
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: plan-pack-credits5
+    direction: DOWN
+- assertVisible:
+    id: plan-credits-count
+    text: .*3.*
+- tapOn:
+    id: nav-back
+- extendedWaitUntil:
+    visible:
+      id: account-credits
+    timeout: 10000
 - tapOn:
     id: nav-back
 # Nora's own code page: the code was used, nothing left to claim.
